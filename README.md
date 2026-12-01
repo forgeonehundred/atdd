@@ -1,5 +1,11 @@
 # ATDD
 
+> **Maintained by Forge.** This repository continues [afokapu/atdd](https://github.com/afokapu/atdd), which was archived on 2026-11-18, under the same license. Changes on top of the archived version:
+>
+> - `atdd plan --scrum` presents the decomposition session in Scrum names (product goal, epic, expected outcome, user story, acceptance criterion, user journey), presentation only; see `planner.scrum.*`.
+>
+> Install this version with `uv tool install git+ssh://git@github.com/forgeonehundred/atdd`.
+
 [![PyPI](https://img.shields.io/pypi/v/atdd.svg)](https://pypi.org/project/atdd/) [![CI](https://github.com/afokapu/atdd/actions/workflows/atdd-validate.yml/badge.svg)](https://github.com/afokapu/atdd/actions) [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)
 
 > **Agentic Train Driven Development** — a toolkit for turning intent into evidence-gated trains of work, then using agents to plan, test, implement, validate, review, and merge one safe step at a time.
