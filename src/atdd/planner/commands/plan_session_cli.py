@@ -31,13 +31,56 @@ from atdd.runtime.elicit import (
 )
 
 
+# `atdd plan --scrum`: the Scrum and market names a session is presented with
+# (planner.scrum.vocabulary / planner.scrum.session-stages). Presentation only — the
+# stored kinds, refs, specs, steps and verdicts are never renamed
+# (planner.scrum.identity-unchanged), so every existing key of the state is kept and
+# the names ride alongside it in a `display` block.
+SCRUM_KINDS = {
+    "main-job": "product goal", "wagon": "epic", "wmbt": "expected outcome",
+    "feature": "user story", "acceptance": "acceptance criterion", "train": "user journey",
+    "interlocking": "step dependency", "contract": "interface contract",
+    "heuristic": "heuristic", "analog": "analog",
+}
+SCRUM_STEPS = {
+    "intent": "product goal", "attach": "inputs", "compose": "backlog refinement",
+    "ratify": "scope approval", "authored": "authored",
+}
+SCRUM_VERDICTS = {"pending": "pending", "keep": "keep", "pivot": "adjust", "kill": "cut"}
+SCRUM_JOURNEY_PATHS = {
+    "nominal": "main path", "alternate": "alternate path", "error": "error path", "exception": "exception path",
+}
+
+
+def _scrum_display(s: PlanSession) -> dict:
+    """The Scrum names for the session and for each unit, keyed by unit ref."""
+    units = {}
+    for u in s.units:
+        name = {"kind": SCRUM_KINDS.get(u["kind"], u["kind"]),
+                "verdict": SCRUM_VERDICTS.get(u["verdict"], u["verdict"])}
+        category = (u.get("spec") or {}).get("category")
+        if u["kind"] == "train" and category in SCRUM_JOURNEY_PATHS:
+            name["path"] = SCRUM_JOURNEY_PATHS[category]
+        units[u["ref"]] = name
+    return {"vocabulary": "scrum", "step": SCRUM_STEPS.get(s.step, s.step),
+            "main_job": "product goal", "units": units}
+
+
 def _state(s: PlanSession) -> dict:
+    state = _base_state(s)
+    if s.vocabulary == "scrum":
+        state["display"] = _scrum_display(s)
+    return state
+
+
+def _base_state(s: PlanSession) -> dict:
     return {
         "session_id": s.session_id,
         "step": s.step,
         "main_job": s.main_job,
         "issue_ref": s.issue_ref,
         "locked": s.locked,
+        "vocabulary": s.vocabulary,
         "sources": s.sources,
         # `spec` is projected too: it is what the unit actually carries into the
         # atdd author writers, so omitting it left the operator unable to see
@@ -113,6 +156,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="atdd plan",
                                 description="Drive the atdd plan gated decomposition session.")
     p.add_argument("--root", default=".", help="repo root the session persists under (default: cwd)")
+    p.add_argument("--scrum", action="store_true",
+                   help="present the session with Scrum names (product goal, epic, expected outcome, "
+                        "user story, acceptance criterion, user journey); saved on the session, "
+                        "presentation only")
     sub = p.add_subparsers(dest="op", required=True)
 
     def with_id(sp):
@@ -200,13 +247,19 @@ def run(argv: list[str]) -> int:
     try:
         if args.op == "guidelines":
             from atdd.planner.commands.plan_context import load_working_context
-            return _emit(load_working_context(root))
+            return _emit(load_working_context(root, vocabulary="scrum" if args.scrum else None))
         if args.op == "start":
-            s = PlanSession(args.session_id, main_job=args.main_job, issue_ref=args.issue_ref)
+            s = PlanSession(args.session_id, main_job=args.main_job, issue_ref=args.issue_ref,
+                            vocabulary="scrum" if args.scrum else None)
             s.save(root)
             return _emit(_state(s))
 
         s = PlanSession.load(args.session_id, root)
+        if args.scrum and s.vocabulary != "scrum":
+            # Choosing the vocabulary is presentation, not a decomposition edit, so it is
+            # allowed on a locked session too; it is saved so later ops keep presenting it.
+            s.vocabulary = "scrum"
+            s.save(root)
         if args.op == "show":
             return _emit(_state(s))
         if args.op == "bind-issue":

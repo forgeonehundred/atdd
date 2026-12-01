@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+rule_id: planner.scrum.identity-unchanged
+kind: constraint
+status: active
+name: Scrum vocabulary is presentation only
+statement: The Scrum vocabulary changes only what people read. Plan artifacts keep
+  their kinds, field names, paths and URNs; the session keeps its stored stage values
+  and verdicts; and internal identifiers (slugs, URNs, step codes) are shown to the
+  operator only when needed to act on a specific unit.
+rationale: Renaming identities would break schemas, validators and links across the
+  graph, while presentation can change freely without touching any of them.
+terms:
+- term_id: presentation_only
+  text: the vocabulary changes what people read, never an artifact identity
+- term_id: identifiers_on_demand
+  text: slugs, URNs and step codes appear only when the operator must act on a unit

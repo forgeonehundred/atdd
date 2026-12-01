@@ -2241,6 +2241,27 @@ edges:
   target_ref: planner.acceptance.well-formed
   type: runs_alongside
 - confidence: 1.0
+  constraint: discretionary
+  reason: the Scrum names present the same lifecycle stages to the operator without changing the gates or their exit conditions
+  source_ref: planner.scrum.session-stages
+  strength: important
+  target_ref: planner.plan.session-lifecycle
+  type: runs_alongside
+- confidence: 1.0
+  constraint: mandatory
+  reason: presenting Scrum names is safe only because artifact kinds, fields, paths and URNs stay unchanged
+  source_ref: planner.scrum.vocabulary
+  strength: important
+  target_ref: planner.scrum.identity-unchanged
+  type: requires
+- confidence: 1.0
+  constraint: discretionary
+  reason: the operator answers in the presented vocabulary, so normalization maps adjust and cut back to pivot and kill
+  source_ref: planner.scrum.vocabulary
+  strength: important
+  target_ref: planner.decomposition.natural-language-normalization
+  type: runs_alongside
+- confidence: 1.0
   constraint: mandatory
   control: internal
   foundation: start_to_start

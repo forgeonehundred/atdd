@@ -24,6 +24,10 @@ import yaml
 
 _GUIDELINE_PREFIXES = ("planner.plan.", "planner.decomposition.")
 
+# Presentation vocabularies (`atdd plan --scrum`) add their own guideline nodes to the
+# working context; without one, the context is exactly the session + decomposition protocol.
+_VOCABULARY_PREFIXES = {"scrum": ("planner.scrum.",)}
+
 # Package-relative fallbacks (#1275). plan_context.py lives at
 # atdd/planner/commands/plan_context.py, so the bundled nodes are two levels up
 # under conventions/nodes, and the relationship graph three levels up under
@@ -69,18 +73,22 @@ def _graph_path(root: Path | str) -> Path | None:
     return None
 
 
-def load_working_context(root: Path | str = ".") -> dict:
+def load_working_context(root: Path | str = ".", vocabulary: str | None = None) -> dict:
     """Return the agent's working context:
     {guidelines: {rule_id: {kind, statement, terms[]}}, edges: [{source,target,type,reason}]}.
     Only guideline nodes (session-protocol + decomposition-protocol) and the
     edges touching them are included. Resolution falls back to the installed
     package so consumer repos (no src/atdd/ tree) still get the bundled
-    conventions; repo-vendored nodes override the package (#1275)."""
-    guidelines = _load_guidelines(root)
+    conventions; repo-vendored nodes override the package (#1275).
+
+    ``vocabulary`` (e.g. ``"scrum"``) also loads that vocabulary's guideline nodes, so
+    the agent is told to present the session in those terms."""
+    prefixes = _GUIDELINE_PREFIXES + _VOCABULARY_PREFIXES.get(vocabulary or "", ())
+    guidelines = _load_guidelines(root, prefixes)
     return {"guidelines": guidelines, "edges": _load_guideline_edges(root, guidelines)}
 
 
-def _load_guidelines(root: Path | str) -> dict:
+def _load_guidelines(root: Path | str, prefixes: tuple[str, ...] = _GUIDELINE_PREFIXES) -> dict:
     """The guideline nodes (session-protocol + decomposition-protocol), keyed by
     rule_id. Repo-vendored nodes override the packaged ones (#1275)."""
     guidelines: dict = {}
@@ -88,7 +96,7 @@ def _load_guidelines(root: Path | str) -> dict:
         for f in sorted(nodes_dir.glob("*.convention.yaml")):
             doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
             rid = doc.get("rule_id", "")
-            if not (isinstance(rid, str) and rid.startswith(_GUIDELINE_PREFIXES)):
+            if not (isinstance(rid, str) and rid.startswith(prefixes)):
                 continue
             guidelines[rid] = {
                 "kind": doc.get("kind"),

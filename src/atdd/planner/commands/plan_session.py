@@ -100,6 +100,9 @@ class PlanSession:
     issue_ref: str | None = None  # local issue identity (manifest slug) this plan binds to;
     # the SoT is the local manifest/State Store record (#945/#1168), NOT a GitHub number — the
     # GitHub issue number is a downstream projection the github extension syncs after install.
+    vocabulary: str | None = None  # presentation vocabulary chosen with `atdd plan --scrum`
+    # ("scrum"); None = the toolkit's own names. Presentation only: it never changes a unit's
+    # kind, ref, spec, the stored step or a verdict (planner.scrum.identity-unchanged).
 
     # ---- persistence -------------------------------------------------------
     @staticmethod
