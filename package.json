@@ -1,7 +1,6 @@
 {
   "name": "@forgeonehundred/atdd-conventions",
   "version": "0.1.0",
-  "private": true,
   "description": "Canonical harness-independent ATDD engineering conventions",
   "files": [
     "catalog",
@@ -16,5 +15,9 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/forgeonehundred/atdd.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
   }
 }

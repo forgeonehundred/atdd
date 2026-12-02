@@ -35,7 +35,7 @@ The initial baseline is the complete convention data snapshot from [Pi ATDD comm
 
 ## Distribution
 
-The package is `@forgeonehundred/atdd-conventions`. It is private for now, contains data only, and requires no Python runtime or coding agent. Consumers should pin a reviewed package revision and load it locally, without network access at runtime. Registry publication is separate and not enabled by this migration.
+The package is `@forgeonehundred/atdd-conventions`. It is distributed privately through GitHub Packages, contains data only, and requires no Python runtime or coding agent. Consumers should pin a reviewed package revision and load it locally, without network access at runtime. Releases use GitHub Packages only (`https://npm.pkg.github.com`), with restricted visibility. Grant each private consumer repository Read access in the package's Manage Actions access settings. Dependabot uses the same access grant. For local installation configure the `@forgeonehundred` npm scope and authenticate with a read-packages token; never commit credentials. Bump the package version for every new catalog release.
 
 ## Governance
 
@@ -47,4 +47,4 @@ Author shared conventions here, not in adapters. Preserve rule IDs, authored rel
 2. Refactor Pi ATDD to import this package and remove its duplicated catalog after parity checks.
 3. Implement Claude, Codex and future adapters against the same package contract.
 
-The legacy ATDD snapshot remains recoverable through Git history. Legacy-only conventions are intentionally not merged into the new baseline. No runtime parity or package publication is claimed by the data migration.
+The legacy ATDD snapshot remains recoverable through Git history. Legacy-only conventions are intentionally not merged into the new baseline. No runtime parity is claimed by the data migration.

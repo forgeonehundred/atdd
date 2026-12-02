@@ -1,0 +1,56 @@
+name: Convention package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - .github/workflows/package.yml
+      - catalog/**
+      - conventions/**
+      - conventions-neutral/**
+      - conventions-sidecar/**
+      - profiles/**
+      - selectors/**
+      - vendor/**
+      - README.md
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify data-only package
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node -e 'const p=require(process.argv[1])[0]; if(!p.files.length || p.files.some(f=>/\.(py|ts|sh|js|mjs|cjs)$/.test(f.path))) process.exit(1); for(const dir of ["catalog","conventions","conventions-neutral","conventions-sidecar","profiles","selectors","vendor"]) if(!p.files.some(f=>f.path.startsWith(dir+"/"))) process.exit(1)' "$RUNNER_TEMP/pack.json"
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          registry-url: https://npm.pkg.github.com
+          scope: '@forgeonehundred'
+      - name: Publish restricted package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SPEC=$(node -p 'const p=require("./package.json"); p.name+"@"+p.version')
+          if npm view "$SPEC" version --registry=https://npm.pkg.github.com > /dev/null 2>&1; then
+            echo "Version already published; no overwrite."
+          else
+            npm publish --access restricted --registry=https://npm.pkg.github.com
+          fi
+          npm view "$SPEC" version --registry=https://npm.pkg.github.com
