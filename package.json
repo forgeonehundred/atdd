@@ -1,0 +1,20 @@
+{
+  "name": "@forgeonehundred/atdd-conventions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Canonical harness-independent ATDD engineering conventions",
+  "files": [
+    "catalog",
+    "conventions",
+    "conventions-neutral",
+    "conventions-sidecar",
+    "profiles",
+    "selectors",
+    "vendor"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/forgeonehundred/atdd.git"
+  }
+}
