@@ -1,6 +1,6 @@
 # ATDD — canonical conventions
 
-ATDD (Agentic Train Driven Development) is Forge's canonical, harness-independent source of engineering conventions. This repository is a data package, not an agent harness, execution engine, or Python toolkit.
+ATDD (Agentic Test-Driven Development) is Forge's canonical, harness-independent source of engineering conventions. This repository is a data package, not an agent harness, execution engine, or Python toolkit.
 
 ## Consumers
 
