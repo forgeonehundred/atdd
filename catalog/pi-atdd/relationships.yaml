@@ -21,6 +21,7 @@ nodes:
   - planner.plan.confirm-binds-an-issue
   - shared.tracker.issue-mandatory
   - shared.tracker.unconfigured-notice
+  - planner.presentation.identity-invariance
 edges:
   - source_ref: shared.vocabulary.legacy-terms
     target_ref: shared.convention.propose
@@ -107,3 +108,15 @@ edges:
     constraint: mandatory
     control: internal
     reason: "A handoff is only as safe as its record: the chain bound decides when a record is written, and the record decides what leaves the session."
+  - source_ref: planner.presentation.identity-invariance
+    target_ref: planner.plan.session-lifecycle
+    type: requires
+    constraint: mandatory
+    control: internal
+    reason: Presentation of a planning stage must preserve its canonical stage and exit gate.
+  - source_ref: planner.presentation.identity-invariance
+    target_ref: planner.decomposition.natural-language-normalization
+    type: runs_alongside
+    constraint: discretionary
+    control: internal
+    reason: Operator replies are normalized when interpretation is needed; presenting a plan alone is not a reply.
