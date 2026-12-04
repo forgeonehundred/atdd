@@ -1,0 +1,53 @@
+# Adapted from Leo's 2026-12-01 contribution, commit 95b433dfa39b671bda8aba3856f9748f1b3b3cb4.
+# Original source: https://github.com/forgeonehundred/atdd/commit/95b433dfa39b671bda8aba3856f9748f1b3b3cb4
+# Preserves the presentation-only invariant; the Scrum substitution vocabulary is not imported.
+schema_version: 1.1.0
+rule_id: planner.presentation.identity-invariance
+kind: constraint
+status: active
+name: Present planning concepts without changing canonical identity or semantics
+statement: >-
+  When a planner presents a decomposition, planning stage or decision to an operator,
+  the presentation MUST preserve the canonical ATDD semantics and identities of the
+  plan, including its artifact kinds, fields, identifiers, paths, relationships, stored
+  stages and verdicts, and applicable verification obligations and gates.
+terms:
+- term_id: presentation_only
+  text: >-
+    Human-readable explanation of an existing canonical concept or candidate decision;
+    not a mutation of the plan or its recorded state.
+content:
+  summary: >-
+    Present the plan in the operator's language using the current ATDD concepts;
+    preserve the canonical representation and show internal identifiers when necessary
+    for an unambiguous decision, verification or traceability.
+  normative_text: |
+    Given a planning session, when the planner presents a decomposition, stage or
+    decision to the operator, preserve its canonical semantics and identities.
+    Use the current ATDD vocabulary (main job, product capability, desired outcome,
+    feature, acceptance criterion, user/system flow and flow router) in explanations.
+    Prefer human-readable descriptions to raw slugs, URNs and step codes unless
+    the operator requests them or needs them for a decision, evidence or traceability.
+    A natural-language explanation or translation must not establish a competing
+    canonical vocabulary, change a stored decision or bypass a planning gate.
+    Interpret operator replies under planner.decomposition.natural-language-normalization
+    and respect planner.plan.session-lifecycle.
+  fix_hint: |
+    Compare the canonical plan and session before and after a presentation-only operation.
+    Keep artifact kinds, fields, paths, identifiers, references, relationships, stage,
+    verdict and gates unchanged. If a presentation implies a different concept,
+    correct the explanation rather than rewriting the canonical data.
+    An authorized plan modification is a distinct operation governed by the existing
+    planning conventions; it must not be smuggled in as presentation.
+    Verification: inspect the transcript and canonical snapshots. Identical
+    canonical state with clearer explanations passes; a label-only operation that
+    changes identity, decision, relationships or gates fails. If the necessary
+    snapshots or transcript are unavailable, report that the invariant could not
+    be verified. No automated detector is claimed.
+metadata:
+  aliases: []
+  severity: 3
+  disposition: strict
+  introduced_in: 0.1.2
+implementation:
+  type: none
