@@ -98,3 +98,9 @@ selectors:
     terms: ["handoff", "context handoff", "context usage", "new session", "session switch", "compaction"]
     paths: ["src/context-handoff.ts", "src/pi-activation.ts", "extensions/atdd.ts", "tests/context-handoff*.test.ts"]
     rules: [shared.handoff.record-contents, shared.handoff.bounded-chain]
+  # Compatibility trigger: task terms are candidate context, not proof of a presentation event.
+  # The native observer should eventually supply a typed plan-presentation event.
+  - id: planner-presentation-identity
+    operations: [task, review]
+    terms: ["decomposition", "decompose", "plan session", "planning session", "present the plan", "present plan", "present the decomposition", "ratify"]
+    rules: [planner.presentation.identity-invariance]
