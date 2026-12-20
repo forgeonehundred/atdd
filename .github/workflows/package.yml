@@ -43,18 +43,22 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: '@forgeonehundred'
       - name: Publish restricted package
+        id: publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           SPEC=$(node -p 'const p=require("./package.json"); p.name+"@"+p.version')
+          echo "published=false" >> "$GITHUB_OUTPUT"
           if npm view "$SPEC" version --registry=https://npm.pkg.github.com > /dev/null 2>&1; then
             echo "Version already published; no overwrite."
           else
             npm publish --access restricted --registry=https://npm.pkg.github.com
+            echo "published=true" >> "$GITHUB_OUTPUT"
           fi
           npm view "$SPEC" version --registry=https://npm.pkg.github.com
       - name: Tag published version
+        if: steps.publish.outputs.published == 'true'
         run: |
           set -euo pipefail
           VERSION=$(node -p 'require("./package.json").version')
