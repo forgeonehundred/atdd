@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(node -p 'require("./package.json").version')
-          TAG="v${VERSION}"
+          TAG="conventions-v${VERSION}"
           if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null 2>&1; then
             echo "Tag ${TAG} already exists; leaving it untouched."
           else
