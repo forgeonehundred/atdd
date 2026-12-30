@@ -5,11 +5,7 @@ schema: pi-atdd/selectors/v1
 # The bundled registry is intentionally incomplete; unmatched work is an explicit
 # applicability gap, not a pass or exemption. Extend through project selectors.
 selectors:
-  - id: review-reconciliation
-    operations: [task, edit, create, review]
-    terms: ["review", "approve", "reconcile", "merge readiness"]
-    paths: ["src/**/review/*.ts", "src/**/review/**/*.ts", "src/reviews.ts"]
-    rules: [reviewer.reconciliation.behavioral]
+  # Reviewer-role activation is specified in reviewer-v2.yaml and is intentionally not loaded by v1 consumers.
   - id: lifecycle-phase
     operations: [task, edit, create]
     terms: ["green", "red", "refactor", "implement acceptance"]
