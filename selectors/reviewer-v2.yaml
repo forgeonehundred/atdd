@@ -1,6 +1,11 @@
 # Versioned contract only. Pi ATDD <=0.6.7 does not load this schema and rejects actor-only selectors.
 # A role-aware consumer must opt in only after validating trusted actor_role facts.
 schema: pi-atdd/selectors/v2
+# A role-aware consumer applies these replacements before unioning v2 selectors with v1 defaults.
+# Entries identify exact selectors from an earlier schema; missing or ambiguous targets are errors.
+replaces:
+  - schema: pi-atdd/selectors/v1
+    id: review-reconciliation
 selectors:
   - id: reviewer-policy
     operations: [review]

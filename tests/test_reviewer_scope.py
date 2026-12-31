@@ -9,11 +9,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReviewerScopeTests(unittest.TestCase):
-    def test_v1_default_is_legacy_safe_and_does_not_claim_governed_reviewer_activation(self):
+    def test_v1_default_preserves_historical_selector_for_existing_consumers(self):
         registry = yaml.safe_load((ROOT / "selectors/default.yaml").read_text())
         self.assertEqual(registry["schema"], "pi-atdd/selectors/v1")
-        self.assertFalse(any("reviewer." in rule for selector in registry["selectors"] for rule in selector["rules"]))
-        self.assertFalse(any("actor_roles" in selector for selector in registry["selectors"]))
+        selector = next(item for item in registry["selectors"] if item["id"] == "review-reconciliation")
+        self.assertEqual(selector["operations"], ["task", "edit", "create", "review"])
+        self.assertIn("review", selector["terms"])
+        self.assertEqual(selector["rules"], ["reviewer.reconciliation.behavioral"])
+        self.assertNotIn("actor_roles", selector)
+
+    def test_v2_replacement_metadata_identifies_the_exact_legacy_selector(self):
+        registry = yaml.safe_load((ROOT / "selectors/reviewer-v2.yaml").read_text())
+        self.assertEqual(registry["schema"], "pi-atdd/selectors/v2")
+        self.assertEqual(registry["replaces"], [{"schema": "pi-atdd/selectors/v1", "id": "review-reconciliation"}])
 
     def test_v2_reviewer_selector_uses_role_not_task_wording(self):
         registry = yaml.safe_load((ROOT / "selectors/reviewer-v2.yaml").read_text())

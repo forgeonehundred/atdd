@@ -2,17 +2,18 @@
 
 ## Contract boundary
 
-`selectors/default.yaml` remains `pi-atdd/selectors/v1`. It must contain only v1 predicates (`always`, `terms`, `paths`) accepted by Pi ATDD v0.6.7. Reviewer guidance is not selected there by words such as “review”, nor by an unsupported field.
+`selectors/default.yaml` remains `pi-atdd/selectors/v1` and preserves its historical selectors, including the word-triggered `review-reconciliation` selector. This is required for behavior compatibility: Pi ATDD v0.6.7 ignores v2 files, so removing the selector from v1 would silently remove guidance when a v1 consumer updates the package. The legacy selector still overmatches worker/task contexts and must not be represented as role-aware or governed.
 
-The proposed reviewer-role selector is isolated in `selectors/reviewer-v2.yaml` (`pi-atdd/selectors/v2`). It is a package-owned data contract, not a claim that current consumers implement it. A compatible consumer must:
+`selectors/reviewer-v2.yaml` is the package-owned role-aware contract. It declares `replaces` entries as exact `{schema, id}` pairs. A compatible consumer must:
 
 1. explicitly recognize selector schema v2 and reject unsupported schemas/fields before delivering guidance;
-2. derive `actor_role` only from a trusted, verified reviewer-role fact;
-3. select `reviewer-policy` only for `operation=review` and `actor_role=reviewer`;
-4. union reviewer-role rules with independently matched changed-file rules, without injecting unrelated `shared.*` rules;
-5. retain each matched strict rule applicable to other verified roles; missing or untrusted role facts leave reviewer applicability unknown and cannot produce a governed approval.
+2. validate each replacement target exists exactly once in the declared earlier-schema registry, otherwise fail closed;
+3. remove only those exact v1 selector instances before unioning v2 selectors with the remaining defaults;
+4. derive `actor_role` only from a trusted, verified reviewer-role fact and select `reviewer-policy` only for `operation=review` and `actor_role=reviewer`;
+5. union reviewer-role rules with independently matched changed-file rules, without injecting unrelated `shared.*` rules;
+6. retain each matched strict rule applicable to other verified roles; missing or untrusted role facts leave reviewer applicability unknown and cannot produce a governed approval.
 
-Until all five behaviors are implemented and tested in a consumer, the v2 selector is not active. A v1 consumer may continue loading the v1 package selectors, but its review is **not governed by the new reviewer-role policy** and must not be reported as such. Do not restore the old word-based selector to make v1 appear governed.
+Until all six behaviors are implemented and tested in a consumer, v2 is not active. A v1 consumer continues its historical word-based behavior; its review is **not governed by the new reviewer-role policy** and must not be reported as such. The package-owned replacement metadata lets a v2 consumer supersede the legacy selector without hard-coding its ID in consumer logic.
 
 ## Verified legacy boundary
 
@@ -22,6 +23,6 @@ The v0.6.5 Pi ATDD checkout and several local Pi ATDD worktrees inspected also p
 
 ## Coordinated migration required
 
-A future release must not advertise a minimum consumer version until a role-aware consumer release is available and its fixture tests pass. That consumer and its package pin must ship together (or in a separately verified, explicitly ordered migration). Test at least: v0.6.7 rejects the role-only v1 candidate; the supported role-aware consumer accepts v2; reviewer role gets reviewer rules; changed-file rules are added without unrelated shared rules; non-review operation and non-review role controls do not activate reviewer rules; unknown role facts do not permit governed approval.
+A future release must not advertise a minimum consumer version until a role-aware consumer release implements the generic replacement contract and its real-package fixture tests pass. The consumer and its package pin must ship together (or in a separately verified, explicitly ordered migration). Test at least: v0.6.7 loads unchanged v1 selectors and demonstrates the legacy worker word match; the supported role-aware consumer applies the declared replacement and loads v2; reviewer role gets reviewer rules; changed-file rules are added without unrelated shared rules; non-review and non-review-role controls do not activate reviewer rules; unknown role facts do not permit governed approval; missing or ambiguous replacement targets fail closed.
 
-This package-only candidate does not update consumer pins, installs, or other repositories. The v2 contract is intentionally inactive pending that consumer evidence.
+This package-only candidate does not update consumer pins or shared installations. The v2 contract is intentionally inactive pending consumer evidence.
