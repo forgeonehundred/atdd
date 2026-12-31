@@ -19,7 +19,7 @@
       "id": "pi-atdd",
       "kind": "extension",
       "path": "catalog/pi-atdd",
-      "sha256": "fbc2051f2409416f38f37115aa3413d1b74065b91d0e2d8e26c795f40800c89c",
+      "sha256": "3f9d313420dd48002ae0876d210c856633db50e7660345750115d82345e2307f",
       "overrides": [
         "planner.plan.confirm-binds-an-issue"
       ]

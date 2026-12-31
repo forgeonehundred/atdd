@@ -22,6 +22,7 @@ nodes:
   - shared.tracker.issue-mandatory
   - shared.tracker.unconfigured-notice
   - planner.presentation.identity-invariance
+  - reviewer.review-scope.material-evidence
 edges:
   - source_ref: shared.vocabulary.legacy-terms
     target_ref: shared.convention.propose
@@ -120,3 +121,9 @@ edges:
     constraint: discretionary
     control: internal
     reason: Operator replies are normalized when interpretation is needed; presenting a plan alone is not a reply.
+  - source_ref: reviewer.review-scope.material-evidence
+    target_ref: reviewer.reconciliation.behavioral
+    type: runs_alongside
+    constraint: mandatory
+    control: internal
+    reason: The materiality and evidence boundary governs findings alongside, and does not replace, final behavioral reconciliation.
