@@ -1,0 +1,70 @@
+rule_id: planner.component.urn-casing
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Component URN casing: capability/feature kebab-lower, name facets kebab-lower or
+    CamelCase
+  given: A component URN is involved, in any artifact
+  when: you write, copy or reference it
+  then: >-
+    The product capability and feature segments must be kebab-lower, and each
+    '.'-separated facet of the name segment must be kebab-lower or CamelCase; the name
+    is a logical component name, written in PascalCase, camelCase, or dot-separated
+    form.
+  prefer: []
+  avoid:
+    - A product capability or feature segment that is not kebab-lower.
+  unless: []
+  why: >-
+    Consistent casing lets the graph address components unambiguously and
+    case-sensitively.
+  evidence:
+    - The product capability and feature segments match ^[a-z][a-z0-9-]*$.
+    - >-
+      Each name facet matches ^[a-z][a-z0-9-]*$ (kebab-lower) or ^[A-Z][a-zA-Z0-9]*$
+      (CamelCase).
+    - >-
+      The whole URN also matches the canonical component-URN pattern enforced by the
+      companion URN-pattern rule.
+  verification:
+    - >-
+      Checked wherever a component URN appears — in any artifact, whether newly written,
+      edited, copied or referenced; copied or referenced URNs get no exemption, and an
+      existing URN with invalid casing still fails.
+    - >-
+      The check applies the URN scheme's facet separator '.' inside the name segment,
+      and the segment patterns: product capability and feature ^[a-z][a-z0-9-]*$; each
+      name facet ^[a-z][a-z0-9-]*$ (kebab-lower) or ^[A-Z][a-zA-Z0-9]*$ (CamelCase).
+    - >-
+      Where the stack's canonical component-URN pattern is inconsistent with these
+      segment patterns (for example a character class that excludes '-' or lower-initial
+      names), the inconsistency is recorded and not resolved here: every stated
+      constraint stays mandatory and a URN must satisfy all of them; reconciliation
+      requires a source-rule change.
+    - >-
+      The side and layer segments are fixed lower-case enumerations; their values are
+      enforced by the companion URN-pattern rule, not by this casing check.
+    - >-
+      Observing the change activation fact needs a diff observer that extracts
+      component-URN strings from a change and checks the segment casing patterns.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component URN
+          - "component:"
+          - component name
+        observability: observable_now
+      - fact: change
+        values:
+          - component URN string added, edited, copied or referenced
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component URN appears in any artifact, whether new, edited, copied or
+        referenced.
+    doesNotFire:
+      - No component URN is involved.
+split_of: planner.component.urn

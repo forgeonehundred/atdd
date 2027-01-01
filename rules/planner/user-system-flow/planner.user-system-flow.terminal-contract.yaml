@@ -1,0 +1,101 @@
+rule_id: planner.user-system-flow.terminal-contract
+kind: principle
+status: draft
+metadata: {}
+core:
+  title: Declare exactly one primary artifact as a user/system flow's terminal contract
+  given: >-
+    A user/system flow exists or is being defined, wherever its definition is stored.
+  when: >-
+    The user/system flow's terminal step artifact or its family is defined, changed, or
+    checked (either one alone is enough).
+  then: >-
+    The user/system flow's terminal step declares exactly one primary artifact, which is
+    the user/system flow's terminal contract.
+  prefer:
+    - >-
+      Name one primary artifact on the final step and treat it as the terminal contract:
+      the source of truth for the user/system flow's family.
+    - >-
+      Derive the family from the terminal contract: set family = delivery only if the
+      terminal contract BOTH requires an Acceptance Authority commit AND terminates in
+      platform:acceptance:commit-receipt; in every other case set family = behavior.
+    - >-
+      Whenever either the terminal artifact or the family changes alone, re-apply the
+      derivation above and make the declared family match its result.
+  avoid:
+    - Declaring zero or several primary artifacts on the terminal step.
+    - >-
+      Deriving, guessing or asserting the family from the user/system flow id (or its
+      name/prefix) — never do this; only the terminal contract decides.
+    - Declaring delivery when only one of the two delivery conditions holds.
+  unless: []
+  why: >-
+    One declared terminal contract is the single unambiguous source of truth for what a
+    user/system flow delivers, so its family is derived from it and never from the
+    user/system flow id.
+  evidence:
+    - The user/system flow's terminal step lists exactly one primary artifact.
+    - >-
+      Family is consistent with the terminal contract: delivery iff the contract
+      requires an Acceptance Authority commit and terminates in
+      platform:acceptance:commit-receipt; otherwise behavior — regardless of what the
+      user/system flow id suggests.
+  verification:
+    - >-
+      Scope: the check covers every user/system flow definition, irrespective of file
+      path or author role; the user/system-flow-definition location patterns supplied by
+      the profile are discovery hints only — a user/system flow stored outside them is
+      still in scope.
+    - >-
+      The check verifies that a user/system flow's terminal step lists exactly one
+      primary artifact, and that the declared family equals the family derived from that
+      contract: delivery iff the contract both requires an Acceptance Authority commit
+      and terminates in platform:acceptance:commit-receipt; anything else maps to
+      behavior; both delivery conditions are required, and a family merely asserted from
+      the user/system flow id does not satisfy the check.
+    - >-
+      Glossary used by the check: the terminal contract is the declared primary artifact
+      of a user/system flow's final step; the user/system flow's family
+      (behavior|delivery) is derived from it, never from the user/system flow id.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - user/system flow
+          - terminal step
+          - final step
+          - terminal contract
+          - primary artifact
+          - user/system flow family
+          - delivery user/system flow
+          - behavior user/system flow
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - user/system flow definition
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow terminal step or its artifact added/modified
+          - user/system flow family declared or changed
+          - user/system flow checked for terminal contract or family
+        observability: needs_new_observer
+    fires:
+      - A new user/system flow is defined, including its final step.
+      - >-
+        The artifacts of an existing user/system flow's terminal step are changed, even
+        if the family is untouched.
+      - >-
+        A user/system flow's family (behavior|delivery) is set or changed, even if the
+        terminal step is untouched.
+      - >-
+        A user/system flow definition is reviewed or checked for its terminal contract
+        or family.
+    doesNotFire:
+      - >-
+        Only intermediate (non-terminal) steps of a user/system flow are edited and
+        neither the terminal step nor the family is defined, changed or checked.
+      - >-
+        Work on product capabilities, DESIRED OUTCOMES, acceptances or docs that does
+        not define, change or check any user/system flow.

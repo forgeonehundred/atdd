@@ -1,0 +1,83 @@
+rule_id: planner.component.method-limit
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Plan each component with at most 5 methods; split it when more are needed
+  given: >-
+    A plan artifact you are authoring, revising or reviewing declares a component and
+    its methods (new or existing)
+  when: >-
+    You plan or review any component, whatever the edit — adding, removing or leaving
+    its methods unchanged
+  then: >-
+    Keep every component at 5 methods or fewer; if the capability needs more methods,
+    split it into several focused components instead of exceeding the cap.
+  prefer:
+    - >-
+      Split an over-full component along business-capability lines so each resulting
+      component owns one capability with ≤ 5 methods
+    - >-
+      Keep a component small and focused, e.g. a validator with 3 methods (validate,
+      eligibility check, explain)
+  avoid:
+    - >-
+      A single component with 9 (or any > 5) methods — split it into focused components
+    - >-
+      Leaving an existing over-limit component as-is, or trimming it to a count still
+      above 5 (e.g. 9 → 6), and treating that as compliant
+    - >-
+      Gaming the cap by merging distinct operations into one catch-all method or moving
+      methods into an unnamed helper bag instead of splitting by capability
+  unless: []
+  why: >-
+    Capping a component at 5 methods keeps it focused on a single business capability;
+    exceeding it signals the component is doing too much and should be split.
+  evidence:
+    - >-
+      Count the methods declared for each component in the plan artifacts (new and
+      existing); every count is ≤ 5
+    - >-
+      Where a capability needed more than 5 methods, the plan artifact shows it split
+      into multiple focused components
+  verification:
+    - >-
+      Check: count the methods declared for each component in the plan artifacts; a
+      component with 6 or more declared methods is a finding. The condition is method
+      count ≤ 5, and it applies to every declared component — not only those whose
+      method list changed in the edit (an over-limit component that is merely trimmed,
+      e.g. 9 → 6, remains a finding).
+    - "A finding carries the fix hint: split the component if more methods are needed."
+    - >-
+      No automated implementation exists in the source (implementation type none);
+      detection requires a new observer that counts declared methods per component.
+    - >-
+      Activation requires a planning-phase observer (needs_new_observer) to know that a
+      planner is authoring, revising or reviewing a plan artifact.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - plan artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - component method count > 5
+        observability: needs_new_observer
+    fires:
+      - Planner declares a new component with 6 or more methods
+      - Planner adds a method to an existing component that already has 5 methods
+      - A planned component lists 9 methods
+      - >-
+        Planner revises or reviews an artifact containing an existing component with
+        more than 5 methods, even if its method list is unchanged (e.g. only its
+        description is edited)
+      - Planner reduces a component from 9 methods to 6 — still over the cap
+    doesNotFire:
+      - A planned component declares 5 or fewer methods
+      - Planner edits the description of a component that already has 5 or fewer methods
+      - Artifacts that do not declare components (e.g. acceptance wording only)

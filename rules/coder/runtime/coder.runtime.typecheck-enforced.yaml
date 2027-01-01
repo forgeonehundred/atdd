@@ -1,0 +1,169 @@
+rule_id: coder.runtime.typecheck-enforced
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-TYPECHECK-ENFORCED-001
+core:
+  title: Wire a real no-emit typecheck into a typed project's check path
+  given: >-
+    A consumer project of the profiled stack with a dependency manifest and at least one
+    statically typed source file (the stack-identification markers, the manifest and the
+    typed source kinds come from the profile).
+  when: the project is worked on or validated (standing obligation).
+  then: >-
+    The project has the stack's typechecker (or an equivalent native implementation)
+    declared among its dependencies, the language's type configuration, and a no-emit
+    typecheck step wired into the check path used to validate the project.
+  prefer:
+    - >-
+      A check-path step dedicated to the no-emit typecheck (the recognized commands and
+      step names come from the profile), invoked by the steps a developer or CI runs to
+      validate the project.
+    - >-
+      During GREEN: reuse the existing typechecker and strict type configuration (which
+      checker is the project's choice); add only the minimal missing dependency,
+      configuration or step; fix type errors arising from the current behavior instead
+      of weakening typecheck options.
+  avoid:
+    - A typecheck no developer or CI step invokes.
+    - >-
+      Relying on execution or transpilation of typed sources as if it verified types: a
+      runtime that strips or ignores type annotations checks nothing.
+    - >-
+      A type configuration that turns strict checking off outright, or enables no option
+      of the language's strict family, while inheriting from no base configuration (the
+      strictness options and the inheritance syntax come from the profile).
+    - Disabling strict checks or adding blanket ignores.
+    - >-
+      Replacing the project's typechecker without necessity, or migrating unrelated
+      configuration while establishing the check.
+  unless:
+    - "No typed source files: out of scope."
+    - >-
+      Strictness only: a type configuration that inherits from a base configuration is
+      never reported.
+    - >-
+      The convention-authoring repository is never scanned; its deliberately-wrong
+      sources are fixtures.
+  why: >-
+    A stack may execute or transpile typed sources without checking them; without a
+    typechecker that is actually wired in and run, nothing confirms the code conforms to
+    its declared types — structure checks verify shape only — so by default such a stack
+    is less type-safe than one whose toolchain checks types as a matter of course.
+  evidence:
+    - >-
+      The dependency manifest declares the stack's typechecker (or an equivalent native
+      implementation) among its production or development dependencies, and the
+      language's type configuration exists.
+    - >-
+      Some step of the check path runs a recognized no-emit typecheck, or is recognized
+      as the typecheck step by name, and the check path is part of what a developer or
+      CI runs to validate the project.
+    - The no-emit typecheck succeeds through the repository's normal check path.
+    - The current behavioral acceptance passes.
+    - >-
+      The type configuration is not demonstrably non-strict (or inherits from a base
+      configuration).
+  verification:
+    - >-
+      Scope: only genuinely typed projects — a dependency manifest AND at least one
+      typed source file (the typed source kinds come from the profile). Projects with no
+      typed sources carry no obligation at all.
+    - >-
+      Scan scope and stack identity: the check reads the consumer repository within the
+      profile's scan scope, and a tree counts as a project of the stack through the
+      profile's identification markers (its native lockfiles and its runtime
+      configuration file).
+    - >-
+      The obligation is deliberately unforced in four ways (scope, how, where,
+      strictness): the rule states a norm, not a blessed incantation.
+    - >-
+      How: any check-path step that runs a recognized no-emit typecheck of the stack
+      satisfies it, and so does a step recognized as the typecheck by name (commands and
+      step names come from the profile). The check verifies that types ARE checked;
+      WHICH checker is the project's business.
+    - >-
+      Where: the typechecker counts from the project's production or development
+      dependency lists (the manifest that carries them comes from the profile).
+    - >-
+      Check path: the steps a developer or CI runs to validate the project; a typecheck
+      that exists but is never invoked is not wired in — it is a tool sitting beside the
+      build, not part of it.
+    - >-
+      Strictness is reported only when demonstrably off: the type configuration disables
+      strictness outright, or enables no option of the strict family while inheriting
+      from no base configuration (the strictness options, the disable syntax and the
+      inheritance syntax come from the profile; which options belong to the strict
+      family is the stack's to enumerate). A configuration that inherits from anything
+      is not judged: the check cannot resolve the base, and reporting what it cannot see
+      would be a false positive — a rule that reports what it cannot see is worse than
+      one that stays quiet.
+    - >-
+      Complementary, not overlapping, with the stack's structure checks: they verify
+      that a declared structure exists (shape), not that code conforms to it — only an
+      actually run typecheck verifies conformance.
+    - >-
+      The check applies to consumer repositories only; the convention-authoring
+      repository is never scanned — its deliberately-wrong source fixtures must not
+      typecheck.
+    - >-
+      Disposition: strict — every finding fails the check, with no advisory mode and no
+      ratchet baseline. Severity 2.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - dependency manifest
+          - type configuration file
+          - typed source file
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - "stack-identification markers: native lockfile, runtime configuration file"
+        observability: observable_now
+      - fact: operation
+        values:
+          - edit
+          - validate
+        observability: observable_now
+      - fact: finding
+        values:
+          - repository-is-convention-hub
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - no-emit typecheck not wired into the check path
+          - type configuration demonstrably non-strict
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any work on or validation of a consumer project with a dependency manifest and
+        typed source files, regardless of whether the current change touches
+        dependencies, type configuration or check scripts.
+      - >-
+        A typed project has no typechecker (or equivalent) among its declared
+        dependencies.
+      - A typed project has no type configuration.
+      - >-
+        A typed project has the typechecker and a type configuration, but no check-path
+        step runs a no-emit typecheck.
+      - >-
+        A typed project's type configuration that inherits from no base configuration
+        turns strict checking off, or enables no option of the strict family.
+    doesNotFire:
+      - A project with no typed source files (untyped source only).
+      - >-
+        Strictness of a type configuration that inherits from a base configuration
+        (never reported; the other requirements still apply).
+      - >-
+        The convention-authoring repository, whose deliberately-wrong sources are
+        fixtures.
+      - >-
+        The wiring requirement only: a project using any recognized no-emit typecheck in
+        any check-path step, or a step recognized as the typecheck by name, satisfies
+        that requirement — the rule still fires if the typechecker dependency or the
+        type configuration is missing, or the configuration is demonstrably non-strict.

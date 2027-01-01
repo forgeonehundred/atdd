@@ -1,0 +1,90 @@
+rule_id: coder.responsive.viewport-meta
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+  aliases:
+    - BUN-RESPONSIVE-RESPONSIVE-VIEWPORT-META-001
+core:
+  title: Declare a device-width viewport in every full HTML document
+  given: >-
+    Any full HTML document in scope: a static markup page, a presentation layout that
+    renders the full document, or a template that builds one (the artifact kinds the
+    profile lists as markup kinds)
+  when: the document exists in the repository (new or existing)
+  then: >-
+    The document declares `<meta name="viewport">` whose content sets
+    `width=device-width`.
+  prefer:
+    - >-
+      Declare `<meta name="viewport" content="width=device-width, initial-scale=1">` in
+      each full document and keep zoom available.
+    - >-
+      During GREEN: add or correct the single viewport declaration in the
+      document/layout that serves the current behavior.
+    - "During GREEN: reuse the existing shared layout when one owns the document head."
+  avoid:
+    - Duplicating viewport tags across fragments.
+    - "Blocking zoom (MUST NOT): `user-scalable=no` or a `maximum-scale` below 2."
+    - Restructuring unrelated head markup.
+  unless:
+    - >-
+      Fragments that are not full documents (no root `<html>` element) are out of scope.
+  why: >-
+    Without a device-width viewport a phone renders a zoomed-out desktop layout,
+    whatever the CSS says. Blocking zoom fails users who need to enlarge text, also an
+    accessibility failure.
+  evidence:
+    - The current browser-rendered acceptance test passes.
+    - >-
+      The full document declares device width (`width=device-width`) in its viewport
+      meta and permits zoom.
+  verification:
+    - >-
+      Scope: every artifact of the profile's markup kinds that holds, renders or builds
+      a full document; files without the root `<html>` element are fragments and are
+      skipped. All in-scope documents are checked, not only changed ones.
+    - >-
+      Never scan vendored and generated trees; the exact trees this check never scans
+      are owned by the realization's validator (checker-owned scope), not by the
+      profile's stack-wide exclusion list.
+    - >-
+      Fail when the viewport meta is absent, or its content lacks `width=device-width`,
+      or it contains `user-scalable=no` or a `maximum-scale` value below 2. Each
+      condition alone is a finding.
+    - "Severity 3; disposition: strict."
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - markup
+        observability: observable_now
+      - fact: finding
+        values:
+          - full_document
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - viewport-declaration-missing
+          - viewport-content-not-device-width
+          - viewport-zoom-blocked
+        observability: needs_new_observer
+    fires:
+      - >-
+        An existing markup file containing the root `<html>` element has no viewport
+        meta.
+      - >-
+        A presentation layout rendering the full document declares a viewport whose
+        content lacks `width=device-width` (zoom otherwise allowed).
+      - >-
+        A template building a full document sets `user-scalable=no` or a `maximum-scale`
+        below 2.
+      - >-
+        A presentation layout renders the full document with other meta tags but no
+        viewport meta.
+    doesNotFire:
+      - A markup fragment or partial template with no root `<html>` element.
+      - Files under the vendored or generated trees the check never scans.
+      - A viewport with `width=device-width, initial-scale=1, maximum-scale=5`.

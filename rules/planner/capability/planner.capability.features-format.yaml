@@ -1,0 +1,94 @@
+rule_id: planner.capability.features-format
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Declare product capability features as an array of feature URN objects
+  given: >-
+    A product capability manifest (a plan artifact declaring a product capability's
+    features) declares its features — newly authored, edited, or already existing.
+  when: >-
+    The planner authors, edits, reviews or validates that product capability's
+    `features` declaration.
+  then: >-
+    Declare the wagon's `features` as an array of objects each with a `urn` matching the
+    profile's feature URN shape with this wagon's own slug in the wagon segment; the
+    legacy object map form (an object mapping feature name to description) is
+    deprecated.
+  prefer:
+    - >-
+      Write each entry as an object whose `urn` follows the profile's feature URN shape,
+      using this product capability's own slug in the product capability segment.
+    - >-
+      When already editing a wagon's features that still use the deprecated legacy
+      object map, consider migrating it to the URN array format (recommendation only;
+      the source sets no migration deadline).
+  avoid:
+    - >-
+      Introducing the deprecated legacy object map form (an object mapping feature name
+      to description) for the features declaration.
+    - Bare strings or objects without a `urn` key in the features array.
+  unless: []
+  why: >-
+    The features declaration shape is a shared contract: the features-manifest rule and
+    tooling consume the URN-array format, which keeps capability-to-feature references
+    traceable; the object map is the deprecated predecessor.
+  evidence:
+    - >-
+      Each product capability manifest's `features` value is an array whose every
+      element is an object with a `urn` matching the profile's feature URN shape bound
+      to this product capability's own slug.
+    - >-
+      Any product capability manifest whose `features` is an object map is reported as
+      deprecated usage (deprecation notice), distinct from a malformed URN-array
+      declaration.
+  verification:
+    - >-
+      State-level check with no operation or diff gate: scan the current state of every
+      product capability manifest in scope, including ones not touched by the current
+      task; the format contract describes the current state of every product capability.
+    - >-
+      Recognising a product capability manifest relies on the stack's plan-artifact
+      classification (profile: roles.plan_artifact.kinds); if the stack has no such
+      classification, this check needs a manifest classifier.
+    - >-
+      If a manifest's `features` is a mapping, report it as deprecated legacy usage (a
+      deprecation notice), distinct from a malformed array declaration.
+    - >-
+      If `features` is an array, flag elements lacking a `urn` key or whose `urn` does
+      not match the profile's feature URN shape with this product capability's own slug
+      in the product capability segment.
+    - >-
+      The disposition of the deprecated legacy form is not fixed by this rule's source:
+      it does not state whether deprecated usage fails the check or is only reported, so
+      deprecation must not be treated as an immediate prohibition without an explicit
+      decision.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            product capability manifest (plan artifact declaring a product capability's
+            features)
+        observability: observable_now
+      - fact: finding
+        values:
+          - product capability manifest contains a `features` declaration
+        observability: needs_new_observer
+    fires:
+      - Planner authors a new product capability manifest that declares features
+      - Planner edits an existing product capability manifest's features list
+      - >-
+        An existing, unchanged wagon manifest still declares features as the deprecated
+        legacy object map (feature name mapped to description)
+      - >-
+        A plan or validation pass inspects product capability manifests in the
+        repository, including ones not touched by the current task
+    doesNotFire:
+      - >-
+        Editing feature artifacts themselves when no product capability manifest
+        declares features in the inspected scope
+      - >-
+        Non-capability plan artifacts (e.g. DESIRED OUTCOMES, acceptances, docs) that do
+        not declare product capability features
+      - A product capability manifest that has no `features` declaration at all

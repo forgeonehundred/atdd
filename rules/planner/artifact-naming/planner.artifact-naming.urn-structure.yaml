@@ -1,0 +1,100 @@
+rule_id: planner.artifact-naming.urn-structure
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Write the artifact reference URN as the reference prefix followed by the artifact
+    name, copied verbatim
+  given: >-
+    A reference URN for an artifact appears anywhere it is authored or checked (e.g. a
+    plan artifact, acceptance test, schema, doc, config or source file), whether new or
+    already existing
+  when: that reference URN is written, edited, or validated
+  then: >-
+    The URN is exactly the artifact's URN shape from the profile — the literal reference
+    prefix followed immediately by the artifact name copied verbatim — preserving every
+    separator character (colon and dot) exactly as written.
+  prefer:
+    - >-
+      Copy the artifact name as-is after the reference prefix, so the URN is the prefix
+      followed by the exact, unchanged name.
+    - >-
+      Keep multi-segment artifact names intact, including every separator, when writing
+      the reference URN.
+  avoid:
+    - >-
+      Normalising separators (turning colons into dots or slashes, or dots into colons)
+      inside the URN.
+    - >-
+      Shortening, re-casing, dropping or adding segments so the URN no longer equals the
+      artifact name.
+    - >-
+      Inventing a reference-URN form other than the profile's artifact URN shape
+      (reference prefix plus artifact name).
+  unless: []
+  why: >-
+    The reference URN is the URN form of the artifact name; an exact mirror keeps one
+    artifact identity that references and the artifact's schema identifier can share
+    without translation.
+  evidence:
+    - >-
+      For every reference URN found (new or pre-existing, in any location), stripping
+      the reference prefix yields a string identical to the referenced artifact name
+      (the artifact need not already exist; planned artifacts count).
+  verification:
+    - >-
+      The check compares by exact string equality: the text after the literal reference
+      prefix must equal the referenced artifact name, with every separator character
+      (colon, dot) significant and unnormalised.
+    - >-
+      The check does not require the referenced artifact to already exist; planned
+      artifacts count.
+    - >-
+      Scan scope is not limited to plan artifacts or to changed lines: every reference
+      URN is validated wherever it occurs in authored or checked repository text (plan
+      artifacts, tests, docs, schemas, config and code).
+    - >-
+      A change-level view (a reference URN added or edited in the diff) is one trigger
+      among several, not a gate; validation is not limited to it.
+    - >-
+      The reference-URN shape (prefix plus artifact name) is instantiated from the
+      profile's artifact URN shape; the rule's own term, detector and finding ids are
+      realization details of the stack realization.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - URN
+          - reference URN
+          - contract URN
+          - artifact
+          - artifact reference
+          - the stack's reference-URN prefix token
+        observability: observable_now
+      - fact: finding
+        values:
+          - reference-URN token present in any repository text (new, edited or
+            pre-existing)
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - reference URN added or edited
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any document or file (e.g. an acceptance artifact, plan artifact, schema or
+        config) writes the reference URN for an artifact.
+      - A plan artifact lists produced/consumed artifacts with their reference URNs.
+      - An artifact is renamed and the reference URNs that point at it must be updated.
+      - >-
+        A review or validation pass checks existing reference URNs that were not edited
+        in the current change.
+    doesNotFire:
+      - Text names an artifact without writing or checking any reference URN.
+      - >-
+        Deciding the artifact name itself (governed by
+        planner.artifact-naming.naming-pattern).
+      - >-
+        Writing a schema identifier (governed by
+        planner.artifact-naming.schema-identifier).

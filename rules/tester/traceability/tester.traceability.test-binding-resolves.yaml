@@ -1,0 +1,79 @@
+rule_id: tester.traceability.test-binding-resolves
+metadata:
+  disposition: strict
+core:
+  title: Make every identified test name a plan item that resolves
+  given: >-
+    Any identified test in the repository (a test carrying a test identity), whether or
+    not it currently names a plan target and whether or not it was recently changed
+  when: the tests and the plan are checked for traceability
+  then: >-
+    The test must name a plan artifact of an accepted target kind, and that named item
+    must resolve to an existing item in the plan.
+  prefer:
+    - Copy the exact plan artifact identity from the plan into the test.
+    - >-
+      When renaming or removing a plan item, update every identified test that names it
+      in the same change.
+  avoid:
+    - Leaving an identified test with no named plan artifact.
+    - Naming invented, stale, or misspelled plan ids.
+    - >-
+      Adding placeholder plan items solely so a test's named target resolves (metric
+      gaming).
+    - Stripping a test's identity to evade the check.
+  unless: []
+  why: >-
+    A test that names nothing, or names something absent from the plan, breaks
+    plan-to-test closure, so the plan can no longer show which behaviour each test
+    proves.
+  evidence:
+    - The stack's traceability-closure check reports no failures for identified tests.
+    - >-
+      Every identified test names a plan artifact of an accepted target kind, and that
+      identity is found in the plan.
+  verification:
+    - >-
+      Scope: every identified test, unconditionally (not only changed tests); an
+      identified test with no named target fails, as does one whose named target does
+      not resolve.
+    - >-
+      Accepted targets are the plan artifact kinds supplied by the profile; any one
+      resolving satisfies the rule.
+    - >-
+      Disposition strict: every finding is a failure; no advisory mode, no ratchet
+      baseline.
+    - >-
+      Out of scope: a genuinely unidentified test (carries no test identity at all) is
+      not a finding of this rule, and neither is any file that is not a test; whether an
+      unidentified test must carry an identity is decided elsewhere.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - unit_test
+          - acceptance_test
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - traceability_closure
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - test identity
+          - test binding
+          - plan artifact
+          - traceability
+        observability: llm_judged
+    fires:
+      - An identified test names no plan artifact at all.
+      - An identified test names a plan artifact id that does not exist in the plan.
+      - >-
+        An existing, unedited identified test still names a plan artifact that was
+        previously removed or renamed in the plan.
+      - A newly added identified test names a plan artifact whose id is misspelled.
+    doesNotFire:
+      - >-
+        A test that is genuinely unidentified (carries no test identity at all); whether
+        it must carry one is outside this rule.
+      - A file that is not a test.

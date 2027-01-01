@@ -1,0 +1,128 @@
+rule_id: tester.a11y.harness
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+  aliases:
+    - BUN-E2E-A11Y-HARNESS-001
+core:
+  title: >-
+    Run the automated accessibility audit in every accessibility spec and assert on its
+    violations
+  given: >-
+    A browser-level spec (e2e test) is identified as an accessibility spec: it binds an
+    accessibility test URN, or its own file name carries an accessibility name token
+    (both identification signals per the profile)
+  when: The tester writes or changes that spec
+  then: >-
+    The spec must run the stack's automated accessibility audit and assert on the
+    reported violations in a way that can fail.
+  prefer:
+    - Assert that the audit reports no violations
+    - "Or use a bounded assertion: at most n violations"
+  avoid:
+    - An accessibility spec that navigates the page but never runs the audit
+    - Running the audit and then never asserting on the result
+    - >-
+      Tautological assertions that cannot fail, such as asserting the violation count is
+      at least zero. These do not count as assertions
+  unless: []
+  why: >-
+    An accessibility spec that navigates but never runs the audit, or never asserts on
+    the result, passes no matter what state the page is actually in.
+  evidence:
+    - >-
+      The spec invokes the stack's automated accessibility audit (per the profile),
+      under any local binding name
+    - >-
+      The audit's analysis runs, and its reported violations are asserted to be none, or
+      at most a stated bound, in a way that can fail
+    - The stack's accessibility-harness check reports no finding for the spec
+  verification:
+    - >-
+      Identify accessibility specs only by the profile's accessibility test URN binding
+      or accessibility name token (profile: urn.binding.test, suffix.a11y_test). The
+      name token is matched against the file's own base name only: never a directory
+      name, never inside a longer word, and task wording never counts.
+    - >-
+      Recognize browser-level specs per the profile (profile: roles.e2e_test.kinds), so
+      a misnamed browser spec is still judged; a unit test that merely mentions a URN
+      inside a string literal is not a browser spec. The browser-spec recognition is
+      used together with the accessibility identification, never as a substitute for it.
+    - Resolve the audit harness import under any local alias.
+    - >-
+      Accept assertions that can fail: asserting the reported violations are none, or at
+      most a stated bound, using the stack's accepted assertion spellings (profile:
+      idiom.test_constructs#a11y_assertions). Tautologies that cannot fail (for example
+      asserting the count is at least zero) are not assertions and do not satisfy the
+      rule.
+    - >-
+      Never scan the profile's excluded vendored and generated trees (profile:
+      roots.excluded); this scopes the check only and is not a waiver.
+    - >-
+      Severity 3. Disposition: strict, as stated in the source; the source does not
+      further define its enforcement semantics.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            accessibility spec by file name: an accessibility name token in the file's
+            own base name, bounded on the left by start-of-name or a separator and on
+            the right by a separator or end-of-name, never inside a longer word and
+            never a directory name (token patterns per the profile)
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            accessibility spec by URN: the spec binds an accessibility test URN (binding
+            syntax per the profile)
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            browser-level spec (e2e test) per the profile's browser-spec definition,
+            including misnamed spec files that carry a journey/test URN binding in
+            header comments
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            accessibility-harness finding: the audit invocation is missing, or there is
+            no assertion on the reported violations that can fail
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - modify
+        observability: observable_now
+    fires:
+      - >-
+        A newly written accessibility spec navigates to a page and asserts only on
+        visible text, without running the accessibility audit
+      - An accessibility spec binds the audit harness but never executes its analysis
+      - >-
+        An accessibility spec runs the audit but never asserts on the reported violations
+      - >-
+        An accessibility spec asserts the violation count with a tautology that cannot
+        fail (for example, that it is at least zero)
+      - >-
+        A misnamed browser-level spec (recognized per the profile) that binds an
+        accessibility test URN does not run the audit
+    doesNotFire:
+      - >-
+        A browser-level spec that binds no accessibility test URN and has no
+        accessibility name token in its own file name, even if the task mentions
+        accessibility
+      - >-
+        A browser-level spec under a directory whose name alone carries the token, with
+        no token in its own file name and no accessibility URN
+      - >-
+        A file whose base name contains the token only inside a longer word and has no
+        accessibility URN
+      - >-
+        A unit test that only mentions an accessibility or journey URN inside a string
+        literal
+      - Files under the profile's excluded vendored and generated trees

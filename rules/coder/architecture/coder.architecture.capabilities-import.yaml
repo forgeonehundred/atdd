@@ -1,0 +1,116 @@
+rule_id: coder.architecture.capabilities-import
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-CAPABILITIES-IMPORT-001
+core:
+  title: Keep design-system files from importing application or slice code
+  given: >-
+    A file under a design root (the stack's shared, consumer-agnostic design asset tree,
+    whose first-level subdirectories name its layers; which directories are design roots
+    and what those layers are called come from the profile)
+  when: it references another module in the repository by a relative path
+  then: >-
+    The import MUST NOT resolve outside the file's containing design root; the design
+    system stays independent of the application and slice code that consumes it.
+  prefer:
+    - >-
+      Pass application-specific values into design components as inputs, or move
+      genuinely shared, design-owned types or constants inward.
+    - >-
+      During GREEN: satisfy the current value through component inputs or existing
+      design-system contracts.
+    - "During GREEN: add only the smallest input surface the acceptance requires."
+    - >-
+      During GREEN: move a type or constant only when it is truly owned by the design
+      system.
+  avoid:
+    - Importing slice code through a barrel or an alias.
+    - >-
+      Relocating application-specific concepts into design code just to make the import
+      legal.
+    - Broadening the fix by generalizing unrelated design APIs.
+  unless:
+    - Test files and vendored or build trees are never scanned.
+    - >-
+      References to modules outside the project graph (external packages) are not judged.
+    - Aliased references are judged only when the alias names a design root.
+    - >-
+      A repository with no design root is not judged: there is no shared design system
+      to connect to yet.
+  why: >-
+    Application and slice code import FROM the design system, never the reverse, keeping
+    it slice-agnostic; a system that reaches into a slice becomes part of it, cannot be
+    reused by the next slice, and breaks when that slice changes.
+  evidence:
+    - >-
+      The design-root import check reports no outward import for any file under a design
+      root.
+    - Design-system files import nothing from application or slice code.
+    - The current behavioral or rendering acceptance passes.
+  verification:
+    - >-
+      Disposition strict: violations are enforced, not waived (severity 3 in the
+      reference realization).
+    - >-
+      Scope: the check covers every file under a design root and every relative
+      in-project reference in it, existing or newly added; a detector that scans only
+      some file kinds has a coverage limit, not a narrower rule.
+    - >-
+      Boundary enforced is the containing design root: a relative reference that leaves
+      the importing file's design root is outward even when it lands inside another
+      design root (the stricter statement wording is kept; cross-root references are not
+      exempt).
+    - >-
+      Aliased references are resolved and judged only when the alias names a design
+      root; alias-resolution mechanics belong to the realization.
+    - >-
+      Never scanned: test files (the stack's test-file name patterns, an
+      undifferentiated set the stack does not split by unit/acceptance/e2e kind) and
+      vendored/build trees (the exact trees are the stack-wide excluded-roots list,
+      owned by the profile/checker).
+    - References to modules outside the project graph are not judged.
+    - "Self-scoping: a repository with no design root is not judged."
+  activation:
+    facts:
+      - fact: role
+        values:
+          - design_system
+        observability: observable_now
+      - fact: finding
+        values:
+          - outward_import_from_design_root
+        observability: needs_new_observer
+    fires:
+      - >-
+        A file under a design root adds a relative reference that resolves outside the
+        design root, into application or slice code.
+      - >-
+        A file under a design root already contains (unchanged) a relative reference
+        that resolves into application or slice code.
+      - >-
+        A design-owned source file under a design root imports a type or constant from a
+        slice via a relative path.
+      - >-
+        A design-root file references through an alias that names a design root but
+        resolves to application or slice code.
+      - >-
+        A file under one design root references a relative path that leaves its
+        containing design root (the containing-root boundary is enforced;
+        cross-design-root references are not exempt).
+    doesNotFire:
+      - The repository has no design root.
+      - >-
+        Application or slice code imports from the design system (the allowed direction).
+      - A design-root file references an external package outside the project graph.
+      - >-
+        A test file or a file in a vendored/build tree under the design root references
+        outward.
+      - A design-root file uses an alias that does not name a design root.
+      - >-
+        A relative reference whose target stays inside the importing file's own design
+        root.

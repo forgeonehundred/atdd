@@ -1,0 +1,112 @@
+rule_id: coder.green-header.tested-by
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-HEADER-003
+    - BUN-GREEN-HEADER-TESTED-BY-001
+core:
+  title: Bind every implementation file to at least one acceptance
+  given: Any implementation (non-test) source file — new, modified, or untouched
+  when: >-
+    It exists in the repository (continuous obligation, not only when the header is
+    edited)
+  then: >-
+    The file's header MUST contain an acceptance-binding block (the stack's binding
+    syntax, profile: urn.binding.acceptance) with at least one entry, each entry naming
+    a real, exactly-declared acceptance URN that exercises the file; an empty binding
+    block counts as absent.
+  prefer:
+    - During GREEN, derive the binding from the acceptance being implemented.
+    - >-
+      Keep existing valid bindings; add only the acceptance that genuinely covers this
+      file.
+    - Use the exact declared acceptance URN.
+    - One entry suffices; more are encouraged when they genuinely cover the file.
+    - >-
+      Pick the acceptance whose scenario drives code in this file (check its behavior,
+      not just its name).
+    - >-
+      Prove the binding by running the behavioral acceptance named in the file's
+      acceptance-binding header and confirming it passes.
+  avoid:
+    - Inventing acceptance IDs.
+    - Adding unrelated tests merely to make the block non-empty.
+    - Claiming coverage from an acceptance that does not exercise the implementation.
+    - Leaving a bare binding line with no entries beneath it.
+  unless:
+    - The file is a test file — the other end of this binding.
+  why: >-
+    The file's URN says what the file IS; the acceptance binding says what PROVES it,
+    closing the acceptance-to-implementation loop that stack migrations silently break.
+    An empty binding block (half-finished backfill) would report full coverage with zero
+    bindings.
+  evidence:
+    - The behavioral acceptance named in the file's acceptance-binding header passes.
+    - >-
+      The file's binding block names the acceptance that actually proves it, and every
+      listed entry is a real, exactly-declared acceptance that exercises the file
+      (judged by inspecting the acceptance's behavior against the declared acceptances;
+      not syntactically observable).
+    - >-
+      The stack's traceability check reports no missing-or-empty acceptance-binding
+      finding for the file.
+  verification:
+    - >-
+      Per-file check of the binding block (profile: urn.binding.acceptance): the binding
+      line must be present AND followed by at least one entry naming an acceptance URN;
+      the check covers presence and non-emptiness of the block only.
+    - >-
+      An empty binding block (a binding line with no entries) is treated as absent and
+      reported identically to a missing block: it is the shape a half-finished backfill
+      leaves and would otherwise report full coverage with zero bindings.
+    - "Threshold: one entry satisfies the rule; more are encouraged."
+    - >-
+      Test files are excluded from detection (the implementation/test classification
+      comes from the profile, roles.assignment).
+    - >-
+      Entry resolution against plan artifacts (profile: roots.plan) is out of scope for
+      this per-file check; a silent check therefore does not prove that the listed
+      entries are real, exactly declared, or exercise the file.
+    - >-
+      Disposition strict, severity 2: the stack's ATDD tooling fails on every finding of
+      this rule; it has no advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - implementation
+        observability: observable_now
+      - fact: finding
+        values:
+          - acceptance-binding block missing or empty in an implementation file
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new implementation file is written without an acceptance-binding block in its
+        header.
+      - >-
+        An existing, untouched implementation file has no acceptance-binding block in
+        its header.
+      - >-
+        An implementation file's header carries a binding block with no entries beneath
+        it (the shape of a half-finished backfill).
+      - Files are migrated or rewritten onto a new stack and the new files lack headers.
+      - >-
+        An implementation file's binding block is populated but names an invented
+        acceptance URN, or an acceptance that does not exercise the file (the check may
+        stay silent; the rule still applies).
+      - >-
+        An implementation file's binding block mixes at least one valid binding with one
+        or more invented, not-exactly-declared, or non-exercising entries (the valid
+        entry does not excuse the invalid ones).
+      - >-
+        The stack's traceability check reports a missing-or-empty acceptance-binding
+        finding for the file.
+    doesNotFire:
+      - >-
+        The file is a test file (unit, acceptance, or e2e test) — it is the other end of
+        the binding.

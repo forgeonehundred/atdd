@@ -1,0 +1,118 @@
+rule_id: planner.smoke.synthetic-fixture-bypass
+kind: anti_pattern
+status: active
+metadata:
+  disposition: suppress-and-clean
+  severity: 3
+  introduced_in: 3.83.0
+core:
+  title: SMOKE must drive the real entry point, not a synthetic fixture
+  given: >-
+    A SMOKE-phase test of the agent launch / production wiring is planned (in a plan or
+    acceptance artifact), written or modified.
+  when: Choosing what the SMOKE test drives as its primary production wiring.
+  then: >-
+    The SMOKE test must drive the application's real launch entry point — the real entry
+    surfaces, which exercise real command construction and the real launch path — not a
+    synthetic stand-in (a stub process, a test double for the real wiring, or an
+    embedded agent-script constant) as its primary production wiring.
+  prefer:
+    - >-
+      Launch the real entry point the way production launches it, using the stack's
+      accepted real-entry invocation forms, so real command construction and the real
+      launch path are exercised.
+    - Write agent scripts to temporary files.
+  avoid:
+    - >-
+      A test double for the real wiring component as the SMOKE test's production wiring
+      (it bypasses the real dispatch path).
+    - >-
+      A trivial stub process as the command under test (it exercises only a wrapper or
+      the process lifecycle, not real command construction).
+    - Agent scripts embedded as string constants.
+    - Treating a green SMOKE suite as proof when it only proves the harness.
+  unless:
+    - An inline, dated suppression of this rule; the debt expires on that date.
+  why: >-
+    A stubbed SMOKE test proves the harness, not the product, and is green precisely
+    where real wiring is untested. Incident #854: a real defect in the launch command
+    stayed invisible because the SMOKE tests drove a stub that never exercised the real
+    command-construction path.
+  evidence:
+    - >-
+      The SMOKE test invokes the real launch entry point — the real entry surfaces,
+      through the stack's accepted real-entry invocation forms (both bound in the
+      profile) — exercising real command construction and the real launch path.
+    - >-
+      No synthetic stand-in (a test double for the real wiring, a stub process, or an
+      embedded agent-script constant) appears as primary wiring in SMOKE tests, unless
+      under an unexpired dated suppression.
+    - >-
+      Agent scripts are written to temporary files rather than embedded as string
+      constants.
+  verification:
+    - >-
+      Scope: SMOKE-phase tests and the plan or acceptance artifacts that specify them.
+      Non-SMOKE unit and integration tests that use test doubles or stub processes to
+      isolate a component do not fire.
+    - >-
+      The check flags synthetic stand-ins — a test double for the real wiring, a stub
+      process standing in for the real command, an embedded agent-script constant — used
+      as primary wiring in a SMOKE-phase test; the exact banned-fixture list belongs to
+      the stack's realization of this rule.
+    - >-
+      Compliant driving forms are the stack's real entry surfaces (bound in the profile
+      at idiom.routing#launch_surface) invoked through the stack's accepted real-entry
+      invocation forms (bound in the profile at
+      idiom.test_constructs#real_entry_invocation), so real command construction and the
+      real launch path are exercised.
+    - >-
+      Suppression is an inline, time-boxed marker in the stack's syntax
+      (enforcement.suppression_marker); the debt expires on the stated date, and expired
+      suppressions do not suppress.
+    - Disposition suppress-and-clean; severity 3.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - SMOKE
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - smoke
+          - SMOKE
+          - end-to-end
+          - launch
+          - spawn
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - test
+          - acceptance
+          - plan
+        observability: observable_now
+      - fact: change
+        values:
+          - smoke_test_added
+          - smoke_test_modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - synthetic_fixture_in_smoke
+        observability: needs_new_observer
+    fires:
+      - >-
+        A SMOKE-phase acceptance or plan artifact specifies a test that drives a test
+        double or a stub process instead of the real launch entry point.
+      - >-
+        A SMOKE-phase test is written or modified so it launches an inline stub command
+        or an embedded synthetic agent script as the agent command.
+      - An existing SMOKE test proves the launch path only via a trivial stub process.
+    doesNotFire:
+      - >-
+        Unit or integration (non-SMOKE) tests that use a test double or stub process to
+        isolate a component.
+      - >-
+        A SMOKE test that drives the real launch entry point and writes agent scripts to
+        temporary files.
+      - A SMOKE test carrying a valid, unexpired dated inline suppression for this rule.

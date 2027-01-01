@@ -1,0 +1,112 @@
+rule_id: planner.user-system-flow.flow-router-fragment-acceptance-binding
+kind: constraint
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+core:
+  title: Bind every guarded alt/opt branch fragment to acceptances, and back
+  given: >-
+    An artifact of the plan-artifact kind named by roles.plan_artifact.kinds contains
+    guarded branch fragments (alt/opt) or flow-branch acceptances (changed or not)
+  when: The planner authors or edits the artifact, or the plan reaches the confirm phase
+  then: >-
+    Bind both ways: every guarded alt/opt branch fragment references at least one
+    acceptance, and every flow-branch acceptance references back the guard/fragment it
+    covers.
+  prefer:
+    - >-
+      Give fragments and guards stable ids, and list the acceptance references on each
+      fragment
+    - On each flow-branch acceptance, cite the guard or fragment id it covers
+  avoid:
+    - Guarded alt/opt branch fragments with no acceptance
+    - Flow-branch acceptances bound to no guard or fragment
+    - "One-way binding: references on fragments without back-references, or the reverse"
+    - >-
+      Binding a fragment to an unrelated or placeholder acceptance just to pass the check
+  unless: []
+  why: >-
+    Bidirectional binding keeps branches traceable. Each guarded fragment points to its
+    acceptances, and each branch acceptance points to the fragment it covers.
+  evidence:
+    - >-
+      Every guarded alt/opt branch fragment has at least one acceptance reference that
+      resolves to an existing acceptance
+    - >-
+      Every flow-branch acceptance has a guard/fragment back-reference that resolves to
+      an existing guard or fragment
+  verification:
+    - >-
+      Coverage-style validation, run at the confirm phase and confirm-blocking: the
+      check covers every artifact of the designated plan-artifact kind, including
+      unchanged ones
+    - >-
+      Severity 4; disposition: strict — a missing binding in either direction is a
+      violation; the rule declares no exceptions
+    - >-
+      One bidirectional binding check, not two: a finding reports the artifact, the
+      fragment, the guard, the acceptance reference, and which side of the binding is
+      missing
+    - >-
+      A binding counts only if its reference resolves — the fragment's acceptance
+      reference to an existing acceptance, the flow-branch acceptance's back-reference
+      to an existing guard or fragment; the rule imposes no locality restriction on
+      where the target lives
+    - >-
+      The automated check verifies existence and resolution of references; it does not
+      verify that a referenced acceptance genuinely covers the fragment, so binding to
+      an unrelated or placeholder acceptance is an authoring anti-pattern the check
+      cannot fully detect
+    - >-
+      Change and term signals are discovery aids only and never a required gate: the
+      gate is the confirm-phase check, which applies changed or not
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - the plan-artifact kind named by roles.plan_artifact.kinds
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - confirm
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            an artifact of the designated kind contains a guarded alt/opt branch
+            fragment or a flow-branch acceptance
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - guarded alt/opt branch fragment added or edited
+          - flow-branch acceptance added or edited
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - the kind name from roles.plan_artifact.kinds
+          - alt
+          - opt
+          - guard
+          - fragment
+          - flow branch
+          - acceptance
+        observability: observable_now
+    fires:
+      - >-
+        At confirm, an artifact of the designated plan-artifact kind contains guarded
+        alt/opt branch fragments or flow-branch acceptances, including ones not changed
+        in this plan
+      - >-
+        The planner adds a guarded alt or opt branch fragment to the artifact and must
+        list its acceptance(s)
+      - >-
+        The planner writes a flow-branch acceptance and must reference back the
+        guard/fragment it covers
+      - An edit removes a guarded fragment's only bound acceptance
+    doesNotFire:
+      - >-
+        Artifacts of the designated kind with no guarded alt/opt branch fragments and no
+        flow-branch acceptances (linear flow only)
+      - Acceptances for the main linear flow that are not flow-branch acceptances
+      - Artifacts that are not of the designated plan-artifact kind

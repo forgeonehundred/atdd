@@ -1,0 +1,56 @@
+rule_id: planner.component.urn-no-file-extension
+kind: rule
+status: active
+metadata: {}
+core:
+  title: No file extensions in component URNs; use a language facet
+  given: A component URN is involved, in any artifact
+  when: >-
+    choosing or checking the segment of the component URN that names the component,
+    especially when a language needs to be shown
+  then: >-
+    Never put a file extension in a component URN; if a language must be expressed, use
+    the URN's language facet.
+  prefer: []
+  avoid:
+    - >-
+      A component URN whose name segment ends in a file extension, e.g. naming the
+      component after its source file with the suffix included.
+  unless: []
+  why: The URN names a logical component, not a file.
+  evidence:
+    - No component URN contains a file extension of any kind.
+  verification:
+    - >-
+      Scope: every component URN in any artifact, whether new, edited, copied or
+      referenced. The name segment must contain no file extension of any kind; the
+      prohibition is general and not limited to an enumerated list of suffixes.
+    - >-
+      Expressing a language through the URN's language facet waives nothing: the URN
+      must still satisfy the stack's canonical component URN shape and its casing rules.
+    - >-
+      Detector coverage: the finding 'component URN contains a file extension' has no
+      existing observer; a repository-wide check needs a detector that recognizes file
+      extensions inside component URN strings (activation observability:
+      needs_new_observer).
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component URN
+          - component URN prefix
+          - language
+          - file extension
+        observability: observable_now
+      - fact: finding
+        values:
+          - component URN contains a file extension
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component URN appears in any artifact, whether new, edited, copied or
+        referenced.
+      - A component's language needs to be expressed in its URN.
+    doesNotFire:
+      - No component URN is involved.
+split_of: planner.component.urn

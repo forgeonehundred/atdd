@@ -1,0 +1,101 @@
+rule_id: tester.telemetry.emit
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - TESTER-TELEMETRY-EMIT-001
+    - BUN-TELEMETRY-EMIT-001
+core:
+  title: Telemetry tests assert on emission
+  given: >-
+    A test identified as a telemetry test — by its URN carrying one of the profile's
+    telemetry kind segments, or by matching the profile's telemetry-test filename
+    pattern (colocation alone identifies the test, even without a URN kind segment)
+  when: >-
+    the test exists in the suite (every telemetry-identified test, new, changed or
+    unchanged, is scanned)
+  then: >-
+    The test MUST contain an emission assertion: an assertion that the emitter was
+    called or that the event was emitted, in one of the profile's emission-assertion
+    idioms.
+  prefer:
+    - >-
+      Inject a spy or captured emitter and assert the emission: pass a test double for
+      the emitter into the unit under test, exercise the unit, and assert that the
+      expected event was emitted with its payload.
+  avoid:
+    - >-
+      Asserting only the return value in a telemetry test: it proves the function ran,
+      not that the event fired.
+  unless:
+    - >-
+      Only telemetry-identified tests are in scope; tests identified by neither the
+      telemetry URN kind segments nor the telemetry-test filename pattern are not
+      scanned.
+  why: >-
+    The event is the entire point of a telemetry test: dashboards, alerts and downstream
+    analytics are built on the emission, not on the return value.
+  evidence:
+    - >-
+      Every telemetry-identified test (telemetry URN kind segment or telemetry filename
+      pattern) contains at least one emission assertion; the stack's
+      telemetry-discipline check reports no findings.
+  verification:
+    - >-
+      Telemetry-test identification: a telemetry URN kind segment OR the profile's
+      telemetry-test filename pattern; either signal is sufficient on its own — filename
+      colocation is accepted alongside the URN without a kind segment.
+    - >-
+      The check tests only for the presence of one of the profile's emission-assertion
+      idioms in an identified telemetry test; it does not evaluate the substance of the
+      assertion.
+    - >-
+      Scope: only telemetry-identified tests are scanned — all of them, regardless of
+      whether they changed; only those with no emission assertion are flagged. Non-test
+      source files that emit telemetry are not covered.
+    - >-
+      Severity 3; disposition strict: the check fails on every finding, with no advisory
+      mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - telemetry_test
+        observability: observable_now
+      - fact: task_term
+        values:
+          - telemetry
+          - event
+          - metric
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - telemetry test without emission assertion
+        observability: needs_new_observer
+    fires:
+      - >-
+        A test whose designation marks it as a telemetry test (telemetry kind segment on
+        its URN, or telemetry filename colocation) only asserts on the unit's return
+        value.
+      - >-
+        A telemetry-identified test file contains a test with no assertion that the
+        emitter was called or that the event was emitted, even though its designation
+        comes from the filename alone.
+      - >-
+        An existing, unchanged telemetry-identified test without an emission assertion
+        is found when the suite is scanned.
+    doesNotFire:
+      - >-
+        A test with no telemetry designation in a file not matching the telemetry-test
+        filename pattern (not telemetry-identified, not scanned).
+      - >-
+        A telemetry test that asserts the emitter was called with the expected event and
+        payload.
+      - Non-test source files that emit telemetry.

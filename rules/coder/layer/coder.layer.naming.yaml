@@ -1,0 +1,95 @@
+rule_id: coder.layer.naming
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-LAYER-NAMING-001
+core:
+  title: Name the architectural layer of every feature module
+  given: >-
+    A source module lives inside a feature code tree (one of the code trees to which
+    layer rules apply)
+  when: >-
+    the module exists in the tree (standing obligation; applies whenever you write, move
+    or rename it)
+  then: >-
+    The module must name its architectural layer, either by a file named for the layer
+    or by living in a directory named for the layer, matching its actual responsibility.
+  prefer:
+    - >-
+      Place the module in the layer that owns its responsibility, or name the file with
+      that layer when the repository uses the filename form.
+    - >-
+      During GREEN: derive the layer from the responsibility the current behavior
+      implements.
+    - "During GREEN: follow the nearest existing feature layout."
+    - "During GREEN: move or rename only the affected module when placement is wrong."
+  avoid:
+    - Reorganizing sibling features.
+    - Inventing a new layer name.
+    - Choosing a layer merely to make another import rule pass.
+  unless:
+    - Test files and vendored/build trees are never scanned.
+    - >-
+      Source exception (verbatim): "A file carrying no layer segment is outside these
+      rules rather than in violation of them."
+  why: >-
+    A reader should know a file's role before opening it, and the layering rules need
+    something to read. Both declaration forms are accepted because the stack's idiomatic
+    feature layout can be nested.
+  evidence:
+    - >-
+      The layer-naming check reports no finding for feature-tree modules (findings are
+      verification evidence, not a precondition of the obligation).
+    - >-
+      Prove: the file's declared location or name matches its actual architectural
+      responsibility.
+    - "Prove: the current behavioral acceptance passes."
+  verification:
+    - >-
+      Flag a module inside the code trees to which layer rules apply whose path carries
+      no layer directory AND whose basename is not a layer-named file; either
+      declaration form (layer-named file or layer-named directory) satisfies the check.
+    - >-
+      Layer names are the stack's layer roles with their local names; a file named for
+      the layer and a directory named for the layer are equally accepted, so a nested
+      layout is compliant.
+    - >-
+      Skip test files and vendored/build trees entirely. The vendored/build trees are
+      the stack-wide excluded list of vendored and generated trees; test files are
+      excluded by the check's own scan scope, not by that list, and the exact
+      classification of never-scanned paths is owned by the check.
+    - Imports recognised as external to the project graph are not layer-checked.
+    - >-
+      Source exception (verbatim): "A file carrying no layer segment is outside these
+      rules rather than in violation of them." Preserved unresolved: this literally
+      conflicts with the flag condition, which targets exactly such modules, and the
+      source does not say which rules 'these rules' means; both are kept as authored and
+      neither side is strengthened or dropped.
+    - >-
+      Severity 2; disposition strict: the check fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+    fires:
+      - >-
+        Any source module inside one of the code trees to which layer rules apply —
+        whether being written, moved, renamed or already present — is subject to the
+        rule, whether or not a check has run.
+      - >-
+        A source module inside a code tree whose path carries no layer directory and
+        whose basename is not a layer-named file (note: the verbatim source exception in
+        unless literally conflicts with this case; recorded unresolved).
+    doesNotFire:
+      - Test files, or files in vendored/build trees.
+      - Source files outside the code trees to which layer rules apply.
+      - >-
+        Imports of external packages, which resolve outside the project graph and are
+        not layer-checked.

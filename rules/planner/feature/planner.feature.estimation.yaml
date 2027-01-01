@@ -1,0 +1,82 @@
+rule_id: planner.feature.estimation
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Estimate feature footprint from plan-artifact, interface and layer cues
+  given: A planner is sizing a feature
+  when: The planner estimates the feature's architectural footprint
+  then: >-
+    Derive the footprint from the feature's behavior-model plan artifacts, interfaces
+    and component layers by mapping each estimation cue (signal -> footprint element) to
+    its footprint element, rather than guessing a size.
+  prefer:
+    - Behavior-model display/animation signals -> count a screen/view
+    - Behavior-model apply/validate signals -> count an endpoint
+    - Behavior-model reconcile/persist signals -> count a table/migration
+    - Behavior-model notify/retry/queue signals -> count async work
+    - New events -> count them (event count)
+    - External consumes/produces -> count integration points
+    - Backend repository-layer components -> count a table/migration
+    - Frontend presentation-layer components -> count the number of screens
+  avoid:
+    - >-
+      Estimating footprint without tracing it to behavior-model plan artifacts,
+      interfaces and component layers
+  unless: []
+  why: >-
+    Behavior-model verbs, interfaces and component layers are concrete signals of which
+    architectural elements (screens, endpoints, tables, async work, events,
+    integrations) a feature will need, so footprint estimates grounded in them are
+    repeatable and feed footprint scoring.
+  evidence:
+    - >-
+      Reviewer can trace each footprint element in the estimate back to a behavior-model
+      signal, interface (event / external consumes-produces) or component layer per the
+      cue mapping
+    - >-
+      Counts of screens, endpoints, tables/migrations, async work, events and
+      integration points are consistent with the cues present in the plan
+  verification:
+    - >-
+      Checking is content-level traceability over the plan artifacts: every footprint
+      element in the estimate must trace back to a behavior-model signal, interface
+      (event / external consumes-produces) or component layer per the cue mapping, and
+      the stated counts must be consistent with the cues present in the plan; it is not
+      a static source-tree check
+    - >-
+      The concrete cue map (signal -> footprint element) and its term identifier are
+      supplied by the stack realization's sidecar; the neutral check applies the
+      realization's cue map rather than hard-coding one
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - estimate
+          - estimation
+          - footprint
+          - sizing
+          - feature plan
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - feature plan
+          - product slice
+          - behavior model
+          - acceptance
+        observability: llm_judged
+    fires:
+      - >-
+        Planner writes or revises a feature plan that states an architectural footprint
+        / size estimate
+      - >-
+        Planner sizes a feature from whatever behavior-model plan artifacts, interfaces
+        and component layers are available, including when some of these inputs are
+        still incomplete or undeclared
+    doesNotFire:
+      - Coder implementing an already-planned feature
+      - Planner editing docs or acceptances without producing any footprint estimate

@@ -1,0 +1,82 @@
+rule_id: coder.green-urn.layer-matches-responsibility
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-URN-006
+    - BUN-GREEN-URN-LAYER-001
+core:
+  title: The declared layer must match the file's real architectural responsibility
+  given: >-
+    A file carries the stack's implementation URN; its layer segment is the layer the
+    boundary and dependency-flow rules read to judge imports.
+  when: >-
+    You choose or change the file's declared layer, or its declared layer does not match
+    what the file actually does.
+  then: >-
+    Declare the one layer role, from the stack's layer list, that matches the file's
+    real architectural responsibility.
+  prefer:
+    - >-
+      During GREEN: derive the layer from the existing architecture and the
+      responsibility the current acceptance requires.
+    - "During GREEN: follow the nearest existing compliant feature pattern."
+    - >-
+      During GREEN: if the file is actually misplaced, move only the affected
+      implementation to its proper layer.
+  avoid:
+    - Relabelling a misplaced module to make dependency checks disappear.
+    - Reorganizing adjacent features.
+  unless:
+    - The URN does not conform to the stack's URN shape; it is skipped.
+  why: >-
+    The boundary and dependency-flow rules read the declared layer to decide whether an
+    import is legal; with a wrong layer, those rules check the file's imports against
+    the wrong boundary.
+  evidence:
+    - >-
+      Show that the declared layer matches the implementation's actual architectural
+      layer.
+    - The current behavioral acceptance passes.
+  verification:
+    - >-
+      Compare the declared layer with the file's actual architectural responsibility
+      (for example by reviewer or LLM judgment, or any other adequate evidence of the
+      actual layer).
+    - >-
+      Skip URNs that do not conform to the stack's URN shape; their layer is not judged
+      by this rule. The exact shape comes from the profile, not from the rule.
+    - Severity 3; disposition strict.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - implementation file in the stack's URN scan that carries a conforming URN
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - URN added for a new implementation file
+          - URN layer segment edited
+          - file moved between layers
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - a valid layer value mismatches the file's actual responsibility
+        observability: llm_judged
+      - fact: phase
+        values:
+          - GREEN
+        observability: needs_new_observer
+    fires:
+      - The coder writes the URN for a new implementation file and must pick its layer.
+      - >-
+        A conforming URN carries a valid layer that does not match the file's actual
+        architectural responsibility.
+      - A file's declared layer is changed, or the file is moved between layers.
+    doesNotFire:
+      - URNs that do not conform to the stack's URN shape (skipped).
+      - Files without any URN.
+split_of: coder.green-urn.layer

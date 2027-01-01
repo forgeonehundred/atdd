@@ -1,0 +1,87 @@
+rule_id: planner.docs.reference-integrity-could-not-check
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-RENDER-001
+core:
+  title: An unexamined docs corpus is COULD_NOT_CHECK, never PASS or FAIL
+  given: The docs validation capability is run over the corpus.
+  when: >-
+    The toolchain is absent, the renderer crashes, the tree is unreadable, or a build
+    failure cannot be attributed to a specific document.
+  then: >-
+    The verdict MUST be COULD_NOT_CHECK, which BLOCKS. It is reported as a named state
+    that reaches the report: never PASS, never FAIL, never NOT_APPLICABLE.
+  prefer:
+    - >-
+      For COULD_NOT_CHECK, restore the missing rendering toolchain and re-run, rather
+      than suppressing the verdict
+  avoid:
+    - >-
+      Treating a missing rendering toolchain as a clean corpus. It is an unexamined one.
+    - Collapsing COULD_NOT_CHECK (blocks) into NOT_APPLICABLE (permits) or PASS
+    - >-
+      'Fixing' COULD_NOT_CHECK by making the validation capability return PASS when the
+      renderer is absent
+    - Turning an unresolvable lookup into an empty clean result
+  unless: []
+  why: >-
+    The verdict distinction is the point of this rule and the thing most likely to be
+    got wrong: collapsing 'I could not observe whether the obligation was met' into
+    'clean' is a defect that has been re-committed more than once.
+  evidence:
+    - >-
+      When the toolchain is absent or the failure is unattributable, the validation
+      capability's report shows COULD_NOT_CHECK (not PASS, FAIL or NOT_APPLICABLE) and
+      the gate blocks
+  verification:
+    - >-
+      Scope: a render failure the capability cannot pin to a document — a crashed
+      renderer, an unreadable tree, or a rendering toolchain that is not installed — is
+      COULD_NOT_CHECK, which BLOCKS.
+    - >-
+      Verdict mapping: an ABSENT toolchain, or a build failure the capability cannot
+      attribute to a specific document, is COULD_NOT_CHECK — never PASS and never FAIL.
+    - >-
+      The verdict distinction is the point of this rule: 'there is no obligation here'
+      (NOT_APPLICABLE, permits) and 'I could not see whether the obligation was met'
+      (COULD_NOT_CHECK, blocks) must never collapse into one another.
+    - >-
+      An unresolvable lookup must remain DATA: a named, reportable state that reaches
+      the report, never an empty clean result.
+    - >-
+      The collapse is a recurring defect pattern: a check that reports PASS (or degrades
+      to advisory) when it cannot observe is a defect of the check, not a clean result.
+    - >-
+      Severity 1. Disposition strict: fails on every finding; no advisory mode, no
+      ratchet baseline.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - docs_validation
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - toolchain_absent
+          - unattributable_render_failure
+        observability: needs_new_observer
+    fires:
+      - The validation capability runs where the rendering toolchain is not installed
+      - The renderer crashes or the document tree is unreadable
+      - A build failure cannot be attributed to a specific document
+      - >-
+        A plan artifact, acceptance or validator design defines what the gate reports
+        when it cannot observe
+    doesNotFire:
+      - >-
+        A build failure attributed to a specific document; that is FAIL under the
+        companion rule that requires the corpus to render
+      - >-
+        An unresolved internal reference; that is FAIL under the companion rule that
+        requires internal references to resolve
+split_of: planner.docs.reference-integrity

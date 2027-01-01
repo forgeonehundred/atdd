@@ -1,0 +1,109 @@
+rule_id: planner.artifact.definition
+kind: family
+status: draft
+metadata: {}
+core:
+  title: >-
+    Model each exchanged artifact as a theme-namespaced, URN-identified,
+    location-mirroring unit
+  given: >-
+    A plan, product capability, DESIRED OUTCOME, acceptance or planning doc declares or
+    references a unit product capabilities produce or consume (material, contract,
+    schema).
+  when: The planner names or decomposes that exchanged unit.
+  then: >-
+    Model it as an artifact: a domain unit naming WHAT is exchanged, URN-identified,
+    theme-namespaced, following the stack's canonical artifact naming pattern, with
+    identity mirroring its declared location.
+  prefer:
+    - Give it a structured URN.
+    - Make the top segment of the URN a canonical theme.
+    - >-
+      Follow the canonical naming pattern's separator semantics for hierarchy and
+      variant.
+    - Make its identity mirror its declared location (physical or contract).
+    - Reference it from the DESIRED OUTCOMES and acceptances that prove it.
+  avoid:
+    - Describing it as runtime flow variables in flight — a coder/tester concern.
+    - >-
+      Citing this definition as the enforcement point; the requiring rule nodes enforce
+      it.
+  unless: []
+  why: >-
+    A stable shared meaning of 'artifact' lets product capabilities, DESIRED OUTCOMES
+    and acceptances agree on WHAT is exchanged; the enforceable parts live in the naming
+    rules that require this definition.
+  evidence:
+    - >-
+      Advisory semantic anchor: not itself bound to a validator; compliance is
+      established transitively by the requiring naming-rule nodes.
+    - >-
+      Reviewer confirms the artifact is described as a produced/consumed domain unit
+      (material, contract, schema) exchanged by product capabilities and proven by
+      DESIRED_OUTCOMES/acceptances, not as runtime flow variables.
+  verification:
+    - >-
+      Advisory definition: no detector or validator binds to this rule directly and it
+      enforces nothing by itself; verifiers must instead evaluate the decomposed naming
+      rules that require this definition.
+    - >-
+      Evaluation property map: artifact -> {urn-identified, theme-namespaced,
+      naming-patterned, location-mirroring}; each property is verified by the naming
+      rule that owns it, not by this definition. The naming pattern and its separator
+      semantics come from the profile; how a file is recognized as one of the activation
+      kinds comes from the profile's role assignment; per-rule severity, detector and
+      finding ids are realization details of the requiring rules.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan
+          - product capability
+          - desired outcome
+          - acceptance
+          - planning_doc
+          - contract
+          - schema
+        observability: observable_now
+      - fact: task_term
+        values:
+          - artifact
+          - produce
+          - consume
+          - contract
+          - schema
+          - material
+          - urn
+        observability: observable_now
+      - fact: change
+        values:
+          - artifact declared, renamed or referenced in produce/consume lists
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - artifact meaning ambiguous (runtime flow variables vs domain artifact)
+        observability: llm_judged
+    fires:
+      - >-
+        A planner adds a new produced or consumed artifact to a product capability
+        during domain decomposition
+      - >-
+        A planner names or renames an artifact URN referenced by DESIRED OUTCOMES or
+        acceptances
+      - >-
+        A planner writes a planning doc or plan that defines what
+        material/contract/schema product capabilities exchange
+    doesNotFire:
+      - >-
+        A coder/tester implements the runtime transport of flow variables in flight for
+        an already-declared artifact
+      - >-
+        Editing a plan section that neither declares nor references any exchanged
+        artifact
+      - >-
+        A validator run checking naming details — those are enforced by the naming rules
+        that require this definition, not this anchor

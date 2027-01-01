@@ -1,0 +1,115 @@
+rule_id: planner.feature.capability-link
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+  introduced_in: 1.67.0
+  aliases:
+    - PLANNER-FEATURE-CAPABILITY-LINK-001
+core:
+  title: Register each feature in exactly one product capability manifest
+  given: >-
+    A feature exists in the plan, and product capability manifests (each product
+    capability's list of the features it owns) record which product capability owns
+    which feature.
+  when: >-
+    You create, change (including edits that touch only a feature's acceptance or
+    plan-artifact content), move, remove or assess any feature, or edit a product
+    capability manifest. A feature already listed in exactly one manifest is compliant
+    and needs no registration change.
+  then: Register each feature under exactly one product capability's manifest.
+  prefer:
+    - >-
+      Add the feature's entry to its owning product capability's manifest in the same
+      change that creates the feature, following the entry format already used in that
+      manifest.
+    - >-
+      When moving a feature between product capabilities, remove the entry from the old
+      product capability's manifest and add it to the new one in the same change.
+    - >-
+      Where the repository's layout places features under their owning product
+      capability's tree, list the feature in that product capability's manifest so that
+      manifest ownership and location agree.
+  avoid:
+    - Orphan features that no product capability manifest lists.
+    - Listing the same feature in two or more product capabilities' manifests.
+    - Leaving stale manifest entries that point to removed or renamed features.
+  unless: []
+  why: >-
+    A feature belongs to exactly one product capability; the product capability manifest
+    is the link that makes that ownership explicit and traceable.
+  evidence:
+    - >-
+      Every feature id appears in exactly one product capability's manifest; none appear
+      in zero or several.
+    - >-
+      Proposed verification approach (not a source requirement): a reviewer checks the
+      change to confirm that new or moved features have matching manifest entries added
+      and old ones removed.
+  verification:
+    - >-
+      Disposition documentation-only, severity 2: the obligation is documented and this
+      rule requires no automated detector; the source does not say how compliance is
+      established.
+    - >-
+      The source defines no manifest entry schema and no path-to-capability mapping;
+      compliance uses the entry format already present in the repository's manifests.
+    - >-
+      A check, if realized, needs a repository-wide observer that extracts every feature
+      id and cross-references all capability-manifest entries, so pre-existing orphans
+      and duplicates surface even without a lifecycle change; such a check covers only
+      the exactly-one registration, not manifest entry format or feature location.
+    - >-
+      Proposed, not a source requirement: a reviewer examines the change to confirm that
+      new or moved features have matching manifest entries added and old ones removed.
+      Review is one possible approach, not a required one.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - feature
+          - capability_manifest
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - move
+          - delete
+          - read
+        observability: observable_now
+      - fact: finding
+        values:
+          - feature_unregistered
+          - feature_registered_in_multiple_capabilities
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - feature
+          - product capability
+          - manifest
+        observability: observable_now
+    fires:
+      - >-
+        Planner adds a new feature but does not list it in any product capability's
+        manifest.
+      - >-
+        Planner moves a feature to another product capability and lists it in both the
+        old and new product capability manifests.
+      - Planner edits a product capability's manifest to add or remove a feature entry.
+      - >-
+        Planner reviews or plans work on an existing feature and discovers it is listed
+        in no product capability manifest, or in more than one, even though nothing
+        about it is being changed.
+      - >-
+        Planner edits only the acceptance or plan-artifact content of a feature: the
+        rule applies; if the feature is already listed in exactly one product capability
+        manifest it is compliant and no registration change is needed, otherwise the
+        registration must be repaired.
+    doesNotFire:
+      - >-
+        Changes that touch neither features nor product capability manifests and whose
+        task does not concern features, product capabilities or manifests (e.g. pure
+        implementation code with no plan artifacts).

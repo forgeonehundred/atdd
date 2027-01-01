@@ -1,0 +1,105 @@
+rule_id: coder.ui.primitives
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-PRIMITIVES-001
+core:
+  title: Compose design-system primitives for interactive controls in app code
+  given: >-
+    Application code outside the design-system root that renders user-facing markup:
+    component source, or markup embedded in string literals of source files (the
+    profile's markup kinds).
+  when: It renders an interactive control.
+  then: >-
+    Render it through a design-system primitive, never a raw interactive control element
+    (the profile's interactive-controls list).
+  prefer:
+    - Use the existing primitive; pass the required attributes through it.
+    - "During GREEN: reuse the primitive that already represents the control."
+    - >-
+      During GREEN: extend only the smallest property or attribute surface the current
+      interaction requires.
+    - >-
+      During GREEN: create a new primitive only if none represents the control correctly.
+  avoid:
+    - Raw interactive markup bypassing the primitive just to pass the acceptance.
+    - Generic primitive parameters the current behavior does not need.
+    - Restyling or migrating unrelated controls.
+  unless:
+    - No design-system root in the repository (nothing to connect to yet; not judged).
+    - The design system's own primitives.
+    - >-
+      Test files (per the profile's test-file patterns) and vendored/build trees (never
+      scanned).
+    - >-
+      Static markup files of the profile's markup file kinds (suffix.markup): markup
+      file kinds outside the judged markup kinds (idiom.markup_kinds), which cannot
+      consume components.
+  why: >-
+    Controls hold focus, disabled, error and loading states; each raw control
+    re-implements them and diverges. Primitives keep controls themed, accessible,
+    consistent.
+  evidence:
+    - >-
+      The stack's raw-control check reports no findings in markup-bearing code outside
+      the design-system root.
+    - >-
+      Prove: the rendered interactive control comes through the design-system primitive.
+    - "Prove: the interaction acceptance passes."
+  verification:
+    - >-
+      Scope: the check flags raw interactive controls (the profile's
+      interactive-controls list) written in markup-bearing application code — component
+      source and string-embedded markup (the profile's markup kinds) — outside the
+      design-system root.
+    - >-
+      Self-scoping: a repository with no design-system root is not judged; there is no
+      system to connect to yet.
+    - >-
+      Only literal markup text is judged where markup is embedded in code: code
+      positions (comparisons, type assertions), comments, and regex literals are never
+      treated as markup, and a control spanning an interpolation is read on its literal
+      chunks alone.
+    - >-
+      Never scanned: test files (the profile's test-file patterns), vendored/build trees
+      (never scanned stack-wide; the exact vendored/build classification belongs to the
+      checker's own exclusion list, not to this rule), the design system's own files,
+      and the profile's static markup file kinds (suffix.markup).
+    - "Disposition strict, severity 2: every finding fails."
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            markup-bearing application source (component source, or markup embedded in
+            string literals) outside a design-system root, which must exist in the
+            repository
+        observability: observable_now
+      - fact: change
+        values:
+          - a raw interactive control added or already present in that code
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component outside the design-system root renders a raw interactive control
+        while the repository's design-system root holds primitives.
+      - >-
+        A handler outside the design-system root returns markup embedded in a string
+        literal that contains a raw interactive control.
+      - >-
+        String-embedded markup anywhere in application source contains a raw interactive
+        control, in any phase (including REFACTOR or review of existing code).
+    doesNotFire:
+      - The repository has no design-system root.
+      - A primitive inside the design-system root renders the raw control.
+      - A test file or a vendored/build tree contains raw controls.
+      - >-
+        A static markup file of the profile's markup file kinds (suffix.markup) contains
+        a raw interactive control.
+      - >-
+        Markup-like text in code position (a comparison, a type assertion), a comment,
+        or a regex literal mentions a control name.

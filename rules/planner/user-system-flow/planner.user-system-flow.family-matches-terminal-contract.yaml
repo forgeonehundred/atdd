@@ -1,0 +1,93 @@
+rule_id: planner.user-system-flow.family-matches-terminal-contract
+kind: rule
+status: draft
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 3.127.0
+core:
+  title: Declare the user/system flow family that matches its terminal contract
+  given: >-
+    A user/system flow definition (new, edited or existing) declares a terminal contract
+  when: >-
+    the planner authors, edits, reviews or validates that user/system flow definition
+  then: >-
+    Ensure the user/system flow declares family:delivery if and only if the terminal
+    requires an Acceptance Authority commit AND the terminal primary is
+    platform:acceptance:commit-receipt, and family:behavior otherwise.
+  prefer:
+    - >-
+      Decide the terminal contract first, then derive the family from it; the family is
+      controlled redundancy that mirrors the terminal contract.
+    - >-
+      When editing a terminal contract, update the family in the same change so the two
+      stay consistent.
+  avoid:
+    - Omitting the family field — a missing family is invalid, not a default.
+    - >-
+      Declaring family:delivery when only one of the two conditions holds (Acceptance
+      Authority commit required, primary = platform:acceptance:commit-receipt).
+    - >-
+      Treating the family as a second source of truth that overrides or diverges from
+      the terminal contract.
+  unless: []
+  why: >-
+    The family is fixed by the terminal contract; keeping it as checked, controlled
+    redundancy (not an independent source of truth) prevents user/system flows being
+    routed or validated under the wrong family.
+  evidence:
+    - Each user/system flow definition has a family field present.
+    - >-
+      family is delivery exactly when terminal requires an Acceptance Authority commit
+      and terminal primary == platform:acceptance:commit-receipt; behavior in every
+      other case.
+  verification:
+    - >-
+      Biconditional check over every user/system flow definition (not only changed
+      ones): recompute the family implied by the declared terminal contract and report a
+      finding whenever the declared family differs from it.
+    - >-
+      A missing family field is itself a finding (invalid), regardless of the terminal
+      contract.
+    - >-
+      The check is realized as a validator; its concrete binding — and any
+      pending-binding status — is a per-realization fact, not part of the core.
+    - Severity 3; disposition strict.
+    - >-
+      Covers only user/system flow definitions; other plan artifacts that carry no
+      family/terminal fields are out of scope.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - user/system flow definition
+        observability: observable_now
+    fires:
+      - >-
+        A user/system flow's terminal requires an Acceptance Authority commit and its
+        terminal primary is platform:acceptance:commit-receipt, but family is declared
+        as behavior.
+      - >-
+        A user/system flow is declared family:delivery while its terminal does not
+        require an Acceptance Authority commit, or its terminal primary is something
+        other than platform:acceptance:commit-receipt.
+      - A user/system flow definition has no family field at all.
+      - >-
+        An existing, untouched user/system flow definition encountered during planning
+        or validation already has a family that disagrees with its terminal contract, or
+        lacks a family field.
+    doesNotFire:
+      - >-
+        A user/system flow with an Acceptance Authority commit terminal whose primary is
+        platform:acceptance:commit-receipt, declared family:delivery.
+      - >-
+        A user/system flow whose terminal does not satisfy both delivery conditions,
+        declared family:behavior.
+      - >-
+        Planning artifacts that are not user/system flow definitions (product
+        capabilities, DESIRED OUTCOMES, acceptances, docs) with no family/terminal
+        fields.

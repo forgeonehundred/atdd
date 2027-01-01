@@ -1,0 +1,126 @@
+rule_id: coder.responsive.breakpoints-declared
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+  aliases:
+    - BUN-RESPONSIVE-RESPONSIVE-BREAKPOINTS-DECLARED-001
+core:
+  title: Responsive width conditions use only the declared breakpoints
+  given: >-
+    A style artifact of the presentation layer, outside vendored and generated trees,
+    contains a responsive width condition (a condition on layout width; the construct
+    and its forms come from the profile). The stack declares its responsive widths in
+    one place: the breakpoints width conditions may use, and the viewports responsive
+    specs render at; both declaration locations come from the profile.
+  when: >-
+    Any responsive width condition in scope exists or is added or changed, or the
+    breakpoint declaration is edited so that existing conditions must be re-checked.
+  then: >-
+    Every width in every in-scope responsive width condition MUST be one of the declared
+    breakpoints (breakpoint declaration from the profile); a width counts as a declared
+    breakpoint under the stack's width-matching rules (tolerance below a breakpoint and
+    unit conversion, from the profile).
+  prefer:
+    - >-
+      During GREEN: reuse an existing declared breakpoint that expresses the required
+      layout transition.
+    - >-
+      During GREEN: add one breakpoint to the breakpoint declaration only when the
+      current design genuinely requires a distinct transition width.
+    - "During GREEN: change only the affected width condition or configuration entry."
+  avoid:
+    - Using an undeclared one-off width as a shortcut.
+    - Adding speculative breakpoints for future devices.
+    - Normalizing unrelated responsive rules while fixing this one.
+  unless:
+    - The file lives in a vendored or generated tree; these are never scanned.
+  why: >-
+    Declaring the breakpoints once and requiring every width condition to use them keeps
+    layouts switching at the same widths everywhere instead of at a new one per
+    component.
+  evidence:
+    - >-
+      Every affected width condition is declared (the stack's responsive-width check
+      reports no finding).
+    - >-
+      The current responsive acceptance test passes at the relevant viewports (the
+      widths responsive specs render at, from the profile).
+  verification:
+    - >-
+      The check examines every width condition in every in-scope style artifact, in
+      every form the stack's styling supports (forms from the profile), and compares
+      each width against the declared breakpoints (declaration from the profile).
+    - >-
+      A width counts as a declared breakpoint only under the stack's width-matching
+      rules, tolerance below a breakpoint and unit conversion, applied exactly as the
+      profile states them.
+    - >-
+      Vendored and generated trees are never scanned; the exact classification of which
+      trees count as vendored or generated for this check is owned by this rule's own
+      checker (a realization detail). The check defers to that classification and does
+      not redefine the stack-wide excluded-roots list for this rule.
+    - >-
+      The obligation covers every width condition in scope, including pre-existing and
+      unchanged ones; conditions that carry no width condition (for example
+      user-preference or output-medium conditions) are not covered, and the file kind
+      alone cannot establish that a width condition exists, only the content check can.
+    - "Severity 3; disposition strict: an undeclared width is always reported."
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            style artifacts: standalone stylesheets and component source files that may
+            carry style blocks or styling-in-code (kinds from the profile)
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - file content contains a responsive width condition (construct from the
+            profile)
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            the repository configuration file that carries the breakpoint declaration
+            (from the profile); edits to it can invalidate existing width conditions
+            anywhere in scope
+        observability: observable_now
+      - fact: change
+        values:
+          - responsive width condition added or modified
+          - breakpoint declaration entry added, removed or changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            undeclared breakpoint: a width condition in scope (including pre-existing
+            ones) whose width is not a declared breakpoint
+        observability: needs_new_observer
+    fires:
+      - >-
+        A style artifact adds a width condition whose width is not in the breakpoint
+        declaration.
+      - >-
+        A width condition in any supported form (bounded-below, bounded-above, range)
+        uses an undeclared width.
+      - >-
+        A bounded-above width condition is neither a declared breakpoint nor within the
+        matching tolerance below one.
+      - >-
+        An existing, unchanged width condition at a previously declared width is left in
+        place after that width is removed from the breakpoint declaration.
+      - >-
+        A pre-existing width condition in scope uses an undeclared width (the obligation
+        covers every width condition, not only newly written ones).
+    doesNotFire:
+      - >-
+        A width condition uses a width that equals a declared breakpoint, or matches one
+        under the stack's width-matching rules (a bounded-above value within tolerance
+        below a declared breakpoint, or a relative-unit value that converts to one).
+      - A width condition lives in a vendored or generated tree (never scanned).
+      - >-
+        A styling condition carries no width condition (for example a user-preference or
+        output-medium condition).

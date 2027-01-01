@@ -1,0 +1,119 @@
+rule_id: planner.capability.artifact-contracts
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Give every produced product capability artifact grammar-conformant contract and
+    telemetry URNs
+  given: >-
+    A product capability produces, or is being planned to produce, one or more
+    artifacts, in whatever file or document they are defined.
+  when: >-
+    The planner defines, modifies or reviews any capability-produced artifact or its
+    contract/telemetry URN.
+  then: >-
+    Give each produced artifact a contract URN of the form
+    contract:{theme}(:{category})*:{aspect}(.{variant})? and a telemetry URN of the form
+    telemetry:{theme}(:{category})*:{aspect}(.{variant})?, following the artifact-naming
+    grammar.
+  prefer:
+    - >-
+      Write both URNs for every produced artifact, using the same theme/category/aspect
+      path segments so the contract and telemetry identities line up.
+    - >-
+      Use ':' to separate theme, zero or more categories, and aspect; use a single '.'
+      only before an optional variant on the last segment.
+  avoid:
+    - Producing an artifact with only a contract URN or only a telemetry URN.
+    - >-
+      URNs without the 'contract:' / 'telemetry:' scheme prefix, with no theme or
+      aspect, or with '.' used as a category separator.
+    - >-
+      Inventing ad-hoc naming shapes that the artifact-naming file mapping cannot
+      resolve.
+  unless: []
+  why: >-
+    Contract URNs map to contract files and telemetry URNs map to the telemetry location
+    through the artifact-naming grammar; a URN outside that grammar breaks resolution
+    for producers and consumers across product capability boundaries.
+  evidence:
+    - >-
+      Every capability-produced artifact, wherever it is defined, has both a contract
+      URN and a telemetry URN.
+    - >-
+      Each contract URN matches contract:{theme}(:{category})*:{aspect}(.{variant})? and
+      each telemetry URN matches telemetry:{theme}(:{category})*:{aspect}(.{variant})?.
+  verification:
+    - >-
+      Scope: check all capability-produced artifacts, existing and newly added,
+      regardless of which file or document represents them; do not limit the check to
+      changed produced-artifact declarations.
+    - >-
+      Validate each URN against the stated grammar: scheme prefix present, theme and
+      aspect required, categories repeated zero or more times and separated by ':',
+      variant optional and introduced by a single '.' on the final segment only.
+    - >-
+      A produced artifact carrying only one of the two URNs, or a URN outside the
+      grammar, is a finding of this rule; the rule's term and finding ids are
+      realization details and are not part of the core.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - product capability
+          - produce
+          - produced artifact
+          - artifact
+          - contract
+          - telemetry
+          - URN
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - review
+          - plan
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            any file that defines or names a capability-produced artifact
+            (produced-artifact declaration, plan or acceptance artifact, contract or
+            telemetry definition, implementation that declares produced artifacts or
+            their URNs)
+        observability: llm_judged
+      - fact: change
+        values:
+          - capability-produced artifact defined, modified or renamed
+          - contract/telemetry URN introduced or modified anywhere
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - capability-produced artifact missing a contract or telemetry URN
+          - URN not matching the contract/telemetry URN grammar
+        observability: needs_new_observer
+    fires:
+      - >-
+        The planner adds a new artifact to a product capability's produced outputs, in
+        any representation.
+      - >-
+        The planner renames or restructures an existing produced artifact or its
+        contract or telemetry URN.
+      - The planner authors a new product capability that produces artifacts.
+      - >-
+        The planner reviews or audits an existing product capability whose produced
+        artifacts may lack or misuse contract/telemetry URNs.
+      - >-
+        A plan, acceptance or implementation change defines a capability-produced
+        artifact or references/introduces its URN outside the product capability's
+        produced-artifact declaration.
+    doesNotFire:
+      - >-
+        Work that does not concern any capability-produced artifact or its
+        contract/telemetry URNs (e.g. prose-only edits to a product capability
+        description, plan wording that names no produced artifact).
+      - >-
+        Artifacts a product capability only consumes, when no produced artifact or its
+        URN is defined, changed or reviewed.

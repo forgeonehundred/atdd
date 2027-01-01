@@ -1,0 +1,139 @@
+rule_id: planner.user-system-flow.categories
+kind: family
+status: active
+metadata: {}
+core:
+  title: Classify each user/system flow with its category field
+  given: >-
+    A planner is authoring or editing a user/system flow (a plan artifact defining one
+    planned journey), including its steps, acceptance or outcome
+  when: >-
+    the user/system flow is created, named or renamed, or its scenario semantics change
+    in a way that may alter its category
+  then: >-
+    Set the user/system flow's `category` field to exactly one of nominal, error,
+    alternate or exception, chosen by the category definitions.
+  prefer:
+    - >-
+      nominal: the intended journey; the domain runs to completion and returns the
+      outcome the job exists to produce.
+    - >-
+      alternate: another in-domain route to success (input mode, channel, configuration,
+      persona); a success, not a failure.
+    - >-
+      exception: the domain ran and refused (negative verdict, the business rule
+      working); retry is refused identically (validation, rule violations, policy
+      denials).
+    - >-
+      error: fault outside the domain; domain never ran, no verdict or postcondition;
+      retry may succeed once the fault clears (crashes, collaborator unavailability,
+      infrastructure).
+    - Reclassify by editing the category field, without a category-driven rename.
+  avoid:
+    - >-
+      Encoding the category in the user/system flow's name or id (category is metadata,
+      not identity).
+    - >-
+      Labelling a business-rule refusal as error, or an alternate success as a failure.
+  unless: []
+  why: >-
+    Category is metadata, not identity, so a user/system flow is reclassified by
+    changing a field rather than its name; the closed set keeps success, in-domain
+    refusal and out-of-domain fault distinct.
+  evidence:
+    - >-
+      Each user/system flow has a `category` field whose value is one of nominal, error,
+      alternate, exception; no other value is used.
+    - >-
+      The user/system flow's name/id does not encode its category, and a
+      reclassification is expressed as a change of the category field without requiring
+      a rename (other unrelated edits in the same change are fine).
+    - >-
+      Reviewer checks the chosen value against the definitions: did the domain run, did
+      it succeed, is a refusal deterministic on retry; when steps/acceptance change the
+      outcome, the category is re-checked.
+  verification:
+    - >-
+      Closed-set check: every user/system flow definition carries a `category` field
+      whose value is exactly one of nominal, error, alternate, exception; any other
+      value (or a missing field) is a violation. The four value keys are fixed for the
+      taxonomy and are neither renamed nor extended per stack.
+    - >-
+      Full category definitions govern the choice (used by review and any semantic
+      check): nominal — the intended journey, the domain runs to completion and returns
+      the outcome the job exists to produce; alternate — a different in-domain route to
+      a successful outcome (another input mode, channel, configuration or persona),
+      still a success, not a failure; exception — an in-domain refusal, the domain ran,
+      evaluated the request and rendered a negative verdict, so the refusal is the
+      business rule working and the identical request is refused identically on retry
+      (validation failures, business rule violations, policy denials); error — a fault
+      originating outside the modelled domain, the domain never ran, so no verdict
+      exists and no domain postcondition holds, and the identical request may succeed
+      once the fault clears (crashes, collaborator unavailability, infrastructure
+      faults).
+    - >-
+      Not covered by mechanical checking: whether the chosen value matches the
+      scenario's semantics (did the domain run, did it succeed, is a refusal
+      deterministic on retry), whether the name/id encodes the category, and whether an
+      outcome-changing edit calls for reclassification — these are semantic,
+      review-level (llm_judged) findings; the mechanical part of the check only enforces
+      the closed set and field presence.
+    - >-
+      Scope: the check applies to user/system flow definitions (the stack's plan
+      artifacts of the user/system flow kind) when they are authored or edited; it does
+      not govern the separate family-classification axis or artifacts that do not define
+      user/system flows. User/system flow definitions are located via the profile's
+      plan-artifact kinds; no disposition or suppression is declared by this rule.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - modify
+        observability: observable_now
+      - fact: task_term
+        values:
+          - user/system flow
+          - category
+          - nominal
+          - error
+          - alternate
+          - exception
+          - reclassify
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow category field set or changed
+          - user/system flow name/id changed
+          - user/system flow steps/acceptance/outcome changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - category does not match the scenario's semantics
+          - category encoded in user/system flow identity
+        observability: llm_judged
+    fires:
+      - Planner authors a new user/system flow and must set its category.
+      - >-
+        Planner reclassifies an existing user/system flow (e.g. from error to exception).
+      - >-
+        Planner names or renames a user/system flow and might embed its category in the
+        name/id.
+      - >-
+        Planner edits a user/system flow's steps or acceptance so the scenario now ends
+        in a different kind of outcome (e.g. a success path becomes an in-domain refusal
+        or an external fault), which may make the existing category wrong.
+    doesNotFire:
+      - >-
+        Authoring other plan artifacts (e.g. product capabilities, DESIRED OUTCOMES or
+        docs) that do not define user/system flows.
+      - >-
+        Classifying a user/system flow along the separate family axis (a separate rule
+        governs that axis).
+      - >-
+        Purely cosmetic edits to a user/system flow (typo, formatting) that change
+        neither its outcome semantics, category nor identity.

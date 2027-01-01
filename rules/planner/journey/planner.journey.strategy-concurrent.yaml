@@ -1,0 +1,110 @@
+rule_id: planner.journey.strategy-concurrent
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Plan concurrent journey branches only with explicit fan-out, release, join and
+    failure semantics
+  given: >-
+    A plan introduces or changes concurrency: parallel journey branches or
+    within-capability concurrency, or its evidence
+  when: >-
+    the planner authors the topology, product capabilities, acceptances or docs for it
+  then: >-
+    Plan branches as concurrent only if the topology explicitly specifies fan-out,
+    dependency release, join, and failure semantics; otherwise keep them sequential.
+  prefer:
+    - >-
+      Concurrency only for independent expensive operations whose measured saving
+      exceeds its overhead.
+    - >-
+      Prove bounded concurrency, prerequisite satisfaction, joining, cancellation,
+      failures and result equivalence; benchmark latency.
+  avoid:
+    - Treating multiple incoming continuations as a join.
+    - >-
+      More than one outgoing continuation or terminal per route; assuming journeys give
+      fork/join.
+    - Fan-out/fan-in spanning scopes the plan platform does not support crossing.
+    - >-
+      Inferring unimplemented orchestration or a new runtime dispatch option from this
+      pattern.
+  unless: []
+  why: >-
+    Journeys allow one continuation or terminal per route and lack fork/join, so
+    unspecified parallelism is unsynchronized and unverifiable. Within-wagon concurrency
+    can honor existing contracts.
+  evidence:
+    - >-
+      Proof of bounded concurrency, prerequisite satisfaction, joining, cancellation,
+      failure handling and result equivalence.
+    - A latency benchmark shows the measured saving exceeds concurrency overhead.
+    - >-
+      Topology names fan-out, dependency release, join and failure semantics explicitly;
+      the stack's existing plan and source validators pass.
+  verification:
+    - >-
+      Advisory guidance for agents (severity 3, advisory disposition), not independent
+      enforcement or a new runtime dispatch option; the stack's existing plan and source
+      validators apply.
+    - >-
+      A check flags plan artifacts where a step with multiple incoming continuations is
+      relied on as a join, routes with more than one outgoing continuation or terminal,
+      and fan-out/fan-in spanning scopes the plan platform does not support crossing.
+    - >-
+      Concurrency planned inside a single product capability stays within the current
+      runtime boundary and can honor existing contracts; the check does not flag it as
+      out of bounds.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - concurrent
+          - concurrency
+          - parallel
+          - fan-out
+          - fan-in
+          - fork
+          - join
+          - branches
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: change
+        values:
+          - journey topology adds parallel branches or a join
+          - within-capability concurrency planned
+          - concurrency proof or benchmark added/edited
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            operations independent and expensive; measured saving exceeds concurrency
+            overhead
+        observability: llm_judged
+    fires:
+      - >-
+        A planner proposes running two independent expensive journey operations in
+        parallel to cut latency.
+      - >-
+        A journey draft routes several continuations into one step and treats it as a
+        synchronization point.
+      - >-
+        A plan proposes fan-out/fan-in across scopes the plan platform does not support
+        crossing.
+      - A product capability plan introduces concurrency inside the product capability.
+      - >-
+        A planner edits acceptances or docs that prove (or omit) bounded concurrency,
+        joining, cancellation, failures, result equivalence or latency for concurrent
+        branches, even if branch structure is unchanged.
+    doesNotFire:
+      - >-
+        A purely sequential journey with one outgoing continuation or terminal per route
+        and no concurrency planned anywhere in it.
+      - Editing journey wording unrelated to concurrency, joins or their evidence.

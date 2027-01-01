@@ -1,0 +1,79 @@
+rule_id: coder.phase.discipline-review-ready-proof
+kind: policy
+status: active
+metadata:
+  introduced_in: 0.10.10
+  aliases:
+    - BUN-CODER-PHASE-DISCIPLINE-001
+core:
+  title: Review-ready only after full-profile proof
+  given: >-
+    a governed acceptance-test-driven development (ATDD) task after behavioral GREEN and
+    REFACTOR
+  when: you are about to declare the task complete or review-ready
+  then: >-
+    Before you declare review-ready, rerun the behavioral proof, run the applicable
+    active profiles, and correct every strict finding caused or exposed by the work.
+  prefer:
+    - >-
+      Review-ready means the target behavior still passes and every active profile is
+      green, with every strict finding cleared. Only this state counts as completion.
+    - >-
+      Follow the loop: RED -> smallest legal behavioral GREEN -> guided REFACTOR ->
+      full-profile proof.
+  avoid:
+    - >-
+      Using phase ordering to suppress a validator, weaken a threshold, or leave a
+      security, architecture, runtime, traceability or other active constraint violated.
+      Phase ordering never waives strict enforcement. Review-ready work MUST pass all
+      active profiles.
+    - Declaring completion at behavioral GREEN. It only proves the behavior exists.
+  unless: []
+  why: >-
+    Phase ordering never waives strict enforcement. GREEN and REFACTOR change the
+    agent's response, not the validators, so completion requires the full-profile proof.
+  evidence:
+    - The behavioral proof was rerun before review and still passes.
+    - >-
+      The applicable active profiles were run and are all green. Every strict finding
+      caused or exposed by the work is cleared.
+  verification:
+    - >-
+      Review-ready is the point after behavioral GREEN and REFACTOR when the required
+      behavior still passes and all active profiles are green. Only this state is
+      completion.
+    - >-
+      Phase ordering never suppresses a validator, weakens a threshold, or permits a
+      security, architecture, runtime, traceability or other active constraint to remain
+      violated in review-ready work; phase is never a waiver of strict enforcement, and
+      review-ready work must pass all active profiles.
+    - >-
+      No file-level detector of its own: the obligation is task-level, gated on
+      task_has_acceptance and phase=review, and fires even with no new code change. The
+      phase and active-profile-set facts need observers supplied by the realization.
+  activation:
+    facts:
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+      - fact: phase
+        values:
+          - review
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - review-ready
+          - ATDD
+        observability: observable_now
+      - fact: finding
+        values:
+          - active profile set
+        observability: needs_new_observer
+    fires:
+      - >-
+        The agent is about to declare a governed task complete or review-ready, even if
+        there is no new code change.
+    doesNotFire:
+      - Work with no behavioral acceptance under the governed ATDD loop.
+split_of: coder.phase.discipline

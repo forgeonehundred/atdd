@@ -1,0 +1,71 @@
+rule_id: planner.docs.graph-target-resolves-no-graph-builder
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-GRAPH-001
+core:
+  title: >-
+    Do not build the derived documentation graph on the pre-existing node-fabricating
+    graph substrate
+  given: The resolver of the derived documentation graph.
+  when: You plan what the resolver builds on.
+  then: >-
+    The resolver MUST NOT reuse the repository's pre-existing node-fabricating
+    graph-building substrate (the substrate identified by the realization).
+  prefer: []
+  avoid:
+    - >-
+      Reusing the repository's pre-existing node-fabricating graph-building substrate.
+      It is the substrate that lacks the no-fabrication discipline.
+  unless: []
+  why: >-
+    That substrate lacks the no-fabrication discipline: it fabricates nodes,
+    synthesizing a node for any target that no artifact declares, so a graph built on it
+    shows unresolved references as resolved instead of reporting them.
+  evidence:
+    - >-
+      The component that owns the derived documentation graph does not import the
+      pre-existing node-fabricating substrate directly.
+  verification:
+    - >-
+      Strict disposition: severity 1; every finding fails the check, with no advisory
+      mode and no ratchet baseline.
+    - >-
+      A validator checks that the derived-graph resolver does not reuse the identified
+      substrate: the component that owns the derived documentation graph must not import
+      the substrate directly, and the resolver must not build on it in any other way;
+      each such reuse is a finding. An indirect, incidental dependency elsewhere in that
+      component — one the resolver does not build on — is not by itself a finding.
+    - >-
+      Detecting the owning component's direct import of the substrate needs an observer
+      the realization must provide (the realization marks the import-detection observer
+      as not yet present).
+    - >-
+      The check scopes only what the derived-graph resolver builds on; work on the
+      pre-existing traceability graph itself is out of scope.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - graph builder
+          - ensure node
+          - add edge
+          - reuse graph
+        observability: observable_now
+      - fact: change
+        values:
+          - derived_graph_component_imports_substrate
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan proposes building the derived documentation graph on top of the
+        repository's pre-existing node-fabricating graph substrate.
+    doesNotFire:
+      - >-
+        Work on the pre-existing traceability graph itself, not on the derived
+        documentation graph.
+split_of: planner.docs.graph-target-resolves

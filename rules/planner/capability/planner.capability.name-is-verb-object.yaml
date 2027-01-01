@@ -1,0 +1,106 @@
+rule_id: planner.capability.name-is-verb-object
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Name every product capability verb-object
+  given: >-
+    A plan contains a product capability slug that will pass through the confirmation
+    phase (CONFIRM)
+  when: >-
+    The planner chooses or keeps the product capability slug (checked at CONFIRM,
+    confirm-blocking)
+  then: >-
+    The product capability slug is verb-object: kebab-case, at least two tokens, the
+    leading token a verb from the shared convention verb lexicon, and no connective
+    tokens.
+  prefer:
+    - >-
+      Lead with an action verb from the shared convention verb lexicon, then the object
+      it acts on
+    - >-
+      When a product capability slug is a brand or proper-noun name, list it explicitly
+      in the stack's naming-exception list
+  avoid:
+    - Noun-first or object-verb slugs
+    - Single-token slugs
+    - >-
+      Connective tokens in the slug (conjunction-style joiners between words; the
+      checker's token set is authoritative)
+    - >-
+      Treating a brand or proper-noun slug as implicitly exempt — an unlisted exception
+      is a violation
+    - >-
+      Adding an ordinary (non-brand, non-proper-noun) slug to the naming-exception list
+      to bypass the rule
+  unless:
+    - >-
+      The slug is a brand or proper-noun name listed explicitly in the stack's
+      naming-exception list
+  why: >-
+    A verb-object slug states what the product capability does, keeping product
+    capability names uniform and aligned with the shared verb lexicon; explicit brand
+    exceptions keep deviations visible and reviewable.
+  evidence:
+    - >-
+      Plan confirmation completes without a wagon-slug naming finding for any product
+      capability in the plan
+    - Any failure reports the offending product capability slug and the reason
+    - >-
+      Every non-verb-object slug in the plan is a brand or proper-noun name and is
+      listed explicitly in the stack's naming-exception list
+  verification:
+    - >-
+      Enforced by a naming-pattern check over the product capability slugs named in the
+      plan, run at the plan-confirmation phase (CONFIRM); a finding blocks confirmation
+      (confirm-blocking).
+    - >-
+      The check tests each product capability slug for: kebab-case; at least two tokens;
+      the leading token in the shared verb lexicon (profile key
+      idiom.naming#verb_lexicon); no connective tokens. A slug failing these tests
+      passes only if it is a brand or proper-noun name explicitly listed in the
+      exception list (profile key enforcement.exceptions#naming_exceptions); an unlisted
+      (implicit) exception is a violation.
+    - >-
+      Scope: product capability slugs in the plan only — naming of artifacts that are
+      not product capabilities (features, DESIRED OUTCOMES, acceptances) is covered by
+      other conventions and is not checked here; a plan containing no product capability
+      is not checked.
+    - >-
+      Severity 3, disposition strict, as declared; no expanded strict policy is asserted.
+    - >-
+      A failure reports the offending product capability slug and the reason; the
+      concrete finding field names are realization-defined.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - product capability
+          - product capability slug
+          - product capability name
+        observability: observable_now
+      - fact: change
+        values:
+          - plan contains product capability slug
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - product capability slug naming-pattern finding
+        observability: needs_new_observer
+    fires:
+      - The planner introduces a new product capability whose slug will be confirmed
+      - The planner renames a product capability slug
+      - >-
+        CONFIRM runs over a plan containing any product capability with a single-token,
+        noun-first, non-kebab-case or connective-bearing slug
+    doesNotFire:
+      - >-
+        Naming of artifacts that are not product capabilities (features, DESIRED
+        OUTCOMES, acceptances) — other naming conventions cover those
+      - Plans that contain no product capability

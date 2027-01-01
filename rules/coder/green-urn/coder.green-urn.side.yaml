@@ -1,0 +1,110 @@
+rule_id: coder.green-urn.side
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-URN-005
+    - BUN-GREEN-URN-SIDE-001
+core:
+  title: Declare the URN side segment as frontend or backend by real ownership
+  given: >-
+    A file in a repository governed by this stack's realization carries a traceability
+    URN of the profile's full component-URN shape; in a stack-spanning repository (one
+    language and one runtime serving both halves) the side cannot be inferred from
+    language or runtime.
+  when: >-
+    The URN is present or is written/edited, or the file's implementation changes which
+    side owns it.
+  then: >-
+    The side segment of the traceability URN must be exactly `frontend` for
+    browser-owned implementation or `backend` for server-owned implementation.
+  prefer:
+    - >-
+      During GREEN repair, derive side from where responsibility lives, not merely from
+      file syntax.
+    - >-
+      Treat server-rendered fragments as backend and browser-resident behavior as
+      frontend.
+    - When the rest of the URN is correct, change only the side segment.
+  avoid:
+    - Moving implementation between client and server just to fix a header.
+    - Using the runtime declaration as a substitute for the side decision.
+    - Any value outside `frontend`/`backend`.
+  unless:
+    - >-
+      URNs that are not of the profile's full component-URN shape (which carries the
+      side segment) are skipped by this check.
+    - >-
+      The runtime declaration is a different axis — a `backend` module may declare an
+      isomorphic (client-shared) runtime.
+  why: >-
+    In a stack-spanning repository one language and one runtime serve both halves, so
+    the side segment alone says which side a module belongs to and must be declared per
+    file (unlike single-side stacks, frontend or backend by construction, where it is
+    near-redundant).
+  evidence:
+    - The stack's traceability check reports no finding for the side segment.
+    - >-
+      Reviewer confirms the side segment matches the implementation's real ownership
+      (browser-owned → frontend, server-owned → backend).
+    - The current behavioral acceptance passes.
+  verification:
+    - >-
+      Check the side segment of the traceability URN (position and shape from the
+      profile's component-URN shape) against the closed vocabulary {`frontend`,
+      `backend`}; the closed vocabulary is shared across realizations of this
+      obligation, not chosen per stack.
+    - >-
+      Only evaluate URNs of the profile's full component-URN shape; URNs of any other
+      shape or segment count are skipped by this check.
+    - >-
+      Do not read the runtime declaration for this check: the runtime axis neither
+      triggers nor waives the side/ownership obligation; a `backend` module with an
+      isomorphic runtime declaration is valid.
+    - Severity 3; disposition strict — the check fails on every finding.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file in a repository governed by this stack's convention realization
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            file carrying a traceability URN in the profile's full component-URN shape
+            (the shape that carries the side segment)
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - >-
+            the declared side-segment value vs the module's real ownership
+            (browser-owned vs server-owned)
+        observability: llm_judged
+    fires:
+      - >-
+        A file of this realization is written with a traceability URN of the full
+        component-URN shape (carrying a side segment).
+      - >-
+        An existing URN of that shape (touched or not) has its side segment set to
+        something other than `frontend` or `backend` (e.g. empty, `shared`, `server`).
+      - >-
+        A module that renders server-side fragments is labelled `frontend`, or
+        browser-resident behavior is labelled `backend`.
+      - >-
+        An implementation edit moves a module's responsibility between browser and
+        server while its URN is left unchanged.
+    doesNotFire:
+      - >-
+        The URN is not of the full component-URN shape that carries the side segment
+        (this check is skipped).
+      - >-
+        Only the runtime declaration differs (e.g. a `backend` file declaring an
+        isomorphic runtime) AND the side segment is in the closed vocabulary and matches
+        real ownership. The runtime declaration neither triggers nor waives the side
+        obligation.
+      - >-
+        Files without a traceability URN, or repositories not using this realization
+        (served by their own per-stack checks).

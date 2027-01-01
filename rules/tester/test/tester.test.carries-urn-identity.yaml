@@ -1,0 +1,96 @@
+rule_id: tester.test.carries-urn-identity
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-TEST-CARRIES-URN-IDENTITY-001
+core:
+  title: Declare a test URN header in every test file
+  given: >-
+    Any test file, whatever its kind (unit, acceptance, integration or end-to-end), new
+    or existing, identified by the profile's test-file name patterns, outside the trees
+    the profile marks as never scanned
+  when: it is in the test-file scan scope
+  then: >-
+    Its leading comment block, above the first line of real code (imports included),
+    carries the test URN, declared with the profile's test-URN binding syntax and
+    matching the profile's test URN shape.
+  prefer:
+    - >-
+      Add the test URN header above the imports, inside the file's leading comment
+      block, using the profile's test-URN binding syntax; companion fields (acceptance
+      URN, phase, layer) may share the same block.
+    - >-
+      Bind via the header, keeping the file layout; files covering several acceptances
+      need no rename.
+  avoid:
+    - A URN below the imports or code — it reads as missing.
+    - A URN value that does not match the profile's test URN shape.
+    - >-
+      Encoding acceptance ids in filenames instead of the header; filenames are never
+      parsed.
+  unless:
+    - Not a test file (source files are the coder convention's business).
+    - In a tree the profile marks as never scanned.
+  why: >-
+    The test URN is the coverage gate's foundation: without it the gate cannot attribute
+    the test or report coverage, and marks the acceptance uncovered while the test
+    passes. Header, not filename, because wagon-level files cover several acceptances; a
+    filename rule would force renaming the suite.
+  evidence:
+    - The test-URN check reports no missing/invalid URN finding for the test file.
+    - >-
+      A reviewer sees the test URN, in the profile's shape, in the leading comment block
+      before the first import/code line.
+  verification:
+    - >-
+      The check parses each in-scope test file's leading comment block, using the
+      stack's comment syntax from the profile, for the test-URN binding and requires a
+      value matching the profile's test URN shape.
+    - >-
+      The header region ends at the first line of real code, so a URN below the imports
+      is treated as missing.
+    - Identity is never derived from the filename; the header is authoritative.
+    - >-
+      Scan scope: every test file matching the profile's test-file name patterns, of any
+      test kind and whatever its change state (not only changed ones); trees the profile
+      marks as never scanned are excluded. roots.excluded is one stack-wide list, and
+      the exact exclusion classification stays with the stack's checker, to which the
+      realization defers.
+    - >-
+      Severity 2; disposition strict — the enforcing runner fails on every finding, with
+      no advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: finding
+        values:
+          - missing test URN header
+          - test URN with wrong scheme
+          - test URN below the first code line
+        observability: needs_new_observer
+    fires:
+      - A new test file is created without a test URN line in its leading comment block.
+      - >-
+        An existing, unchanged test file in the scan scope has its URN comment placed
+        below the imports, after the first line of real code.
+      - >-
+        A test file's leading comment block has a URN field whose value does not match
+        the profile's test URN shape.
+      - >-
+        A wagon-level test file covering several acceptances is relied on for coverage
+        but has no URN header.
+    doesNotFire:
+      - A non-test source file — that is the coder convention's business.
+      - >-
+        A test file inside a tree the profile marks as never scanned (vendored or build
+        trees).
+      - >-
+        A test file whose filename does not encode an acceptance id but whose header
+        carries a valid test URN.

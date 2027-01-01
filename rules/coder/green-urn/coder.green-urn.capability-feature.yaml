@@ -1,0 +1,109 @@
+rule_id: coder.green-urn.capability-feature
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-URN-003
+    - BUN-GREEN-URN-CAPABILITY-FEATURE-001
+core:
+  title: >-
+    URN product capability and feature segments are the plan's exact kebab-case
+    identifiers
+  given: >-
+    A source file carries the profile's source URN binding with a well-formed component
+    URN (new or existing)
+  when: the file is written, edited or checked
+  then: >-
+    The product capability and feature segments MUST be the plan's exact identifiers for
+    the feature that owns the code and MUST match `^[a-z][a-z0-9-]*$`.
+  prefer:
+    - "During GREEN: derive both values from the feature currently being implemented."
+    - >-
+      During GREEN: if the identity is already correct, normalize only casing or
+      separators.
+  avoid:
+    - Touching the name, side or layer segments while fixing capability/feature.
+    - Inventing or renaming plan capabilities/features to satisfy the binding.
+    - Copying identifiers from a neighboring feature without checking ownership.
+  unless:
+    - >-
+      URNs that are not well-formed per the profile's component URN shape (owned by the
+      URN well-formedness rule).
+    - Name, side and layer segments (own rules).
+  why: >-
+    Product capability and feature are case- and separator-sensitive join keys into the
+    plan artifacts: `Orders` and `orders` differ to a string match, so a wrong binding
+    binds to nothing while reading correctly to a human (silent join failure).
+    Kebab-case is the plan's own grammar.
+  evidence:
+    - >-
+      The traceability check that realizes this rule reports no capability/feature
+      finding for the file.
+    - Product capability and feature segments match the plan's canonical identifiers.
+    - The current behavioral acceptance passes (the phase-loop proof).
+  verification:
+    - >-
+      The observer parses the profile's source URN binding and recognizes a well-formed
+      component URN; the rule applies to existing bindings as well as newly written or
+      edited ones — no diff or phase precondition.
+    - >-
+      Apply the kebab identifier pattern `^[a-z][a-z0-9-]*$` — the plan's own grammar
+      for product capability and feature names — to the product capability and feature
+      segments of a well-formed source URN (segment positions per the profile's
+      component URN shape); the finding names whichever segment(s) fail.
+    - >-
+      Skip URNs that are not well-formed per the profile's component URN shape; those
+      are owned by the URN well-formedness rule.
+    - >-
+      Do not evaluate the name, side or layer segments here; they are governed by their
+      own rules.
+    - >-
+      Severity 3; disposition strict: the checker fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+    - >-
+      Term silent_join_failure: the state where a binding reads correctly to a human but
+      binds to nothing because a case- or separator-sensitive key did not match. Flag
+      bindings whose segments differ from the plan key only in case or separators.
+    - >-
+      A pattern pass is not sufficient: canonical identity — the segments equal the
+      plan's identifiers for the feature that owns the code — must also hold. This needs
+      a plan lookup; until a plan-join observer exists it is judged by an LLM/reviewer.
+    - >-
+      A finding from this rule's check naming the product capability or feature segment
+      is one activation route, not a prerequisite: the rule also applies when the
+      segments pass the pattern but differ from the plan's canonical identifiers.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source_with_urn_header
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - plan capability/feature identity of the URN
+        observability: llm_judged
+    fires:
+      - >-
+        A source file carries the profile's source URN binding (new or pre-existing)
+        whose product capability segment has uppercase letters.
+      - >-
+        The URN's feature segment uses underscores, camelCase or a leading digit instead
+        of lowercase kebab-case.
+      - >-
+        The capability/feature segments match the pattern but are not the plan's
+        identifiers for the feature that owns the code (e.g. copied from a neighboring
+        feature).
+      - >-
+        The traceability check that realizes this rule reports a finding naming the
+        product capability or feature segment.
+    doesNotFire:
+      - >-
+        The URN does not have the profile's well-formed component URN shape (owned by
+        the URN well-formedness rule).
+      - >-
+        Only the name, side or layer segment is malformed; product capability and
+        feature already match the plan's kebab identifiers.
+      - A file with no URN binding.

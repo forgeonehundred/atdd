@@ -1,0 +1,100 @@
+rule_id: planner.capability.semantic-coherence
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Keep each product capability definition semantically coherent
+  given: Any product capability definition (complete or incomplete)
+  when: the planner creates, edits or validates that product capability definition
+  then: >-
+    Make the product capability semantically coherent: the subject can perform the
+    action, the action serves the goal, the outcome is a measurable result of the
+    action, and the context makes sense for when/where the action occurs.
+  prefer:
+    - Phrase the outcome as a measurable result of the action
+    - >-
+      Declare as produce only artifacts this product capability owns, and mark at least
+      one produce artifact scope: 'external'
+    - Declare as consume only artifacts owned by other product capabilities
+  avoid:
+    - >-
+      A subject that cannot perform the action, or an action that does not serve the goal
+    - Outcomes that are not a measurable result of the action
+    - Context that does not make sense for when/where the action occurs
+    - Listing as produce an artifact not owned by this product capability
+    - Consuming an artifact owned by this same product capability
+    - "A product capability with no produce artifact of scope: 'external'"
+  unless: []
+  why: >-
+    A product capability must be semantically coherent: subject/action/goal align,
+    outcome is measurable, produce is owned, consume is foreign, and at least one
+    produce is external.
+  evidence:
+    - >-
+      Each coherence check passes on the product capability definition: subject↔action,
+      action↔goal, outcome measurable from action, context makes sense for when/where
+      action occurs
+    - >-
+      Every produce artifact is owned by this product capability; every consume artifact
+      is owned by a different product capability
+    - "At least one produce artifact has scope: 'external'"
+  verification:
+    - >-
+      A semantic-coherence validation runs over each product capability definition and
+      verifies seven properties: (1) the subject can perform the action; (2) the action
+      serves the goal; (3) the outcome is a measurable result of the action; (4) every
+      produce artifact is owned by this product capability; (5) every consume artifact
+      is owned by a different product capability; (6) the context makes sense for
+      when/where the action occurs; (7) at least one produce artifact has scope
+      'external'.
+    - >-
+      The ownership and scope properties (4, 5, 7) are mechanically decidable from
+      artifact ownership/scope; the alignment properties (1, 2, 3) and the context
+      property (6) are semantic and are judged rather than mechanically decided.
+    - >-
+      Activation scope: the capability-definition file kind is the primary and
+      sufficient trigger and the constraint is unconditional — it applies to complete
+      and incomplete product capability definitions alike; field-level change facts and
+      task terms are informational signals only, not gates, and the rule always applies
+      to the whole product capability definition regardless of which field changed.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - product capability definition
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - modify
+          - review
+        observability: observable_now
+      - fact: change
+        values:
+          - subject/action/goal/outcome/context changed
+          - produce/consume list changed
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - product capability
+          - subject
+          - goal
+          - outcome
+          - produce
+          - consume
+        observability: observable_now
+    fires:
+      - >-
+        Planner writes a new product capability definition, even if some fields are
+        still missing
+      - >-
+        Planner edits any part of an existing product capability definition, including
+        formatting
+      - Planner adds or moves a produce or consume artifact on a product capability
+      - Planner reviews or validates an existing product capability definition
+    doesNotFire:
+      - >-
+        Editing feature or code files that do not touch any product capability definition
+      - >-
+        Editing a theme or user/system flow document that contains no product capability
+        definition

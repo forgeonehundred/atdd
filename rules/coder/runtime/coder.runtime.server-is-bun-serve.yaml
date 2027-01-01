@@ -1,0 +1,120 @@
+rule_id: coder.runtime.server-is-bun-serve
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-NATIVE-SERVER-001
+core:
+  title: Serve HTTP with the runtime's native server, not a compatibility framework
+  given: >-
+    non-test application source, in any layer, of a full-stack application on the
+    profile's runtime
+  when: >-
+    the application HTTP server, or a route, handler or middleware is added or modified
+  then: >-
+    Serve HTTP through the runtime's native server construct; construct no HTTP server
+    from a compatibility framework or the platform-compat server API.
+  prefer:
+    - >-
+      Framework middleware behavior as ordinary function composition around the native
+      server's handlers
+    - >-
+      During GREEN: add only the route, handler or middleware composition the current
+      acceptance requires; reuse the existing native server instance and routing
+      pattern; when replacing a compatibility server in new work, migrate only the path
+      required for correct behavior
+    - >-
+      Where the stack provides a streaming HTML transformer reachable only through the
+      native server, assemble and post-process markup fragments there
+  avoid:
+    - >-
+      Introducing a compatibility HTTP framework or the platform-compat server API for
+      convenience
+    - A compatibility abstraction over a forbidden server
+    - Rewriting unrelated routes
+    - >-
+      Serving even one route via a compatibility framework: its middleware ecosystem
+      follows and the migration silently stops halfway
+  unless:
+    - "Test files: a throwaway test server is not an application server"
+    - >-
+      A name-match of a forbidden server construction that is not an HTTP server (test
+      double, unrelated factory): a known imprecision of the name-based check; rename it
+      (the realization has no per-rule scope)
+  why: >-
+    Not taste; load-bearing for the stack decision: running a compatibility server keeps
+    the compatibility framework's middleware dependency surface, forfeits the native
+    server capabilities that motivated choosing this runtime, and breaks the selected
+    stack's deployment contract — silently, because the compatibility layer works: the
+    app runs, the tests pass, and the stack has quietly drifted onto the compatibility
+    platform instead of the chosen one. Which capabilities and which deployment
+    properties are at stake is a fact of the selected stack, not of this core.
+  evidence:
+    - The current behavioral acceptance passes through the real native server
+    - The application server remains the runtime's native server construct
+    - The stack's server check reports no forbidden-server finding on non-test source
+  verification:
+    - >-
+      The check flags, in non-test source, any construction of one of the profile's
+      forbidden server constructions — anything that puts a compatibility HTTP server in
+      front of the app.
+    - >-
+      The check scans source with string and comment contents masked, so a framework
+      name appearing only inside a string literal or comment (a migration note, an error
+      message) is never flagged.
+    - >-
+      Test files are out of the check's scope; a throwaway server inside a test file is
+      not scanned.
+    - >-
+      The match is name-based and known to be imprecise for non-HTTP uses of a forbidden
+      construction's name (test doubles, unrelated factories); the remedy is renaming
+      the match — the realization offers no per-rule scope.
+    - Disposition strict; severity 2.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+      - fact: change
+        values:
+          - forbidden_server_construction_added
+          - forbidden_server_construction_present
+          - http_server_modified
+          - http_route_or_handler_added_or_modified
+          - http_middleware_added_or_modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - forbidden_server_construction
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - http server
+          - route
+          - handler
+          - middleware
+        observability: llm_judged
+    fires:
+      - >-
+        Adding or modifying an HTTP route, handler or middleware in a full-stack
+        application on the profile's runtime
+      - >-
+        Changing the existing native server (options, routing, connection upgrade,
+        streaming)
+      - >-
+        Any non-test source file, in any layer, constructs one of the profile's
+        forbidden server constructions
+      - >-
+        Migrating an existing compatibility-framework route to the native server as part
+        of new work
+    doesNotFire:
+      - A throwaway server spun up inside a test file
+      - >-
+        A framework name appearing only inside a string literal or comment (e.g. a
+        migration note or error message)
+      - Outgoing HTTP client calls (governed by a separate convention)
+      - Projects that are not a full-stack application on the profile's runtime

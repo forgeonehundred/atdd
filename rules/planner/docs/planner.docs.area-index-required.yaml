@@ -1,0 +1,105 @@
+rule_id: planner.docs.area-index-required
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-TREE-001
+core:
+  title: Give each existing canonical documentation area an entry-point index
+  given: >-
+    An authored documentation area — a canonical directory of the documentation tree
+    that holds authored documents, as listed in the profile (the tree root itself is one
+    such area) — exists, or your plan creates it.
+  when: The area lacks its entry-point index document, before or after your change.
+  then: >-
+    The area MUST contain its entry-point index document — the area's entry point and
+    the node the rendered documentation navigates to.
+  prefer:
+    - >-
+      Give the index full document identity like any authored document in the tree,
+      using the stack's documentation identity construct from the profile (its own
+      title, stable document id, and status).
+    - >-
+      Nothing to introduce? Ask whether the area should exist yet, not what its index
+      says; grow the tree only for a real requirement.
+    - >-
+      In the decision-record area, the index is also a DERIVED registry, governed by the
+      sibling derived-registry rule.
+  avoid:
+    - >-
+      Ceremonial index or canonical files in every subdirectory, or to fill an empty
+      taxonomy; directories holding two related documents need no landing page.
+    - Creating an empty area just to index it.
+    - Requiring an index in generated output trees.
+  unless:
+    - Generated output trees are never required to carry an index.
+    - An absent area is not reported; only an existing area missing its index is.
+  why: >-
+    Without an index, the rendered documentation cannot navigate into the area and a
+    reader cannot enter it; scoping to the canonical areas deliberately avoids
+    ceremonial files.
+  evidence:
+    - >-
+      The stack's documentation-tree check reports no finding: every existing canonical
+      area has its entry-point index.
+    - >-
+      A reviewer checks that each canonical area existing after the change — including
+      the documentation tree's root area and untouched pre-existing areas — has its
+      index.
+  verification:
+    - >-
+      The check scans the documentation tree and covers exactly the canonical areas
+      listed in the profile; it does not require an index in any other subdirectory.
+    - >-
+      Report only when an area directory exists and lacks its index; absent areas are
+      not violations. Directory existence alone is sufficient, independent of file kinds
+      or change type.
+    - >-
+      Generated output trees under the documentation tree are excluded entirely; no
+      index is required there. The excluded locations come from the profile's
+      generated-output trees, while the exclusion predicate is owned by this check
+      itself — it is not inferred from the stack-wide never-scanned exclusion list, and
+      that stack-wide list does not become this rule's exclusion list.
+    - >-
+      Severity 3; disposition strict: the checker fails on every finding, with no
+      advisory mode and no ratchet baseline.
+    - >-
+      The violation predicate is established by a tree scan; firing before the change
+      lands requires a planning-time tree observer (hence the activation fact is marked
+      needs_new_observer).
+  activation:
+    facts:
+      - fact: change
+        values:
+          - >-
+            a canonical documentation area directory exists in the tree (pre-existing or
+            created by the planned change) without its index
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - >-
+            a plan or diff touches the documentation tree, including any document at its
+            root — discovery hint only, neither sufficient nor required for firing
+        observability: observable_now
+      - fact: task_term
+        values:
+          - >-
+            documentation wording, or the local names of the canonical areas — discovery
+            hint only, not an alternate trigger and not a gate
+        observability: observable_now
+    fires:
+      - A plan creates a canonical area with documents but no index.
+      - A change deletes an area's index while the area still exists.
+      - >-
+        A canonical area already exists in the tree without its index, even if the
+        current task does not touch it.
+      - The documentation tree root itself has documents but no index.
+    doesNotFire:
+      - The area does not exist in the tree at all.
+      - A generated output tree under the documentation tree has no index.
+      - >-
+        A non-canonical subdirectory inside an area (e.g. one holding two related
+        documents) has no index.

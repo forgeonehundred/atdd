@@ -1,0 +1,100 @@
+rule_id: planner.acceptance.boundary-kind-vocabulary
+kind: family
+status: active
+metadata: {}
+core:
+  title: Declare acceptance boundary kinds only from the controlled vocabulary
+  given: >-
+    An acceptance declares the named integration surfaces (boundary kind values) it
+    exercises
+  when: You write, edit or review its boundary kind entries
+  then: >-
+    Use only values from the controlled boundary kind vocabulary: argv, subprocess,
+    filesystem, git, http_wire, llm_wire, cmux_rpc, env_config, db_wire, event_wire.
+  prefer:
+    - >-
+      Pick the value whose definition matches the surface exercised: argv = command-line
+      argument vector passed to a process; subprocess = a child process spawned and
+      observed; filesystem = files and directories read or written; git = a local git
+      repository's objects, refs and config; http_wire = HTTP request/response envelopes
+      (cassette when hermetic); llm_wire = LLM prompt/response envelopes
+      (recorded/deterministic when hermetic); cmux_rpc = cmux RPC request/response
+      messages; env_config = environment variables and configuration inputs; db_wire =
+      database query/response envelopes; event_wire = event-bus publish/consume
+      envelopes.
+  avoid:
+    - >-
+      Inventing, abbreviating or synonym-ing boundary kind values outside the vocabulary
+      — unknown values are rejected by the acceptance contract validator.
+    - >-
+      Listing `golden` as a boundary kind: `golden` is a harness code, not a boundary
+      kind — a harness code classifies how a surface is exercised hermetically, not
+      which surface is exercised.
+  unless: []
+  why: >-
+    The boundary kind is a controlled vocabulary of named integration surfaces an
+    acceptance exercises; unknown values are rejected.
+  evidence:
+    - >-
+      The acceptance contract validator reports no unknown boundary kind values for the
+      acceptance.
+    - >-
+      Every boundary kind in the acceptance is one of the ten vocabulary values and none
+      is `golden`.
+  verification:
+    - >-
+      A validation check rejects any boundary kind value that is not in the controlled
+      vocabulary; the finding applies to every acceptance, including unchanged
+      declarations that already contain unknown values.
+    - >-
+      The check covers only boundary kind declarations in acceptances: it does not cover
+      harness code entries (governed by the sibling harness-code vocabulary) or
+      production code changes that add an integration surface.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance
+        observability: observable_now
+      - fact: task_term
+        values:
+          - boundary_kind
+          - exercised_boundaries
+          - boundary
+          - integration surface
+          - hermetic
+          - cassette
+        observability: observable_now
+      - fact: change
+        values:
+          - boundary kind value added or edited in an acceptance
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - unknown boundary kind value reported by the boundary kind validator
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+          - acceptance authoring
+          - acceptance review
+        observability: llm_judged
+    fires:
+      - A planner writes an acceptance that declares boundary kind values.
+      - >-
+        A planner edits an existing acceptance's boundary declaration (adds, renames or
+        removes a boundary kind).
+      - >-
+        A planner reviews or validates existing acceptances and finds a boundary kind
+        value (unchanged or not) outside the vocabulary, e.g. `golden`.
+      - >-
+        A planner is deciding whether a golden-file comparison belongs in the
+        acceptance's boundary kind list.
+    doesNotFire:
+      - Acceptance edits that neither add, change nor review boundary kind declarations.
+      - >-
+        Editing only harness code values with no boundary kind involved (governed by the
+        harness-code vocabulary, not this rule).
+      - >-
+        Production code changes that introduce a new integration surface without any
+        acceptance boundary declaration being written or reviewed.

@@ -1,0 +1,83 @@
+rule_id: planner.integrity.flow-router-participant-resolves
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - ATDD-BUN-PLANNER-FLOW_ROUTER-PARTICIPANT-RESOLVES
+core:
+  title: Resolve every flow router participant and lifeline
+  given: A plan artifact contains a flow router that lists participants and lifelines
+  when: The plan is authored, revised or checked
+  then: >-
+    Every participant and lifeline the flow router lists is either an external actor or
+    a typed reference to an artifact the plan declares.
+  prefer:
+    - >-
+      Declare the missing participant as an artifact in the plan and reference it with a
+      typed reference.
+    - >-
+      Correct a lifeline that points at the wrong, an undeclared, or an untyped target.
+  avoid:
+    - Routing decisions between participants the plan does not declare.
+    - >-
+      Free-text or untyped participant/lifeline names, even when a matching artifact
+      exists.
+  unless: []
+  why: >-
+    A routing decision between participants the plan does not declare cannot be traced
+    to anything that implements it.
+  evidence:
+    - >-
+      The stack's plan-integrity check passes for the plan with respect to flow router
+      participants and lifelines.
+    - >-
+      Each participant/lifeline is either an external actor or a typed reference whose
+      target is declared in the same plan.
+  verification:
+    - >-
+      Realized by a plan-integrity check over plan artifacts. It examines every
+      participant and lifeline in each flow router (not only changed ones): an entry
+      passes only if it is an external actor (per the profile's external-actor syntax)
+      or a typed reference resolving to an artifact the plan declares.
+    - >-
+      The check covers only flow router participants and lifelines; other plan content
+      is out of its scope.
+    - >-
+      The check never scans vendored and generated trees; the exact excluded trees are
+      the profile's one stack-wide excluded-roots list.
+    - "Per-rule enforcement: disposition strict; severity 3."
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan artifact containing a flow router
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            a plan-integrity check reports a participant or lifeline that is neither an
+            external actor nor a typed reference to an artifact the plan declares
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any participant a flow router lists that is neither an external actor nor a
+        typed reference to an artifact the plan declares — including untyped/free-text
+        names, whether or not a matching artifact exists.
+      - >-
+        Any lifeline a flow router lists that is neither an external actor nor a typed
+        reference to an artifact the plan declares — including untyped lifelines whose
+        intended target exists, and typed references whose target is not declared in the
+        plan.
+      - >-
+        Existing, unchanged flow routers in a plan that violate the invariant (the rule
+        applies to every listed participant and lifeline, not only edited ones).
+    doesNotFire:
+      - >-
+        Every participant and lifeline of every flow router is either an external actor
+        or a typed reference whose target artifact is declared in the same plan.
+      - >-
+        The file sits in a vendored or generated tree the stack never scans (the
+        profile's excluded roots).

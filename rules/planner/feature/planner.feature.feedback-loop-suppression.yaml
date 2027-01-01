@@ -1,0 +1,94 @@
+rule_id: planner.feature.feedback-loop-suppression
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Suppress close-the-loop for docs-only feedback-loop features only via the inline
+    marker on the feature's kind declaration
+  given: >-
+    A feature whose declared kind is feedback-loop and whose deliverable is
+    documentation only
+  when: the planner wants to opt the feature out of the close-the-loop rule
+  then: >-
+    Write the opt-out of the close-the-loop rule inline on the feature's kind
+    declaration line, exactly in the profile's suppression-marker syntax, naming the
+    close-the-loop rule, with a valid expiry date.
+  prefer:
+    - >-
+      Use the stack's suppression marker (the inline opt-out for docs-only feedback-loop
+      features) with a concrete expiry date so the relief expires.
+  avoid:
+    - Suppressing close-the-loop on a feedback-loop feature that is not docs-only.
+    - >-
+      Placing the suppression anywhere other than inline on the feature's kind
+      declaration line, or omitting the suppressed rule id or the expiry date.
+  unless: []
+  why: >-
+    Docs-only feedback-loop features have no runtime loop to close, so a dated, inline,
+    rule-specific opt-out is the sanctioned hatch that keeps the relief visible and
+    time-bounded.
+  evidence:
+    - >-
+      The feature's kind declaration line carries the suppression marker naming the
+      close-the-loop rule, with a valid expiry date.
+    - The suppressed feature's scope is documentation only.
+  verification:
+    - >-
+      A check verifies that any suppression of the close-the-loop rule on a feature is
+      the profile's suppression marker, written inline on the feature's kind declaration
+      line, naming the close-the-loop rule, with a valid expiry date; a misplaced,
+      incomplete or undated marker fails.
+    - >-
+      The marker's exact syntax is a stack-wide profile pattern carrying a
+      suppressed-rule-id placeholder; this rule's own ids, its term id, and the concrete
+      rule id of the close-the-loop rule are realization details (profile marker syntax
+      plus the reference realization); the core check treats them generically.
+    - >-
+      'Docs-only' has no mechanical test: judging the feature's scope requires reading
+      the feature, so that activation condition is llm_judged and a purely textual check
+      cannot establish it.
+    - >-
+      The suppression relieves exactly the close-the-loop rule, until the expiry date.
+      This rule's permission does not police misuse: a suppression marker on a
+      feedback-loop feature that is not docs-only is caught by the close-the-loop rule's
+      own check, not by this rule.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - feature
+        observability: observable_now
+      - fact: task_term
+        values:
+          - feedback-loop
+        observability: observable_now
+      - fact: finding
+        values:
+          - feature is docs-only
+        observability: llm_judged
+      - fact: change
+        values:
+          - >-
+            planner intends to opt the feature out of close-the-loop (marker not yet
+            written)
+          - >-
+            suppression marker for the close-the-loop rule added or present on the
+            feature's kind declaration line
+        observability: llm_judged
+    fires:
+      - >-
+        A planner authors or edits a docs-only feature of kind feedback-loop and intends
+        to opt it out of the close-the-loop rule, before any marker is written.
+      - >-
+        A docs-only feedback-loop feature carries (or gains) a suppression marker for
+        the close-the-loop rule.
+    doesNotFire:
+      - A feature whose declared kind is not feedback-loop.
+      - >-
+        A docs-only feedback-loop feature that neither carries a suppression marker nor
+        is being opted out (close-the-loop applies normally).
+      - >-
+        A feedback-loop feature that is not docs-only: this permission does not
+        activate; any suppression marker there is a misuse to be caught by the
+        close-the-loop rule's own check, not by this rule.

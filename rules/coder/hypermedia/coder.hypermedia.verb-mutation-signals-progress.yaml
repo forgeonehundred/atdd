@@ -1,0 +1,106 @@
+rule_id: coder.hypermedia.verb-mutation-signals-progress
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - HTMX-MUTATION-PROGRESS-001
+core:
+  title: Make every mutating request declared in markup signal that it is in flight
+  given: >-
+    An element in markup issues a mutating request through one of the stack's
+    declarative request constructs that change server state, so a duplicate is not
+    harmless.
+  when: That element exists in the markup.
+  then: >-
+    The element issuing the mutation declares an in-flight progress signal: at least one
+    of the stack's progress-signal constructs (either one satisfies; declaring more than
+    one is fine).
+  prefer:
+    - >-
+      A signal that disables the issuing control for the duration of the request, making
+      a double submit physically impossible, where a duplicate would be expensive.
+    - >-
+      A signal that shows a busy region for the duration of the request, so the user can
+      see that something is happening.
+  avoid:
+    - A mutating element with no signal at all — invisible while in flight.
+    - >-
+      A visibility-only signal where duplicates are expensive: it tells the user to wait
+      but does not stop them.
+    - >-
+      Treating a server-side idempotency key as an exemption from the rule: a real
+      mitigation, but one the rule cannot see.
+    - >-
+      Adding progress signals to elements that issue only idempotent read requests under
+      this rule — a UX preference, out of scope.
+  unless:
+    - The element issues only an idempotent (read) request — a duplicate is harmless.
+  why: >-
+    In-place fragment updates replace content without navigation, so the page looks
+    identical while the request is in flight (full-page navigation used to give a free
+    progress signal); users correctly read 'nothing happened', click again, and a
+    non-idempotent request runs twice (duplicate orders, charges, rows).
+  evidence:
+    - The stack's markup check reports no finding across the in-scope markup.
+    - >-
+      Every markup element (opening tag) declaring one of the stack's mutating request
+      constructs also declares at least one of its progress-signal constructs.
+  verification:
+    - >-
+      A markup scan finds every element declaring one of the stack's mutating request
+      constructs and flags the element when it declares none of the stack's
+      progress-signal constructs; findings are deduplicated per element (an element
+      carrying several mutating constructs reports once).
+    - >-
+      Idempotent read constructs are not scoped: an element declaring at least one
+      progress signal passes; only an element declaring none is a violation.
+    - >-
+      The check scans all in-scope markup of the kinds the profile counts as markup —
+      standalone markup files, templates, and markup embedded in source files — not only
+      changed lines, so pre-existing violations and signals removed from still-mutating
+      elements are covered. Which trees are in scope and which are never scanned is the
+      stack's single scan scope and exclusion list, owned by the checker; this rule adds
+      no exclusions of its own.
+    - >-
+      Server-driven idempotency (an idempotency key at the endpoint) is a real
+      mitigation but invisible to the check; it does not exempt the element from
+      signalling progress to the user.
+    - >-
+      Per-rule enforcement (not a profile fact): severity 3, disposition strict — every
+      finding fails the run; no advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - markup
+        observability: observable_now
+      - fact: finding
+        values:
+          - a markup element issuing a mutating request declares no progress signal
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - >-
+            markup containing one of the stack's mutating request constructs is touched,
+            including removal of a progress signal from an element that still issues a
+            mutating request
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any markup element, new or pre-existing, declares one of the stack's mutating
+        request constructs and none of its progress-signal constructs.
+      - >-
+        An element's request construct changes from an idempotent read construct to a
+        mutating construct, with no progress signal.
+      - >-
+        A progress signal is removed from an element that still issues a mutating
+        request.
+      - >-
+        A mutating element without a signal lives in markup embedded in a template or in
+        a source file rather than in a standalone markup file.
+    doesNotFire:
+      - An element issuing only an idempotent read request.
+      - A mutating element that declares at least one progress signal.

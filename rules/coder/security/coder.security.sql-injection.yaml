@@ -1,0 +1,105 @@
+rule_id: coder.security.sql-injection
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+  aliases:
+    - SECURITY-SQL-INJECTION-001
+core:
+  title: Parameterise SQL; never interpolate or concatenate it
+  given: >-
+    Code calls a query sink (a call that executes SQL; which calls count is stack data
+    from the profile)
+  when: SQL text is passed to that sink
+  then: >-
+    Do not build that SQL by string interpolation or concatenation; parameterise it —
+    pass each value as a bound parameter through the stack's parameterising form, never
+    spliced into the SQL text.
+  prefer:
+    - >-
+      Write the SQL as a static statement with placeholders and bind each value as a
+      parameter.
+    - >-
+      Where the stack provides a form that binds every substitution as a parameter by
+      construction, build the whole statement with it.
+  avoid:
+    - Splicing a value into the SQL text by interpolation before the sink sees it.
+    - Concatenating a SQL string with a value.
+    - >-
+      Mistaking a plain interpolated string for the stack's parameterising form; the two
+      can look almost identical.
+  unless:
+    - >-
+      SQL passed through a form that parameterises each substitution by construction is
+      parameterised and is never flagged.
+    - >-
+      An interpolation-assembled statement containing no SQL keyword is not SQL and is
+      skipped; this keyword skip scopes only the interpolation check — the concatenation
+      check has no such exemption and applies independently.
+    - Static SQL with no interpolation is not injectable.
+  why: >-
+    A parameterising form binds each value as a parameter; interpolation or
+    concatenation produces a finished SQL string before the sink sees it, so the values
+    become part of the SQL.
+  evidence:
+    - >-
+      The stack's SQL-injection check reports no finding on the touched files (a finding
+      is verification evidence, not a precondition for applying the rule).
+    - >-
+      Reviewer confirms every query-sink call touched passes either static SQL with no
+      interpolation or concatenation, placeholders with bound parameters, or a form that
+      parameterises each substitution by construction.
+  verification:
+    - >-
+      The check has two independent branches and flags a query-sink call when either
+      fires: SQL text assembled by interpolation (a value spliced into the statement
+      text), or a SQL string concatenated with another value. The concrete syntactic
+      shapes are recognised by the realization in the stack's syntax.
+    - >-
+      The check skips: SQL passed through a form that parameterises each substitution by
+      construction; interpolation-assembled statements containing no SQL keyword; and
+      static SQL with no interpolation or concatenation. The keyword skip belongs to the
+      interpolation branch only — it never suppresses the concatenation branch, which
+      applies independently of it.
+    - >-
+      A form that parameterises each substitution is safe by construction yet can be
+      visually almost identical to the unsafe plain form; the check flags only the
+      unsafe form. This distinction is load-bearing.
+    - Severity 4; disposition strict (declared by the rule, not the profile).
+    - >-
+      The change signal (SQL text passed to a query sink) is a scope signal, not an
+      exclusive gate: it applies to any such call — new, edited, or existing being
+      worked on. A realization gates conjunctively on stack membership (profile data),
+      the languages of its in-scope files (profile data), and this change signal.
+  activation:
+    facts:
+      - fact: change
+        values:
+          - sql_text_passed_to_query_sink
+        observability: needs_new_observer
+    fires:
+      - >-
+        A query sink receives SQL text assembled by interpolating a value into a
+        statement with a SQL keyword.
+      - A query sink receives SQL text built by concatenating a SQL string with a value.
+      - >-
+        SQL text assembled by interpolation or concatenation is passed to the stack's
+        parameterising mechanism as a plain string instead of through its binding form.
+      - >-
+        Any of these shapes appears in a test file (any test role) or in an existing
+        query-sink call being touched, not only in newly written code.
+    doesNotFire:
+      - >-
+        SQL is passed through the stack's binding form that parameterises each
+        substitution by construction.
+      - >-
+        An interpolation-assembled statement containing no SQL keyword (not SQL); the
+        keyword test never suppresses the concatenation branch, which applies
+        independently.
+      - Static SQL with no interpolation.
+      - A query sink called with a placeholder statement plus bound parameter values.
+      - >-
+        The same call shape in a project that does not belong to this stack; this
+        realization does not scope it.

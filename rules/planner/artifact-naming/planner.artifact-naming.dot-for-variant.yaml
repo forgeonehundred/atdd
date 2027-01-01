@@ -1,0 +1,101 @@
+rule_id: planner.artifact-naming.dot-for-variant
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Use a dot for lateral variation in artifact names
+  given: A planner is authoring or renaming an artifact name.
+  when: >-
+    The name expresses a lateral variation: the same conceptual level as its aspect,
+    differing in flavor, state, type or facet.
+  then: >-
+    Mark the lateral variation with a dot: append the variant to the aspect name after a
+    dot (aspect.variant).
+  prefer:
+    - >-
+      Follow the illustrative pattern domain:aspect.variant, e.g. domain:aspect.variantA
+      vs domain:aspect.variantB for two states of one aspect.
+    - >-
+      Use the dot suffix for a different flavor, state, type or facet of the same aspect.
+  avoid:
+    - >-
+      Using a dot for something that is not at the same conceptual level (a deeper or
+      different aspect).
+    - >-
+      Encoding a lateral variant with another separator or by inventing a new aspect
+      name, which hides that the artifacts are variants of one aspect.
+  unless: []
+  why: >-
+    A dot signals that artifacts are variants of one aspect, so readers and tooling can
+    tell flavor/state variants apart from different aspects or levels.
+  evidence:
+    - >-
+      Each artifact name that expresses a flavor/state/type/facet of an aspect carries
+      that variant after a dot.
+    - >-
+      Reviewer confirms dot-suffixed names really are lateral (same conceptual level),
+      consistent with the separator semantics convention.
+  verification:
+    - >-
+      Scope: the rule applies wherever a planner authors or renames an artifact name,
+      independently of the file or artifact kind in which the name appears; it applies
+      to a single variant name, and no existing sibling variant is required.
+    - >-
+      Variant kinds covered: flavor, state, type, facet; lateral means the same
+      conceptual level as the aspect.
+    - >-
+      Whether a difference is lateral versus deeper or different is a semantic judgment
+      (llm_judged): a mechanical check can verify dot separation, but confirmation that
+      dot-suffixed names really are lateral rests with reviewer judgment, consistent
+      with the separator-semantics convention; separator choice for non-lateral
+      differences is out of scope here.
+    - >-
+      Change-based activation needs a phase (planning) observer and an artifact-name
+      observer that detects added or renamed artifact names independently of the file in
+      which the name appears; neither fact is emitted today (needs_new_observer).
+    - >-
+      The source declares no per-rule severity or disposition; concrete compliant
+      exemplar names are realization-specific (carried in the realization's verifier
+      detail) and form no part of the core obligation.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - artifact
+          - artifact name
+          - urn
+          - variant
+          - state
+          - flavor
+          - type
+          - facet
+        observability: observable_now
+      - fact: change
+        values:
+          - artifact_name_added
+          - artifact_name_renamed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - an artifact name expresses a lateral variant of an aspect without a dot
+        observability: llm_judged
+    fires:
+      - >-
+        A planner names an artifact that is a particular flavor, state, type or facet of
+        an aspect, even if it is the only variant named so far.
+      - >-
+        A planner names artifacts for distinct states of one aspect (e.g. an active vs.
+        a closed state).
+      - >-
+        A planner renames an artifact variant that currently uses a non-dot separator
+        for a lateral difference.
+    doesNotFire:
+      - >-
+        The name expresses a different, deeper or hierarchical level rather than a
+        lateral variant of an aspect (separator choice is governed by separator
+        semantics).
+      - Work that does not author or rename any artifact name.

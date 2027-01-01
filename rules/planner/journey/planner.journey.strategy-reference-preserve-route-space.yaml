@@ -1,0 +1,60 @@
+rule_id: planner.journey.strategy-reference-preserve-route-space
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep the full route space when planning reference execution
+  given: A plan artifact follows a journey's declared routes and continuations.
+  when: You write that journey's plan artifacts or acceptance tests.
+  then: >-
+    Preserve guards, error/exception routes, artifacts, terminal outcomes, side effects
+    and ordering, not only the nominal path.
+  prefer:
+    - Use existing journey and acceptance tests to prove behavior.
+  avoid:
+    - Planning only the nominal path.
+  unless: []
+  why: >-
+    A nominal path is not the full route space. Following declared routes does not by
+    itself guarantee these properties; the plan has to keep them.
+  evidence:
+    - >-
+      The plan keeps guards, error/exception routes, artifacts, terminal outcomes, side
+      effects and ordering.
+    - Existing journey and acceptance tests are used to prove the behavior.
+  verification:
+    - >-
+      Advisory: severity 3 with advisory disposition; a finding advises rather than
+      blocks.
+    - >-
+      Delivered at the shared pattern-advisory boundary: guidance for agents writing
+      plan artifacts, not an independent enforcement gate.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - journey
+          - flow router route
+          - user/system flow continuation
+          - guard
+          - exception route
+          - terminal outcome
+          - side effect
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+          - acceptance_test
+        observability: observable_now
+    fires:
+      - >-
+        A plan artifact or acceptance test describes a journey's routes and
+        continuations under reference execution.
+      - A plan artifact for a journey covers only the nominal (happy) path.
+    doesNotFire:
+      - The task does not involve journey routes or continuations.
+      - Pure wording fix that does not describe or change a journey's routes.
+split_of: planner.journey.strategy-reference

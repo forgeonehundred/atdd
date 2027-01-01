@@ -1,0 +1,83 @@
+rule_id: planner.integrity.identity-unique
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - ATDD-BUN-PLANNER-IDENTITY-UNIQUE
+core:
+  title: Keep every plan identity unique
+  given: >-
+    the scanned plan artifacts, each declaring an identity through the stack's identity
+    keys
+  when: >-
+    the plan is authored or validated — whether an artifact is being created, copied,
+    renamed, or a duplicate already exists
+  then: ensure no two plan artifacts declare the same identity.
+  prefer:
+    - When a duplicate is found, rename one of the artifacts, or merge them.
+    - >-
+      Check the existing plan artifacts for the identity before declaring it in a new or
+      copied artifact.
+  avoid:
+    - Copying an artifact as a template and leaving its identity unchanged.
+    - >-
+      Keeping two artifacts with the same identity and relying on whichever is read
+      first to win.
+    - >-
+      Silencing the finding by moving a plan artifact into a vendored or generated tree.
+  unless:
+    - >-
+      The artifacts live in trees that are never scanned (the profile's excluded
+      vendored and generated trees).
+  why: >-
+    A reference to a duplicated identity resolves to whichever file was read first, so
+    references become ambiguous and order-dependent.
+  evidence:
+    - >-
+      The plan-integrity check reports no duplicate identity across scanned plan
+      artifacts.
+    - Reviewer confirms each identity occurs in exactly one artifact declaration.
+  verification:
+    - >-
+      A repository-wide plan-integrity check compares every declared identity key across
+      all parsed scanned plan artifacts, including pre-existing duplicates that the
+      current task did not introduce.
+    - >-
+      The check never scans the profile's excluded trees (vendored and generated trees);
+      the exact list is the stack's one scan-exclusion list.
+    - >-
+      Per-rule enforcement: severity 3, disposition strict — every duplicate identity is
+      a failure, no advisory mode, no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - duplicate declared identity
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan artifact is added whose declared identity already exists in another plan
+        artifact.
+      - >-
+        An existing plan artifact is copied as a template and its declared identity is
+        left unchanged.
+      - >-
+        Two existing plan artifacts already declare the same identity when the plan is
+        validated, even though the current task did not touch them.
+    doesNotFire:
+      - >-
+        A duplicate identity appears only inside trees that are never scanned (the
+        profile's excluded trees).
+      - >-
+        An artifact references another artifact's identity (a reference, not a
+        declaration).
+      - >-
+        Every scanned plan artifact declares an identity that no other scanned artifact
+        declares.

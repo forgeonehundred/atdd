@@ -1,0 +1,95 @@
+rule_id: coder.green-urn.pattern
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-URN-002
+    - BUN-GREEN-URN-PATTERN-001
+core:
+  title: Write every component URN marker with all six segments in canonical order
+  given: >-
+    An in-scope file carries a component URN marker (new, edited, or pre-existing and
+    unchanged)
+  when: the marker is written, edited, or checked
+  then: >-
+    The marker reads exactly the profile's component URN shape: the component
+    artifact-kind literal first, then exactly five non-empty segments in canonical order
+    — product capability, feature, component name, execution side, architectural layer.
+  prefer:
+    - >-
+      During GREEN, derive each segment from the plan artifact, the file name, the
+      execution side, and the architectural responsibility.
+    - >-
+      During GREEN, fix only the malformed or missing segment; keep already-correct
+      identity segments unchanged.
+  avoid:
+    - "When fixing URN grammar (do not broaden): inventing placeholder segments."
+    - >-
+      When fixing URN grammar (do not broaden): renaming implementation artifacts solely
+      to make a guessed URN fit.
+    - "When fixing URN grammar (do not broaden): altering plan ownership."
+  unless:
+    - "No component URN marker: skipped here; owned by the marker-presence rule."
+    - >-
+      Segment CONTENT is validated by the wagon-feature, name, side and layer rules;
+      this rule checks shape only.
+  why: >-
+    Each segment is a join key against the plan root: product capability and feature
+    locate the work item, name the component, side and layer its architectural place. A
+    URN missing a segment resolves to nothing — as unbound as no marker, while LOOKING
+    traceable in review.
+  evidence:
+    - "Prove: the current behavioral acceptance passes."
+    - >-
+      Prove: the URN has the canonical six-segment shape — the stack's traceability
+      check reports no finding for this rule.
+  verification:
+    - >-
+      The check parses each marker per the profile's component URN shape and requires
+      exactly six segments — the artifact-kind literal first, none empty; any other
+      segment count (fewer or more), a first segment other than the artifact-kind
+      literal, or an empty segment is a finding. Detectable by a plain text scan of the
+      scanned roots; no diff or phase observer required.
+    - >-
+      Files with no component URN marker are skipped — that finding belongs to the
+      marker-presence rule; reporting both would double-count one fault. Pre-existing,
+      unchanged markers are checked like new ones.
+    - >-
+      Shape only: segment values are validated by the wagon-feature, name, side and
+      layer rules, not by this rule.
+    - >-
+      Severity 3. Disposition strict: the checker fails on every finding of this rule;
+      there is no advisory mode and no ratchet baseline.
+    - >-
+      Stack-neutral obligation with a per-stack detector: each realization enforces it
+      with its own stack's traceability check, whose coverage is that stack's files; the
+      obligation itself is not language-restricted.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file_with_urn_marker
+        observability: observable_now
+      - fact: finding
+        values:
+          - malformed_component_urn_marker
+        observability: needs_new_observer
+    fires:
+      - >-
+        A file's component URN marker has fewer than six segments (one, two, three, four
+        or five).
+      - A file's component URN marker has seven or more segments (any count above six).
+      - >-
+        A component URN marker's first segment is anything other than the artifact-kind
+        literal.
+      - A component URN marker contains an empty segment.
+      - A pre-existing, unchanged file carries a malformed component URN marker.
+      - A coder writes or edits a component URN marker.
+    doesNotFire:
+      - A file has no component URN marker at all (owned by the marker-presence rule).
+      - >-
+        A marker has six well-formed segments but a segment's value is wrong (e.g. wrong
+        side or layer) — owned by the wagon-feature, name, side and layer rules.

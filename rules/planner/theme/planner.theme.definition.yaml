@@ -1,0 +1,113 @@
+rule_id: planner.theme.definition
+kind: family
+status: active
+metadata: {}
+core:
+  title: >-
+    Use only registry-declared kebab-case themes on plan-namespace artifacts and
+    contracts
+  given: >-
+    A plan artifact or contract uses the repository plan theme namespace (a theme
+    declaration or a theme-prefixed identity), or the theme registry is involved.
+  when: You author, edit or review such an artifact, contract or the theme registry.
+  then: >-
+    Every declared theme must be a value in the repository theme registry (registry
+    membership).
+  prefer:
+    - Add the theme to the registry before any artifact or contract references it.
+    - "Required: theme names are kebab-case matching ^[a-z][a-z0-9-]*$."
+    - >-
+      Required: registry index 0 is commons, the only reserved entry; the repository
+      declares every other theme.
+    - >-
+      Required: the first segment of every artifact or contract identity equals its
+      declared theme.
+  avoid:
+    - Declaring a theme absent from the registry.
+    - Theme names with uppercase, underscores, spaces or leading digits/hyphens.
+    - Removing, renaming or moving commons off index 0, or reserving another entry.
+    - An identity whose first segment differs from its theme.
+  unless: []
+  why: >-
+    A theme is a repository-defined namespace for plan artifacts; registry membership
+    and identity-prefix consistency are what make it enforceable.
+  evidence:
+    - >-
+      Every plan-namespace theme value on an artifact or contract appears in the
+      registry.
+    - Every registry entry and declared theme matches ^[a-z][a-z0-9-]*$.
+    - The registry entry at index 0 is exactly commons.
+    - >-
+      For each plan-namespace artifact or contract, the first segment of its identity
+      equals its declared theme.
+  verification:
+    - >-
+      Membership check: every declared theme is a value in the repository theme registry
+      (the registry path is profile data).
+    - >-
+      Theme-format check: every registry entry and every declared theme matches the
+      required kebab-case format ^[a-z][a-z0-9-]*$.
+    - >-
+      Reserved-entry check: the registry entry at index 0 is exactly commons, the only
+      reserved entry; every other entry is repository-declared.
+    - >-
+      Identity-prefix check: the first segment of a plan-namespace artifact or contract
+      identity equals its declared theme; how identities are segmented follows the
+      stack's identity shapes.
+    - >-
+      Term model: a theme is a kebab-case namespace with registry membership and an
+      identity prefix; membership and identity-prefix consistency are the enforceable
+      parts of this definition.
+    - >-
+      Scope: classify by use of the plan theme namespace (plan artifact schema, or a
+      contract identity namespaced by a plan theme), never by a bare 'theme' key;
+      exclude UI and other unrelated theme systems. Default check scope is the
+      artifacts, contracts and registry touched by the change; because the invariants
+      are unconditional, a verifier MAY optionally scan full repository state, but this
+      is a verification strategy, not an authoring duty.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - theme_bearing_artifact
+          - theme_bearing_contract
+          - theme_registry
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - theme
+          - commons
+          - theme registry
+          - identity prefix
+          - urn
+        observability: observable_now
+      - fact: finding
+        values:
+          - a declared theme is absent from the registry
+          - a theme name violates the required format
+          - the registry's reserved first entry is missing, renamed or reordered
+          - an identity's first segment differs from its theme
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan artifact is created or edited and declares or changes its theme or
+        theme-prefixed identity.
+      - >-
+        A contract whose identity is namespaced by a plan theme is created or edited, in
+        any part of the repository.
+      - >-
+        The theme registry is created, or an entry is added, renamed, reordered or
+        removed.
+      - >-
+        A planner reviews a plan artifact or contract that assigns or references a plan
+        theme.
+    doesNotFire:
+      - Files that do not use the plan theme namespace and are not the theme registry.
+      - >-
+        UI/visual, editor, documentation-site or any other non-plan theme configuration,
+        even when it declares a theme key or value.
+      - Prose that mentions the word theme in an unrelated sense.

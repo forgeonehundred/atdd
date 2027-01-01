@@ -1,0 +1,80 @@
+rule_id: planner.docs.reference-integrity-render-builds
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-RENDER-001
+core:
+  title: The documentation corpus renders with the reference renderer
+  given: The documentation corpus is being validated, whatever changed.
+  when: The documentation validator runs over the corpus.
+  then: >-
+    The corpus MUST render with the stack's reference renderer, and an unresolvable
+    internal reference in the corpus must be a validation failure; a build failure
+    attributable to a specific document is FAIL.
+  prefer:
+    - >-
+      Author documents that the reference renderer renders cleanly, and fix the document
+      a render failure is attributed to
+  avoid:
+    - Feeding the render output tree back in as a render input
+    - >-
+      Scoring a crashed renderer, an unreadable tree or a missing toolchain as FAIL.
+      Those are COULD_NOT_CHECK.
+  unless:
+    - The render output tree is generated OUTPUT and is never an input to the render
+  why: >-
+    The reference renderer is chosen because an unresolvable internal reference must be
+    a validation failure: only a real render exercises every internal reference, and a
+    renderer that detects them weakly would let a broken corpus pass as clean.
+  evidence:
+    - >-
+      The documentation validation report shows the reference renderer's build of the
+      corpus completed with no build failure attributed to a document
+  verification:
+    - >-
+      Verdict mapping: a build failure attributable to a specific document is FAIL. An
+      absent toolchain, or a build failure not attributable to a specific document (a
+      crashed renderer, an unreadable tree), is COULD_NOT_CHECK: never PASS and never
+      FAIL.
+    - >-
+      An unresolvable internal reference must produce a validation failure (FAIL). How
+      it surfaces is a realization choice — the renderer failing its build, or the
+      validator promoting the renderer's diagnostics to FAIL — the obligation is on the
+      validation outcome, not on the renderer's own build behavior. A renderer that
+      detects unresolvable internal references weakly must not serve as the reference
+      renderer.
+    - >-
+      Render inputs exclude the renderer's output tree. Documents that contain external
+      links are still rendered; the links themselves are not fetched, because their
+      liveness is a network property and checking it would make the gate
+      non-deterministic.
+    - >-
+      Severity 1. Disposition strict: fails on every finding; no advisory mode, no
+      ratchet baseline.
+    - >-
+      No corpus directory or file extension is assumed: corpus discovery belongs to the
+      validator, render output is never scanned as input, and the check's findings
+      classify the verdict afterwards without gating activation.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - docs_validation
+        observability: needs_new_observer
+    fires:
+      - Every validation of the documentation corpus, including a clean one
+      - A plan artifact or documentation change adds or edits a corpus document
+      - >-
+        A CI or toolchain change alters how the corpus is rendered, even though no
+        document changed
+    doesNotFire:
+      - Files under the render output tree are not render inputs
+      - >-
+        Classifying a crashed renderer, an unreadable tree, a missing toolchain or any
+        failure not pinned to a document: that verdict belongs to COULD_NOT_CHECK (the
+        render obligation itself still applies)
+split_of: planner.docs.reference-integrity

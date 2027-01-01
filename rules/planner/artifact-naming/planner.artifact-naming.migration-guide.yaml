@@ -1,0 +1,127 @@
+rule_id: planner.artifact-naming.migration-guide
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Migrate legacy artifact names to theme:hierarchy:aspect.variant
+  given: >-
+    A plan artifact, an artifact manifest or an acceptance artifact uses a legacy
+    artifact name (no theme prefix, or dots for hierarchy).
+  when: The planner migrates that name to the current scheme.
+  then: >-
+    Rewrite it as theme:hierarchy:aspect.variant — assign a theme, colons between
+    hierarchy levels, dots only before variants — and realign every carrier that carries
+    it: the artifact manifest, the acceptance artifacts, the URNs, the contract file
+    locations and the identity fields, the stack's concrete manifest,
+    acceptance-artifact, URN and identity-field carriers being identified through the
+    profile's registry, artifact-kind and URN-grammar bindings.
+  prefer:
+    - >-
+      Steps in order: identify names -> determine theme -> identify hierarchy ->
+      separate hierarchy from variants -> update manifests -> update acceptance
+      artifacts -> update URNs -> reorganize contract file locations -> update identity
+      fields; the order is part of the procedure itself, not derived from any profile
+      list, and the profile binds the manifest, acceptance-artifact, URN and
+      identity-field slots to this stack's concrete carriers.
+    - >-
+      Illustrative template shapes only, not a mandatory mapping table: a legacy name
+      gains a theme; a dotted hierarchy becomes colon-separated; a dot survives only
+      before a variant — any structurally valid migrated name satisfies the scheme.
+  avoid:
+    - >-
+      Renaming only the name while any carrier — manifest, acceptance artifact, URN,
+      contract layout or identity field — keeps the old one.
+    - Dots between hierarchy levels, or a colon before a variant.
+    - Migrating without a theme prefix.
+  unless: []
+  why: >-
+    Piecemeal migration leaves URNs, manifests and contract identity fields pointing at
+    different identities; one form with colons for hierarchy and dots for variants keeps
+    them consistent.
+  evidence:
+    - >-
+      Each migrated name has a theme prefix, colons only between hierarchy levels and
+      dots only before variants.
+    - >-
+      No carrier — manifest, acceptance artifact, URN, contract path or identity field —
+      still references the legacy name.
+    - >-
+      Contract files are reorganized to match the new hierarchy and their identity
+      fields are updated consistently with the migrated identity.
+  verification:
+    - >-
+      Needs two observers that the reference realization marks needs_new_observer: a
+      detector that recognises legacy-shape names (no theme prefix, or dots between
+      hierarchy levels), and a diff-level observer that sees such a name being rewritten
+      in names, URNs and identity-field values.
+    - >-
+      The check validates each migrated name structurally — theme prefix, colons only
+      between hierarchy levels, dots only before variants; the realization's reference
+      mappings are illustrative examples, not a conformance table, so a different
+      structurally valid migrated name is acceptable.
+    - >-
+      The check also verifies that no carrier still references the legacy name — across
+      the artifact manifest, the acceptance artifacts, the URNs, the contract file
+      locations and the identity fields; the stack's concrete manifest,
+      acceptance-artifact, URN and identity-field carriers are identified through the
+      profile's registry, artifact-kind and URN-grammar bindings, while the contract
+      tree's own layout is stack data that this rule does not further specify.
+    - >-
+      Task-keyword and file-kind cues are contextual only and never raise a finding by
+      themselves; a finding requires an actual legacy name being migrated.
+    - >-
+      A finding may cite individual steps of the ordered migration procedure; the step
+      term and its enumeration are realization vocabulary.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - migrate
+          - migration
+          - legacy name
+          - v1
+          - v2
+          - artifact naming
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - artifact manifest
+          - acceptance artifact
+          - contract schema
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            legacy artifact name in the pre-scheme shape (no theme prefix, or dots
+            between hierarchy levels)
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - >-
+            legacy name rewritten to the current scheme in names, URNs and
+            identity-field values
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan-artifact or product-slice task migrates a legacy artifact name (no theme
+        prefix, or dots for hierarchy) to theme:hierarchy:aspect.variant.
+      - >-
+        A planner migrates a legacy artifact name and must update every carrier that
+        carries it — the artifact manifest, the acceptance artifacts, the URNs, the
+        contract file locations and the identity fields.
+      - >-
+        A legacy name with no theme prefix is found while authoring a new product slice
+        or acceptance artifact and is to be migrated.
+    doesNotFire:
+      - >-
+        Authoring a brand-new artifact name with no legacy predecessor (the
+        naming-pattern rule governs that).
+      - >-
+        Renaming an artifact whose name is already in theme:hierarchy:aspect.variant
+        form (an ordinary rename, not a migration from the legacy shape).
+      - >-
+        Editing a contract or manifest whose names are already in the current form and
+        are not being renamed.
+      - >-
+        A task that merely mentions migration keywords or touches manifests, acceptance
+        files or contracts without any legacy name being migrated.

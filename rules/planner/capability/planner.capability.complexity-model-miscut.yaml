@@ -1,0 +1,85 @@
+rule_id: planner.capability.complexity-model-miscut
+kind: principle
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+core:
+  title: "A small product capability can still be mis-cut: MERGE or SPLIT"
+  given: A product capability cut is being judged.
+  when: >-
+    The product capability is densely coupled to a neighbor, or it contains two internal
+    clusters.
+  then: >-
+    The product capability can be mis-cut even if its footprint is small: densely
+    coupled to a neighbor -> MERGE; two internal clusters -> SPLIT.
+  prefer:
+    - >-
+      Apply the source's two patterns as stated: densely coupled to a neighbor -> MERGE;
+      two internal clusters -> SPLIT.
+  avoid:
+    - Calling a product capability well-cut just because its footprint is small.
+  unless: []
+  why: >-
+    Complexity is super-linear in cross-wagon coupling, so a small product capability
+    can still be mis-cut.
+  evidence:
+    - >-
+      Nonbinding illustration (the source is documentation-only; this is not an
+      acceptance requirement): a product capability's footprint alone is not cited as
+      proof that its cut is correct.
+  verification:
+    - >-
+      Documentation-only in the source: signals of these patterns are advisory until
+      calibrated (per the complexity model's enforcement-posture companion rule); this
+      rule imposes no strict check today.
+    - >-
+      The two mis-cut patterns (densely coupled to a neighbor -> MERGE; two internal
+      clusters -> SPLIT) carry no numeric threshold in the source.
+    - >-
+      Observability scope: the change facts need a diff-level observer over the
+      produce/consume graph, and the finding facts need the complexity model's advisory
+      graph-proxy reporters (conservative graph proxies over the produce/consume graph)
+      to emit findings; until those observers exist, those facts are not observable.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - split product capability
+          - merge product capability
+          - recompose
+          - product capability boundary
+          - coupling (only in a product capability context)
+          - cohesion (only in a product capability context)
+        observability: observable_now
+      - fact: change
+        values:
+          - product capability boundary changed
+          - produce/consume declaration added or removed
+          - plan artifact moved between product capabilities
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - separability signal
+          - granularity signal
+          - coupling-complexity report
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+        observability: llm_judged
+    fires:
+      - >-
+        The planner proposes splitting or merging product capabilities, or moving plan
+        artifacts between product capabilities.
+      - >-
+        The planner judges a product capability well-sized because its footprint is
+        small.
+      - >-
+        An advisory report flags a product capability as densely coupled to a neighbor,
+        or as containing two internal clusters.
+    doesNotFire:
+      - >-
+        Code edits inside a product capability that change neither its plan artifacts,
+        its boundary, nor its produce/consume declarations.
+split_of: planner.capability.complexity-model

@@ -1,0 +1,107 @@
+rule_id: planner.component.layer-consistency
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Give every component URN a valid layer value
+  given: A component exists or is being declared, identified by a component URN
+  when: The planner writes, edits or reviews that component URN
+  then: >-
+    The component URN contains a valid layer value in its designated layer segment — a
+    single value chosen from the profile's allowed layer-role set, spelled exactly as
+    listed there.
+  prefer:
+    - >-
+      Put the layer in the component URN's designated layer segment, using one value
+      spelled exactly as in the allowed layer-role set; which segment is the layer
+      segment is a property of the stack's component URN shape, not an additional
+      constraint of this rule.
+    - >-
+      For reference, each layer role has a typical responsibilities profile (typical
+      operations, consumes, produces) recorded in the profile; consult it when choosing
+      a layer.
+    - >-
+      If a component spans layers, split it into one component per layer, each with its
+      own URN carrying that single layer value.
+  avoid:
+    - Component URNs with no layer value.
+    - Invented or synonym layer values outside the allowed layer-role set.
+    - >-
+      Assigning one component to more than one architectural layer (a component belongs
+      to exactly one layer).
+  unless: []
+  why: >-
+    Pinning each component to exactly one layer keeps the layered architecture honest
+    and lets the URN's layer segment be trusted as the single source of truth for where
+    a component lives.
+  evidence:
+    - Each component is assigned to exactly one architectural layer.
+    - >-
+      Each component URN contains a valid layer value from the profile's allowed
+      layer-role set.
+    - >-
+      The chosen layer is consistent with that layer role's typical responsibilities
+      profile.
+  verification:
+    - >-
+      Check: each component URN's designated layer segment contains a valid layer value
+      from the profile's allowed layer-role set, spelled exactly as listed; any other
+      value (invented or synonym) is a violation, and a URN with no layer value is a
+      violation.
+    - >-
+      Which segment is the layer segment, and where it sits, is designated by the
+      stack's component URN shape (profile key urn.component); that position is
+      descriptive shape data, not a grammar requirement of this rule. The check
+      validates the presence and exact value of the layer in that designated segment; it
+      does not forbid identity segments whose text coincidentally equals an allowed
+      layer value. Layer membership is read from the designated layer segment, not from
+      incidental segment text.
+    - >-
+      Exactly-one-layer membership is a separate check: flag any component described or
+      declared under more than one architectural layer.
+    - >-
+      Consistency of the chosen layer with that layer's typical responsibilities profile
+      is a review judgment against the profile's reference data; it is not a mechanical
+      value check.
+    - >-
+      The source convention declares no automated implementation for this rule
+      (implementation type none); verification is by review. A stack may provide a URN
+      parser/validator against the allowed layer set plus a membership observer, but the
+      core obligation does not require one.
+    - >-
+      Non-component URNs are out of scope for this check: other artifact kinds' URNs
+      carry no layer by design.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component
+          - URN
+          - layer
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            any artifact declaring component URNs (plan artifacts, acceptance artifacts,
+            specs, docs; not limited to changed or plan-only files)
+        observability: observable_now
+      - fact: change
+        values:
+          - component URN added or modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - component URN missing layer value
+          - component URN with a layer value outside the allowed layer-role set
+          - component assigned to more than one layer
+        observability: needs_new_observer
+    fires:
+      - The planner declares a new component URN in any plan artifact
+      - The planner edits an existing component URN or its layer value
+      - >-
+        Any component URN (new or existing, changed or not) has no layer value or uses a
+        value outside the allowed layer-role set
+      - A component is described as belonging to more than one layer
+    doesNotFire:
+      - Non-component URNs (other artifact kinds' URNs) that carry no layer by design
+      - Work that neither declares, changes, nor inspects any component

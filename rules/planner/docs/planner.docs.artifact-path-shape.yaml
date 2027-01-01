@@ -1,0 +1,134 @@
+rule_id: planner.docs.artifact-path-shape
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-DECLARATION-001
+core:
+  title: >-
+    Declare documentation artifacts inside the documentation tree with its suffix,
+    archives beneath the archive tree
+  given: >-
+    Your plan artifact's documentation declaration, recorded in the store at RATIFY,
+    declares impact change and lists artifacts (each an action create/modify/archive, a
+    path, and for archive a from naming the document being retired). The concrete block
+    syntax is a profile fact.
+  when: You write each artifact's path.
+  then: >-
+    Every artifact path lies beneath the documentation tree and carries the
+    documentation suffix, and every archive-action artifact's path lies beneath the
+    documentation archive tree.
+  prefer:
+    - >-
+      Shape the declaration to the tree: create/modify paths beneath the documentation
+      tree and carrying the documentation suffix; archive as a from-path naming the
+      legacy document plus a path beneath the archive tree carrying the documentation
+      suffix.
+    - An archived document keeps its content and gains an archival status marker.
+    - >-
+      If there is no documentation change, declare impact none with a reason; never omit
+      the declaration.
+  avoid:
+    - >-
+      Retiring a document to anywhere outside the archive tree, which is where the trees
+      holding only accepted-current-truth documents would put it.
+    - >-
+      Declaring paths outside the documentation tree or without the documentation
+      suffix, and leaving the mismatch to surface at COMPLETE.
+    - >-
+      Treating an absent declaration as impact none — absence makes the capability
+      uncheckable and blocks.
+  unless:
+    - >-
+      An impact-none declaration declares no artifacts and is not checked by this rule.
+    - >-
+      An archive artifact's from-path need not carry the documentation suffix: it names
+      the legacy document being migrated.
+  why: >-
+    The declaration is a promise about paths; checking its shape at RATIFY catches it
+    before the work, not at COMPLETE. The archive half is load-bearing: archiving
+    outside the archive tree quietly promotes history into current truth, the likeliest
+    failure under time pressure.
+  evidence:
+    - >-
+      For each artifact in a ratified impact-change declaration, the path begins with
+      the documentation-tree prefix and ends with the documentation suffix.
+    - >-
+      For each archive-action artifact, the path begins with the archive-tree prefix;
+      its from-path is not checked for suffix.
+    - >-
+      Impact-none declarations produce no finding from this rule; an absent declaration
+      yields a blocking cannot-check outcome while corpus rules are still evaluated and
+      reported.
+  verification:
+    - >-
+      Check only path SHAPE: the documentation-tree prefix and the documentation suffix
+      for every artifact path; the archive-tree prefix for archive actions. Do not check
+      the from-path's suffix — it names the legacy document being retired, exactly the
+      material the migration is converting.
+    - >-
+      Division of labour with the platform core: the platform core stores declared paths
+      as opaque strings and never interprets them, checking only that every declared
+      path appears in the change set (path-agnostic, format-agnostic, non-vacuous with
+      no extension installed). Interpreting path shape is this rule's job, because only
+      the profile knows the tree; the realization keeps an anti-regression test
+      asserting the platform core contains zero occurrences of the profile's concrete
+      documentation tokens.
+    - >-
+      Terms: the documentation declaration is the block recorded in the store at RATIFY
+      in one of two total forms — impact change with artifacts, or impact none with a
+      reason; an artifact is one entry with an action (create, modify, archive), a path,
+      and for archive a from naming the document being retired. The concrete field
+      syntax comes from the plan-declaration profile key.
+    - >-
+      Impact none: the platform enforces a reason is present; neither the platform nor
+      this rule judges the reason's quality. Impact none is a positive statement — the
+      question was considered and no documentation change was declared — and permits.
+    - >-
+      An absent declaration is not impact none: the plan said nothing, so no
+      declaration-dependent rule can be evaluated; the capability returns a cannot-check
+      verdict, which blocks. Corpus rules are still evaluated and reported — 'genuinely
+      nothing to check' is false whenever there is a corpus to read.
+    - >-
+      Severity 2; disposition strict: the runner fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - RATIFY
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - documentation declaration with impact change and artifacts
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - documentation
+          - artifacts
+          - archive
+        observability: observable_now
+    fires:
+      - >-
+        A ratified impact-change declaration lists an artifact whose path does not begin
+        with the documentation-tree prefix or does not end with the documentation
+        suffix.
+      - >-
+        A ratified declaration lists an archive-action artifact whose path lies outside
+        the archive tree.
+      - >-
+        A create or modify artifact names a path with a foreign suffix instead of the
+        stack's documentation suffix.
+    doesNotFire:
+      - >-
+        The declaration is impact none with a reason (no artifacts to check; reason
+        quality is not judged).
+      - >-
+        An archive artifact's from-path ends in any non-documentation suffix — the
+        from-path names the legacy document being retired.
+      - >-
+        The declaration is absent: this rule is not evaluated; the capability instead
+        returns a cannot-check verdict, which blocks.

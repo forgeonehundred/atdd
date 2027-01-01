@@ -1,0 +1,98 @@
+rule_id: coder.phase.discipline-refactor-after-green
+kind: policy
+status: active
+metadata:
+  introduced_in: 0.10.10
+  aliases:
+    - BUN-CODER-PHASE-DISCIPLINE-001
+core:
+  title: REFACTOR only after GREEN, guided by the refactor sensors
+  given: >-
+    a governed ATDD task whose current behavioral acceptance has passed for the first
+    time (behavioral GREEN)
+  when: >-
+    you change code to improve its design, including in response to a refactor-sensor
+    finding
+  then: >-
+    Start REFACTOR only after behavioral GREEN. Keep the now-green behavior fixed, and
+    address refactor-sensor findings one at a time by following each finding's Diagnose
+    / Prefer / Avoid / Verify guidance.
+  prefer:
+    - >-
+      The refactor sensors are the governed quality-metric sensor rules of the active
+      conventions; the stack realization enumerates them, and each of their findings
+      carries smell-specific guidance.
+    - >-
+      Address one finding at a time, using that finding's smell-specific Diagnose /
+      Prefer / Avoid / Verify guidance.
+    - >-
+      Treat each finding as evidence of a design smell, not as the design objective. Fix
+      the smell, not the number.
+    - >-
+      These sensors may run at any time and stay strict. The phase changes your
+      response, not the validator.
+  avoid:
+    - Starting REFACTOR before the acceptance has passed for the first time.
+    - Adding behavior during REFACTOR.
+    - Metric gaming and unrelated redesign.
+    - Forcing a sensor violation just to keep a ceremonial phase boundary.
+  unless:
+    - >-
+      If a refactor sensor is already satisfied by the smallest correct implementation,
+      keep that result.
+  why: >-
+    GREEN and REFACTOR are different search problems, and splitting them does not change
+    enforcement. REFACTOR uses the refactor-sensor findings as guided design sensors
+    while preserving the behavior GREEN established.
+  evidence:
+    - >-
+      REFACTOR changes happen after the acceptance first passed. The acceptance still
+      passes, and no new behavior was added.
+    - >-
+      Each addressed sensor finding is cleared by a design change, not by gaming the
+      metric.
+  verification:
+    - >-
+      Term refactor_sensor: a quality finding whose metric is evidence of a design smell
+      rather than the design objective itself; the concrete sensor rules are named by
+      the stack realization, not by this core.
+    - >-
+      The sensors may run at any time and remain strict. The phase distinction changes
+      the agent's response, not the validator.
+    - >-
+      The finding fact is context only: the obligation also applies when no
+      refactor-sensor finding is open.
+    - >-
+      Whether a change adds behavior or games a metric needs judgement; it is not
+      mechanically checkable.
+  activation:
+    facts:
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+      - fact: phase
+        values:
+          - REFACTOR
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - ATDD
+          - GREEN
+          - REFACTOR
+        observability: observable_now
+      - fact: finding
+        values:
+          - refactor_sensor
+        observability: observable_now
+      - fact: change
+        values:
+          - design change after first pass
+        observability: llm_judged
+    fires:
+      - The acceptance has just passed and the agent is improving the design.
+      - A refactor sensor reports a finding after behavioral GREEN.
+    doesNotFire:
+      - The acceptance is still RED. The GREEN part applies instead.
+      - Work with no behavioral acceptance under the governed ATDD loop.
+split_of: coder.phase.discipline

@@ -1,0 +1,107 @@
+rule_id: tester.e2e.covered-user-system-flow-is-routed
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+  aliases:
+    - BUN-E2E-COVERED-USER_SYSTEM_FLOW-IS-ROUTED-001
+core:
+  title: Route every user/system flow an e2e test covers from a boundary route
+  given: >-
+    An e2e test exists in the repository: a test file of the stack's e2e-test kind (per
+    the profile: named as an e2e test and actually run by the stack's test runner), or
+    any test file (any name) that carries the stack's user/system flow or journey
+    binding marker.
+  when: the e2e test binds to a declared user/system flow
+  then: >-
+    That declared user/system flow MUST be selected by at least one boundary route of
+    the application.
+  prefer:
+    - >-
+      Route the user/system flow from a boundary route so the application can actually
+      reach it.
+    - >-
+      Or rebind the e2e test to a user/system flow that a boundary route already selects.
+  avoid:
+    - >-
+      Keeping an e2e test green against a user/system flow nothing in the application
+      can reach.
+    - >-
+      Renaming an e2e test away from the stack's e2e-test naming to dodge the check; a
+      user/system flow or journey binding marker still classifies it.
+  unless:
+    - >-
+      The e2e test is in a vendored or generated tree — never scanned (the profile's
+      stack-wide exclusion list).
+    - >-
+      The bound user/system flow is undeclared — an undeclared binding is another rule's
+      finding, not this one's.
+  why: >-
+    An e2e test can stay green while exercising a user/system flow nothing in the
+    application can reach; covering an unrouted user/system flow proves nothing about
+    the product.
+  evidence:
+    - >-
+      For every e2e test (existing or new), the declared user/system flow it binds to is
+      selected by at least one boundary route.
+    - >-
+      The stack's e2e coverage check reports no covered-but-unrouted user/system flow
+      findings.
+  verification:
+    - >-
+      Recognition of an e2e test follows the profile: a file of the stack's e2e-test
+      kind (name pattern AND actually run by the stack's test runner), or any test file
+      whose header carries a user-system-flow/journey binding marker — so a misnamed
+      file is still judged, while a file that merely matches the e2e-test naming, is not
+      run by the test runner and carries no marker does not qualify.
+    - >-
+      A lower-tier test (e.g. a unit test) that merely mentions a user/system flow or
+      journey URN inside a string literal, without a binding marker, is not an e2e test.
+    - >-
+      Vendored and generated trees are never scanned; the exact excluded trees come from
+      the profile's single stack-wide exclusion list.
+    - >-
+      Only declared user/system flows are judged; a binding to an undeclared user/system
+      flow is another rule's finding, not this one's.
+    - >-
+      The check cross-references the user/system flow each e2e test binds to against the
+      selection made by all boundary routes, and is evaluated over the whole repository
+      state: existing, unchanged violations are reported too, not only diff-introduced
+      ones.
+    - Severity 3, disposition strict.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - e2e_test
+        observability: needs_new_observer
+    fires:
+      - >-
+        An e2e test declares a binding to a declared user/system flow and no boundary
+        route selects that user/system flow.
+      - >-
+        A test file not recognized by the stack's e2e-test naming still carries a
+        user-system-flow/journey binding marker binding it to a declared user/system
+        flow that no boundary route selects.
+      - >-
+        An existing, unchanged e2e test binds to a declared user/system flow that no
+        boundary route selects.
+      - >-
+        A boundary route is removed or changed so that a user/system flow still covered
+        by an e2e test is no longer selected by any route.
+    doesNotFire:
+      - >-
+        An e2e test binds to a declared user/system flow that at least one boundary
+        route selects.
+      - >-
+        A unit test merely mentions a user/system flow or journey URN inside a string
+        literal, without a binding marker.
+      - >-
+        A file matching the e2e-test naming that the stack's test runner does not run
+        and that carries no binding marker.
+      - The test lives in a vendored or generated tree (never scanned).
+      - >-
+        The test binds to an undeclared user/system flow (another rule reports that, not
+        this one).

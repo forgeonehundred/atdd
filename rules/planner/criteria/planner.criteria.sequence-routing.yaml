@@ -1,0 +1,71 @@
+rule_id: planner.criteria.sequence-routing
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Use the layer-to-default-action map for route sequences
+  given: >-
+    A route sequence has steps assigned to the presentation, application, domain or
+    integration layer
+  when: You define, select or check the default action for a layer in that sequence
+  then: >-
+    Use the layer's default action: presentation → command, application → use_case,
+    domain → validate, integration → persist.
+  prefer:
+    - >-
+      Write steps in the <layer>.<default action> notation: presentation.command,
+      application.use_case, domain.validate, integration.persist.
+  avoid:
+    - >-
+      Giving a layer a different default action than the map assigns, for example making
+      persist the domain default or validate the presentation default.
+  unless: []
+  why: >-
+    With one fixed layer-to-default-action map, every route sequence uses the same
+    defaults, so sequences stay consistent and predictable.
+  evidence:
+    - >-
+      Any default action stated or used for the presentation, application, domain or
+      integration layer in the route sequence matches the map: command, use_case,
+      validate, persist.
+  verification:
+    - >-
+      Compare each layer's stated or applied default action in the route sequence with
+      the layer-to-default-action map; a stated or applied default that differs from the
+      map is a finding.
+    - >-
+      The check covers defaults only: a step that uses a non-default action is not a
+      violation of this rule and must not be flagged, because the rule defines defaults
+      and does not forbid other actions.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - route sequence
+          - sequence
+          - route
+          - layer
+          - default action
+          - presentation
+          - application
+          - domain
+          - integration
+        observability: observable_now
+      - fact: role
+        values:
+          - presentation
+          - application
+          - domain
+          - integration
+        observability: llm_judged
+    fires:
+      - >-
+        A route sequence is being defined and a step for the presentation, application,
+        domain or integration layer needs its default action.
+      - A default action is being selected for a layer in a route sequence.
+      - An existing route sequence's layer defaults are being checked or revised.
+    doesNotFire:
+      - Work that involves no route sequence and no layer-to-action mapping.
+      - >-
+        Edits to a sequence that change neither a step's layer nor its action (for
+        example, prose wording fixes).

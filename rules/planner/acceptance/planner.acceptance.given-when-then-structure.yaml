@@ -1,0 +1,87 @@
+rule_id: planner.acceptance.given-when-then-structure
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Structure every acceptance as Given/When/Then
+  given: You are authoring or revising an acceptance.
+  when: >-
+    You write a new acceptance or change any of its sections (given, when or then — one
+    is enough).
+  then: >-
+    Give the acceptance a required `when` declaring the single harness-specific trigger
+    and a required `then` that is an array of assertions, with `given` declaring only
+    the required preconditions.
+  prefer:
+    - >-
+      Express required preconditions in `given` using the stack's listed precondition
+      fields, and include a precondition only when the scenario needs it.
+    - >-
+      Shape `when` in the trigger form the acceptance's harness prescribes (per the
+      stack's acceptance schema).
+    - Use only the stack's allowed assertion kinds in `then`.
+  avoid:
+    - Omitting `when` or `then` (both REQUIRED).
+    - >-
+      More than one trigger in `when`, or a trigger not expressed in the trigger form
+      its harness prescribes.
+    - Putting into `given` preconditions the scenario does not require.
+    - >-
+      `then` that is not an array, or assertions using a kind outside the stack's
+      allowed list.
+  unless: []
+  why: >-
+    A uniform, minimal Given/When/Then shape lets each acceptance be executed by its
+    harness and checked mechanically: one trigger keeps the scenario unambiguous, typed
+    assertions keep outcomes verifiable.
+  evidence:
+    - >-
+      Each acceptance has a `when` that declares exactly one trigger, expressed in the
+      trigger form its harness prescribes.
+    - >-
+      Each acceptance has a `then` that is an array of assertions, each using a kind
+      from the stack's allowed list.
+    - >-
+      `given` declares only preconditions the scenario requires (the stack's listed
+      precondition fields are a listed vocabulary, not an exclusive allow-list, so a
+      required precondition is not rejected merely for its field name).
+  verification:
+    - >-
+      The check is structural: it verifies that `when` is present and declares exactly
+      one trigger in the form the acceptance's harness prescribes (the per-harness
+      trigger forms come from the stack's acceptance schema, via the profile), and that
+      `then` is present, is an array, and that every assertion's kind is within the
+      stack's allowed assertion-kind list.
+    - >-
+      The precondition-field list is not an exclusive allow-list: a precondition is not
+      rejected merely because its field name is not listed; the only constraint stated
+      for `given` is that it declares preconditions the scenario requires.
+    - >-
+      Whether a precondition is actually required by the scenario is not mechanically
+      derivable; the check does not cover the required-ness of a precondition, only the
+      structural shape of `when` and `then`.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+    fires:
+      - The planner writes a new acceptance
+      - >-
+        The planner revises any part of an existing acceptance, even a single section
+        (only given, only when, or only then)
+      - The planner adds or changes an assertion in an acceptance's then
+    doesNotFire:
+      - Editing only a plan artifact or plan narrative that contains no acceptance
+      - The coder implements production code that an acceptance already describes
+      - Editing docs that merely mention acceptances without defining one

@@ -1,0 +1,85 @@
+rule_id: planner.component.urn-pattern
+kind: rule
+status: active
+metadata: {}
+core:
+  title: "A component URN follows the stack's component URN shape (profile: urn.component)"
+  given: A component URN is involved, in any artifact
+  when: you write, build, reference or store it
+  then: >-
+    It must match the stack's component URN shape (profile: urn.component) exactly:
+    every prescribed segment present in order — owning product capability id, owning
+    feature id, logical component name, deployment side, architectural layer — joined
+    only by the shape's hierarchy separator, with no missing or extra segment, and
+    conforming to the stack's canonical pattern for that shape (segment casing and the
+    accepted side and layer values included).
+  prefer:
+    - >-
+      {capability} = the owning product capability's id; {feature} = the owning
+      feature's id; {name} = the logical component name; {side} = the deployment side
+      (one of the side values accepted by the stack's component URN shape); {layer} =
+      the architectural layer (one of the stack's layer roles).
+    - >-
+      User/system flow infrastructure: product capability id 'user/system flows', and
+      its layer is always the composition root.
+    - "Product capability entrypoints: feature id 'product capability'."
+    - >-
+      A feature-composition component sits above the standard layers; the rule mandates
+      neither its layer nor its name — the reference example uses the composition-root
+      layer and the name 'composition', both illustrative only.
+  avoid:
+    - >-
+      A separator other than the URN shape's hierarchy separator between segments, or a
+      missing or extra segment.
+  unless: []
+  why: >-
+    A stable, uniquely-shaped URN ties each component to its owning product capability
+    and feature and fixes its deployment side and architectural layer, so the graph can
+    address components unambiguously.
+  evidence:
+    - >-
+      Every component URN involved matches the stack's canonical component URN pattern
+      (profile: urn.component), including segment casing and the accepted side and layer
+      values.
+    - >-
+      {capability} resolves to a real product capability and {feature} to its owning
+      feature.
+  verification:
+    - >-
+      A check matches every component URN in scope against the stack's canonical
+      component URN pattern (profile: urn.component): exact segment count and order,
+      only the shape's hierarchy separator between segments, and every accepted spelling
+      of a side value (full and abbreviated forms) is valid.
+    - >-
+      Scope: any component URN, in any artifact kind (plan artifacts, source code,
+      tests, tooling, docs); copies and references get no exemption.
+    - >-
+      The pattern check does not by itself establish that {capability} resolves to a
+      real product capability and {feature} to its owning feature (the rule's evidence
+      additionally requires this). The check mandates neither a particular layer nor a
+      particular name for feature-composition components (the composition-root layer and
+      a name like 'composition' come only from the reference example), while the
+      always-composition-root layer for user/system flow infrastructure stays mandatory.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component URN
+          - "component:"
+          - component id
+        observability: observable_now
+      - fact: change
+        values:
+          - component URN string added, edited, copied or referenced
+          - code constructing a component URN
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component URN appears in any artifact: plan artifact, manifest, plan model,
+        acceptance, doc, source, test or tooling.
+      - A component URN is created, edited, copied, referenced or stored.
+    doesNotFire:
+      - >-
+        No component URN is involved (for example, only product capability or feature
+        URNs).
+split_of: planner.component.urn

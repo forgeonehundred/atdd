@@ -1,0 +1,105 @@
+rule_id: planner.user-system-flow.validation-rules
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Make every user/system flow structurally valid
+  given: >-
+    A user/system flow definition or registry entry is in scope for the plan (new or
+    existing).
+  when: >-
+    The planner authors, edits, reviews or validates that user/system flow, whatever
+    field is touched.
+  then: >-
+    The user/system flow passes all seven structural validation checks: typed
+    user/system flow id in the profiled user/system flow URN shape, category declared as
+    a field, the declared spec artifact exists, participants declared, valid
+    dependencies, sequence artifacts named in the profiled artifact-reference form,
+    themes declared.
+  prefer:
+    - Write the user/system flow id in the stack's typed user/system flow URN shape.
+    - >-
+      Declare the user/system flow's category in its own field with one of
+      nominal|error|alternate|exception.
+    - >-
+      Make sure a spec artifact exists at the user/system flow's declared location
+      (create it or fix the declared location).
+    - List every participant the user/system flow uses in its participants list.
+    - Point every dependency at an existing, valid user/system flow id.
+    - >-
+      Name every artifact in the user/system flow's sequence in the plan's
+      artifact-reference form.
+    - Declare every theme the user/system flow uses in its themes list.
+  avoid:
+    - >-
+      Untyped or free-form user/system flow ids that do not match the profiled
+      user/system flow URN shape.
+    - Encoding the category as a digit inside the user/system flow identity.
+    - Declaring a spec location that has no artifact behind it.
+    - >-
+      Using participants, themes or dependencies that are not declared / do not resolve.
+    - Sequence artifacts not in the profiled artifact-reference form.
+    - Treating any of the seven checks as optional or advisory.
+  unless: []
+  why: >-
+    User/system flows are consumed mechanically by the registry and validators; a
+    user/system flow that breaks any structural rule cannot be addressed, resolved or
+    checked reliably.
+  evidence:
+    - User/system flow id matches the profiled user/system flow URN shape.
+    - >-
+      No digit-encoded category in the identity; category field present with value in
+      {nominal, error, alternate, exception}.
+    - A spec artifact exists at the user/system flow's declared location.
+    - Every participant referenced is in the participants list.
+    - Every dependency resolves to a valid user/system flow id.
+    - Every sequence artifact matches the profiled artifact-reference form.
+    - Every theme used is declared in the themes list.
+  verification:
+    - >-
+      Strict disposition: a user/system flow fails if any one of the seven structural
+      checks fails; none of the checks is optional or advisory.
+    - >-
+      The check applies to every in-scope user/system flow, including existing unchanged
+      user/system flows; it is not gated on a field-level diff.
+    - >-
+      The spec-artifact existence check relies on the user/system flow registry
+      convention, which must enforce spec-file existence.
+    - >-
+      Activation signal precedence: task-term matches alone do not prove
+      user/system-flow-authoring intent; the file-kind signal (user/system flow
+      definition or registry entry) is primary.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow definition
+          - user/system flow registry entry
+        observability: observable_now
+      - fact: task_term
+        values:
+          - user/system flow
+          - user_system_flow_id
+          - user/system flows
+          - registry
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow added
+          - user/system flow definition modified (any field)
+          - existing user/system flow in scope for validation
+        observability: needs_new_observer
+    fires:
+      - Planner creates a new user/system flow definition or registry entry.
+      - >-
+        Planner edits any field of an existing user/system flow (id, category, spec
+        location, participants, dependencies, sequence, themes, or prose) while the
+        user/system flow is in scope.
+      - >-
+        Planner reviews or validates existing user/system flows in the plan, even
+        without changing them.
+    doesNotFire:
+      - >-
+        Edits to product capabilities, DESIRED OUTCOMES or acceptances when no
+        user/system flow definition or registry entry is in scope.
+      - Code or test changes unrelated to plan artifacts.

@@ -1,0 +1,117 @@
+rule_id: coder.architecture.orphan-export
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-ORPHAN-EXPORT-001
+core:
+  title: Design-system components have a consumer
+  given: >-
+    A file in a judged component layer of the design system — the first directory
+    beneath a design-system root, with root and judged layers located by the profile —
+    exports a component, as the stack identifies components.
+  when: Such an export exists, or the coder adds, changes, or stops consuming one.
+  then: >-
+    Each such export MUST have a consumer: another non-barrel file (a higher
+    design-system layer, or code outside the design system) that imports it under that
+    name in the stack's consumer-binding form; otherwise remove the export.
+  prefer:
+    - Export a component only when a real consumer uses it.
+    - >-
+      During GREEN: if the current acceptance needs it, wire that actual consumer to it.
+    - "During GREEN: if added speculatively with no required consumer, delete it."
+    - "During GREEN: keep only the smallest export surface the current behavior needs."
+  avoid:
+    - Dummy consumers or synthetic imports.
+    - Keeping speculative components "for later".
+    - >-
+      Exposing unrelated internals from a barrel to make the import graph look connected.
+    - Counting a barrel re-export as consumption.
+  unless:
+    - >-
+      The repository has no design-system root (self-scoping: there is no system to
+      connect to yet).
+    - >-
+      Test files (identified by the profile's test-file patterns) and never-scanned
+      vendored/build trees are outside the check.
+    - >-
+      Non-component design-system layers (e.g. token/foundation values) and barrels are
+      not judged.
+    - >-
+      Only component exports are judged (non-component exports, e.g. helpers or values,
+      are not).
+  why: >-
+    Unused components still have to be maintained, themed, and migrated; a design system
+    grows by adjudication, not by accretion of pieces nobody uses.
+  evidence:
+    - The current behavioral or rendering acceptance passes.
+    - Every affected export has a genuine consumer.
+  verification:
+    - >-
+      Disposition strict, severity 2: every flagged export must gain a genuine consumer
+      or be removed; the finding is not advisory.
+    - >-
+      Check: a repository-wide import-graph observer collects component exports from the
+      design system's judged component layers (first-level layers beneath a
+      design-system root; root directory names and judged layer names both come from the
+      profile) and flags each export that no other non-barrel file imports. Whether an
+      export has a consumer is not observable from a single file; it needs this observer
+      (covers pre-existing orphans, edited exports, new exports, and exports whose last
+      consumer was removed).
+    - The check applies to every qualifying file regardless of file suffix.
+    - >-
+      Consumer: a non-barrel file — a higher design-system layer or code outside the
+      design system — that imports the export under that name; what counts as importing
+      is the stack's consumer-binding import form
+      (idiom.module_boundaries#consumer_import), not assumed to be an import that
+      repeats the exported name in every stack. Composition inside the design system (a
+      higher layer composing a lower layer's component) is legitimate consumption; a
+      re-export through a barrel is not.
+    - >-
+      Self-scoping: a repository whose profile has no design-system root is not judged;
+      a root that contains only non-judged layers (e.g. tokens or foundations) still
+      exists but contributes no judged layers.
+    - >-
+      Never scanned: test files, identified by the profile's test-file patterns, and the
+      never-scanned vendored/build trees of the one stack-wide excluded list (the exact
+      classification of that list is the checker's). Their exports are not judged and
+      their imports do not count as consumption. Non-judged design-system layers (e.g.
+      token or foundation layers), barrels, and non-component exports are not judged
+      either.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file in a judged component layer of the design system (any file suffix)
+        observability: observable_now
+      - fact: finding
+        values:
+          - component export with no consumer
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component is exported from a design-system component-layer file and no other
+        non-barrel file imports it (in the stack's consumer-binding form).
+      - >-
+        An export is only re-exported through a barrel and nothing imports it from there.
+      - >-
+        An existing component-layer export that no other file imports is edited or
+        encountered.
+      - Consuming code stops importing an export that no other file imports.
+    doesNotFire:
+      - The repository has no design-system root (self-scoping).
+      - >-
+        The export lives in a non-judged design-system layer (e.g. tokens or
+        foundations).
+      - >-
+        The export is not a component (a helper or value export, per the stack's
+        component idiom).
+      - >-
+        The file is a test file (per the profile's test-file patterns), a barrel, or
+        lives in a never-scanned (vendored/build) tree.
+      - >-
+        A higher design-system layer composes the export (composition inside the design
+        system counts as consumption).

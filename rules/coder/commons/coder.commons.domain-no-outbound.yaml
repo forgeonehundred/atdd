@@ -1,0 +1,122 @@
+rule_id: coder.commons.domain-no-outbound
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-COMMONS-DOMAIN-NO-OUTBOUND-001
+core:
+  title: Commons domain modules import nothing outward
+  given: >-
+    A production source module assigned the domain role within the shared (commons) code
+    tree — the intersection of the domain role location and the shared code tree
+    placement
+  when: >-
+    it has an import (new or pre-existing) whose resolved target lies in the application
+    or integration role
+  then: >-
+    Remove the outward import: the domain in the shared code tree MUST NOT import
+    application or integration code; dependencies point inward only.
+  prefer:
+    - Move genuinely domain-owned data or behavior into domain.
+    - Invert an outer capability behind a domain-facing port.
+    - >-
+      During GREEN: prefer existing domain types, functions, and ports; introduce a new
+      port only when the current behavior requires the domain to request an outer
+      capability, and keep it as narrow as the acceptance requires.
+  avoid:
+    - Importing outward as a temporary shortcut.
+    - Moving unrelated application or integration behavior into domain.
+    - Inventing a future-proof abstraction.
+  unless:
+    - Test files and vendored/build directories are never scanned.
+    - >-
+      Imports that resolve outside the project graph (recognised per the profile's
+      external-import idiom) are not layer-checked.
+    - >-
+      A file that no role is assigned to (per the profile's role assignment) is outside
+      the rule, not in violation.
+  why: >-
+    The domain is the centre holding the rules and must not know what orchestrates or
+    transports them; an outward import makes the rules unusable without the machinery,
+    first seen as a domain test needing a database.
+  evidence:
+    - The current behavioral acceptance passes.
+    - >-
+      The domain in the shared code tree imports no application or integration code: the
+      stack's import-graph check reports no import from such a module resolving into the
+      application or integration role.
+  verification:
+    - "Disposition: strict."
+    - Severity 3.
+    - >-
+      Check scope: production source modules at the intersection of the shared code tree
+      placement and the domain role location (profile: layout.commons_dir composed with
+      roles.domain.path; the composed concrete trees are the profile values, not core
+      text); files to which no role is assigned are out of scope, not violations.
+    - >-
+      An outbound import is an import whose resolved target lies in the application or
+      integration role; the check applies to existing as well as newly changed imports.
+    - >-
+      Test files are never scanned; the exact vendored and generated trees that are
+      never scanned are the stack's single excluded-trees list (roots.excluded), as
+      classified by the checker.
+    - >-
+      Imports that resolve outside the project graph are not layer-checked; the profile
+      states how such imports are recognised.
+    - >-
+      The check does not cover the inward direction: an application or integration
+      module importing domain code does not fire this rule.
+    - >-
+      A finding from the stack's import-graph / clean-architecture detector is an
+      optional signal or evidence, not a prerequisite.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - domain
+        observability: observable_now
+        note: >-
+          The module is assigned the domain role and lies in the shared code tree; the
+          subject scope is the intersection of the domain role location and the shared
+          tree placement (profile: role assignment, roles.domain.path,
+          layout.commons_dir); files with no assigned role are outside the rule.
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+        note: >-
+          Only production source is scanned; test files and vendored/build trees are
+          never scanned.
+      - fact: operation
+        values:
+          - imports_outer_layer
+        observability: needs_new_observer
+        note: >-
+          Import-graph observer: any import (existing or newly changed) in such a domain
+          module whose resolved target lies in the application or integration role;
+          imports resolving outside the project graph are excluded. Role/file-kind facts
+          alone cannot resolve import targets. A detector finding is an optional
+          signal/evidence, not a prerequisite.
+    fires:
+      - >-
+        A domain module in the shared code tree has an import (new or pre-existing)
+        resolving into the application role.
+      - >-
+        A domain module in the shared code tree imports a helper from the integration
+        role (e.g. a persistence or transport adapter).
+      - >-
+        A domain module in the shared code tree imports an outer-layer type as a
+        temporary shortcut to make a test pass.
+    doesNotFire:
+      - >-
+        A test file under the domain tree imports application code (tests are not
+        scanned).
+      - A file in a vendored or build directory.
+      - >-
+        A domain module imports an external package specifier (outside the project
+        graph).
+      - A file whose path assigns it no role.
+      - An application or integration module importing from domain (inward direction).

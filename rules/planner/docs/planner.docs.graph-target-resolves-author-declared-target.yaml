@@ -1,0 +1,109 @@
+rule_id: planner.docs.graph-target-resolves-author-declared-target
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-GRAPH-001
+core:
+  title: Point every documentation relationship at a declared document id
+  given: >-
+    An authored documentation corpus whose documents carry relationship attributes that
+    name other documents by their declared ids.
+  when: >-
+    You add or change a relationship attribute, edit a document that carries one, or
+    delete a document or change a declared document id that other documents may name.
+  then: >-
+    Every relationship attribute MUST name a document id that some document in the
+    corpus actually declares.
+  prefer:
+    - >-
+      Either declare the target, or fix the reference: a misspelled or otherwise
+      undeclared target id is REPORTED, never silently resolved.
+    - >-
+      If the target does not exist yet, the reference is premature. Author the target
+      document first.
+    - >-
+      Use only the four shipped relationship verbs: decides, supersedes, implements,
+      depends-on.
+  avoid:
+    - >-
+      Edges to a document you only intend to write. To every reader and every tool, they
+      look the same as edges to a deleted document.
+    - The `refines` verb. It is deliberately not shipped (spec 2 §9 Decision 3).
+  unless:
+    - >-
+      An absent attribute is not an unresolved edge. Only declared relationships are
+      resolved.
+  why: >-
+    Resolve or report, never invent. A target outside the declared-id set is a REPORTED
+    finding, never a synthesized node. This is the one hard requirement of spec 2 §5.4.
+  evidence:
+    - >-
+      A corpus-wide resolution of the whole documentation corpus: every relationship
+      target is in the declared-id set, and there are zero unresolved-target findings.
+  verification:
+    - >-
+      A repository-wide check builds the declared-id set — the identifiers the authored
+      corpus itself declares — BEFORE any edge is resolved, then admits a relationship
+      only if its target is in that set; every other edge is an unresolved-target
+      finding. The set is closed and enumerable, which is why the documentation graph
+      can hold a discipline the traceability graph does not.
+    - >-
+      Only declared relationships are resolved: an absent attribute is not an unresolved
+      edge and produces no finding.
+    - >-
+      Only the four shipped relationship verbs are recognized; `refines` is not among
+      them and is not resolved.
+    - >-
+      Strict disposition, severity 1: every unresolved-target finding fails the check;
+      there is no advisory mode, and nothing is exempt from the no-fabrication half — no
+      configuration permits synthesizing a node for an undeclared target.
+    - >-
+      The concrete resolver and finding ids are realization details; each stack provides
+      its own corpus-wide resolver, and the check covers the whole documentation corpus.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - documentation
+        observability: observable_now
+      - fact: change
+        values:
+          - relationship_attribute_added_or_changed
+          - document_id_removed_or_changed
+          - document_deleted
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - unresolved_relationship_target
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - decides
+          - supersedes
+          - implements
+          - depends-on
+          - doc-id
+          - ADR
+          - documentation graph
+        observability: observable_now
+    fires:
+      - >-
+        A relationship attribute names an id that no document in the corpus declares
+        (for example a typo).
+      - A relationship points at a document that has not been written yet.
+      - >-
+        A document is deleted, or its declared id is changed, while other documents
+        still name the old id.
+      - An edit to a document that still carries an unresolved relationship attribute.
+    doesNotFire:
+      - >-
+        A document has no relationship attributes. An absent attribute is not an
+        unresolved edge.
+      - >-
+        Work on the resolver's own design or code. The resolver parts cover that work,
+        and they are delivered with this part through `requires`.
+split_of: planner.docs.graph-target-resolves

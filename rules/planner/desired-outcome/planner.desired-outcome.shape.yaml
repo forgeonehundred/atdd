@@ -1,0 +1,92 @@
+rule_id: planner.desired-outcome.shape
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+  introduced_in: 1.67.0
+  aliases:
+    - PLANNER-DESIRED_OUTCOME-SHAPE-001
+core:
+  title: Give every DESIRED OUTCOME entry an id, a statement and its proving artifacts
+  given: >-
+    A product capability decomposition containing What-Must-Be-True (DESIRED OUTCOME)
+    entries that you are authoring, editing, inspecting or validating.
+  when: You add, edit, review or validate any DESIRED OUTCOME entry.
+  then: >-
+    Every DESIRED OUTCOME entry declares its id, its statement, and the proving
+    artifacts (the acceptances/tests that prove the statement).
+  prefer:
+    - >-
+      Write the id, the statement and the list of proving acceptances/tests together
+      when the entry is created.
+    - >-
+      When reviewing existing entries, flag or complete any entry lacking id, statement
+      or proving artifacts.
+  avoid:
+    - A DESIRED OUTCOME entry missing its id, its statement, or its proving artifacts.
+    - Listing proving artifacts that do not actually prove the entry's statement.
+  unless: []
+  why: >-
+    Downstream planning (per-WMBT acceptance coverage, feature grouping, smoke
+    acceptances) operates over enumerated, well-shaped DESIRED OUTCOMES; an entry
+    without id, statement or proof cannot be referenced or verified.
+  evidence:
+    - >-
+      Each DESIRED OUTCOME entry in the product capability decomposition has a non-empty
+      id, a non-empty statement and at least one referenced proving artifact
+      (acceptance/test).
+  verification:
+    - >-
+      Severity 2, disposition documentation-only: verified by reading the product
+      capability decomposition; this rule preserves no automated detector.
+    - >-
+      Check vocabulary: a desired_outcome_entry is a What-Must-Be-True entry in a
+      product capability decomposition; proving_artifacts are the acceptances/tests that
+      prove the DESIRED OUTCOME statement.
+    - >-
+      Scope: the check establishes presence — a non-empty id, a non-empty statement and
+      at least one referenced proving artifact per entry; whether a referenced artifact
+      genuinely proves the statement is a review judgment covered by the avoid guidance,
+      not a separate mechanical check.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - DESIRED OUTCOME
+          - What-Must-Be-True
+          - product capability decomposition
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability
+          - desired outcome
+        observability: observable_now
+      - fact: change
+        values:
+          - desired_outcome_entry_added
+          - desired_outcome_entry_modified
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - plan_review
+          - plan_validation
+        observability: llm_judged
+    fires:
+      - >-
+        The planner adds a new DESIRED OUTCOME entry to a product capability
+        decomposition.
+      - The planner edits any field of an existing DESIRED OUTCOME entry.
+      - >-
+        The planner inspects, reviews or validates existing DESIRED OUTCOME entries in a
+        product capability decomposition, even without editing them.
+      - >-
+        The planner restructures or regenerates a product capability decomposition that
+        contains DESIRED OUTCOME entries.
+    doesNotFire:
+      - >-
+        Work that neither authors, inspects nor validates DESIRED OUTCOME entries (e.g.
+        editing unrelated planning documents).
+      - >-
+        Implementing code or tests for an already-shaped DESIRED OUTCOME (coder work,
+        not planning).

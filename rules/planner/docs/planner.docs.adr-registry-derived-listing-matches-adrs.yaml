@@ -1,0 +1,148 @@
+rule_id: planner.docs.adr-registry-derived-listing-matches-adrs
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-ADR-001
+core:
+  title: >-
+    The decision registry lists exactly the declared decision records, with no missing
+    and no stale entry
+  given: >-
+    A documentation corpus with a decisions tree holding zero or more decision records
+    (ADRs). The registry document that lists them may or may not exist yet.
+  when: >-
+    The documentation corpus is validated or reviewed, or you plan or author any docs
+    change (typically adding, renaming or removing a decision record, editing its
+    declared id or its declared decision target, or editing the registry document).
+  then: >-
+    The registry listing names exactly the decision records the corpus declares: every
+    decision record's id is listed, and every listed id has a decision record.
+  prefer:
+    - >-
+      Delimit the listing with the stack's generated-region markers where the list
+      belongs, so that only that region is read.
+    - >-
+      Run the stack's registry drift check to confirm there is no drift. It writes
+      nothing.
+  avoid:
+    - >-
+      Leaving a stale entry after a decision record is renamed or removed. A list that
+      names something is read as authoritative, so the stale entry survives review.
+    - >-
+      Mentioning decision ids in prose without delimiting the listing region. Outside
+      fenced example blocks those mentions count as listed references. Delimit the
+      region if the prose should be ignored.
+  unless:
+    - >-
+      Prose around the entries (a title, an introductory paragraph) is not compared.
+      Only the set of decision-id references is.
+    - >-
+      A decisions tree with no decision records needs no entries. An empty registry is
+      correct.
+  why: >-
+    The check is bidirectional on purpose. A missing entry is the obvious drift. A stale
+    entry (a record listed after its file was renamed or removed) is the one that
+    survives review, because a list that names something is read as authoritative about
+    it.
+  evidence:
+    - The stack's registry drift check reports no drift.
+    - >-
+      The set of decision-id references in the registry listing equals the set of
+      decision records (by declared id) in the decisions tree, in both directions.
+  verification:
+    - >-
+      Violation in both directions: a decision record in the tree but absent from the
+      registry listing (missing), or a listing entry with no decision record in the tree
+      (stale).
+    - >-
+      Listing region: if the registry delimits a generated region (per the profile's
+      generated-region idiom), only that region is read. These are the markers a
+      generator writes around its own output; a corpus whose generator marks its output
+      has already said where its list begins and ends, and taking it at its word beats
+      any heuristic.
+    - >-
+      If no region is delimited, the registry document is read minus its fenced example
+      blocks (per the profile's fence idiom). A decision-record skeleton shown in fences
+      illustrates the shape and lists nothing.
+    - >-
+      When no region is delimited, a prose mention of a decision id is not excused: a
+      sentence naming an id and a list entry naming one cannot be told apart without
+      guessing at the corpus's formatting. A corpus that wants prose ignored says so by
+      delimiting the region.
+    - >-
+      A decision record is recognized per the profile's decision-record location, and
+      its id and decision target read per the profile's decision-record header syntax.
+    - >-
+      Resolving a decision record's declared decision target is out of scope here: the
+      sibling rule that resolves graph edges reports a target no document declares, not
+      this one.
+    - >-
+      If decision records exist and the registry document is absent or has no listing,
+      every record counts as a missing entry.
+    - >-
+      The invariant is unconditional: drift already present in the corpus is a violation
+      whenever the corpus is checked, whether or not the current change touches the
+      records or the registry.
+    - >-
+      A listing that equals the record set exactly raises no drift finding here even if
+      the registry was not regenerated; provenance is judged by the sibling part of this
+      convention that requires regeneration over hand-typing.
+    - Severity 2.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - decision record
+          - decision registry
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - delete
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            registry drift: decision-record set (by declared id) != set of decision-id
+            references in the registry listing
+        observability: needs_new_observer
+    fires:
+      - >-
+        Corpus validation (the stack's registry drift check, or a docs audit for an
+        unrelated change) finds existing drift that no current change introduced.
+      - >-
+        A decision record exists and its declared id is not in the registry listing
+        (missing entry). This includes the case where the registry document does not
+        exist or has no listing.
+      - >-
+        The listing names a decision id that no decision record declares, e.g. after a
+        rename, a removal or an id change (stale entry).
+      - >-
+        No generated region is delimited, and a prose sentence in the registry document
+        (outside fenced example blocks) names a decision id that no record declares. The
+        sentence counts as a listed reference.
+    doesNotFire:
+      - >-
+        The title or introductory paragraph of the registry document changes and the set
+        of decision-id references still matches the record set.
+      - >-
+        A generated region is delimited and some text outside the region, including
+        prose, names decision ids. Only the region is read.
+      - >-
+        No region is delimited and a decision-record skeleton appears inside a fenced
+        example block.
+      - The decisions tree holds no decision records and the registry has no entries.
+      - >-
+        A decision record's declared target names an undeclared architecture node. The
+        sibling rule that resolves graph edges reports this case.
+      - >-
+        The listing equals the record set exactly, even though the registry was not
+        regenerated. This part raises no drift finding; provenance is judged by the
+        sibling part that requires regeneration over hand-typing.
+split_of: planner.docs.adr-registry-derived

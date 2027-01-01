@@ -1,0 +1,107 @@
+rule_id: planner.capability.features
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+  introduced_in: 1.67.0
+  aliases:
+    - PLANNER-CAPABILITY-FEATURES-001
+core:
+  title: >-
+    Keep every product capability's features manifest listing every feature module with
+    its current status
+  given: >-
+    Any product capability and its features manifest (the product capability's index of
+    its feature modules and their statuses; its concrete name and location come from the
+    profile)
+  when: >-
+    The planner authors, updates or relies on that product capability's plan artifacts,
+    or finds the manifest out of step with the product capability's feature modules
+  then: >-
+    The product capability's features manifest lists every feature module of the product
+    capability together with its current status.
+  prefer:
+    - >-
+      Update the features manifest in the same change that adds, removes, renames or
+      re-statuses a feature module.
+    - >-
+      Treat the features manifest as the product capability's single index of feature
+      modules and statuses.
+    - >-
+      Correct an existing omission or stale status when you encounter it, even if your
+      triggering edit was elsewhere.
+  avoid:
+    - >-
+      Feature modules that exist under the product capability but are missing from the
+      features manifest.
+    - Entries whose status is stale or no longer matches the feature's actual state.
+    - Entries for feature modules that no longer exist.
+  unless: []
+  why: >-
+    The features manifest is the product capability's index of its feature modules and
+    statuses; feature registration and wagon-feature coverage checks read it, so an
+    incomplete or stale manifest breaks them.
+  evidence:
+    - >-
+      Every feature module under the product capability has a matching entry in its
+      features manifest, and every entry corresponds to an existing feature module.
+    - Each entry carries a status that reflects the feature's current state.
+  verification:
+    - >-
+      Scope is per product capability and unconditional: a check compares each product
+      capability's feature modules and their actual states with that product
+      capability's features manifest, regardless of which edit surfaced the mismatch.
+    - >-
+      Severity 2, disposition documentation-only: a manifest mismatch is reported as
+      documentation and is not enforced as a failure.
+    - >-
+      The change triggers (feature added, removed, renamed, status changed) and the
+      manifest comparison need diff-level observers that do not exist yet; this rule's
+      detector and finding identifiers are realization details.
+    - >-
+      Identifying product capabilities, feature modules and the features manifest inside
+      the repository is structure-profile data; the check itself hard-codes no paths,
+      names or suffixes.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - product capability
+          - feature
+          - features manifest
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability features manifest
+        observability: observable_now
+      - fact: change
+        values:
+          - feature_added
+          - feature_removed
+          - feature_renamed
+          - feature_status_changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - product capability features manifest omits an existing feature module
+          - product capability features manifest entry carries a stale status
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any product capability exists whose features manifest omits one of its feature
+        modules or carries a status that is not current, regardless of what edit
+        surfaced it.
+      - >-
+        A planner adds, removes, renames or changes the status of a feature module in a
+        product capability.
+      - >-
+        A planner creates or edits a product capability's features manifest or other
+        product capability plan artifacts.
+      - >-
+        A planner's work (including edits to feature internals, code or tests) reveals
+        that a product capability's manifest is incomplete or stale.
+    doesNotFire:
+      - >-
+        Work that concerns no product capability at all (no product capability, feature
+        module or features manifest is involved or affected).

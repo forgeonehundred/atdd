@@ -1,0 +1,98 @@
+rule_id: planner.decomposition.keep-pivot-kill
+kind: pattern
+status: active
+metadata: {}
+core:
+  title: Advance decomposition only through per-candidate keep/pivot/kill verdicts
+  given: >-
+    A decomposition session where the planner proposes candidates at the decomposition
+    granularities the profile names (artifact-authoring kinds and reasoning kinds).
+  when: The planner would advance past a candidate or act on it.
+  then: >-
+    Advance each candidate only on the operator's individual keep, pivot or kill verdict
+    for that candidate.
+  prefer:
+    - "Keep: accept as-is and proceed."
+    - "Pivot: apply the operator's named modification, then re-confirm."
+    - "Kill: reject; if all candidates at a granularity are killed, re-propose."
+    - >-
+      Write an artifact only after a keep at an artifact-authoring (final) granularity,
+      i.e. one of the plan-artifact kinds in the profile.
+    - >-
+      Reasoning granularities are real candidates, but a keep records the decision and
+      writes no artifact.
+  avoid:
+    - >-
+      Advancing a candidate that has no individual verdict (several individually
+      assigned verdicts may be delivered together).
+    - >-
+      Writing an artifact before a final-granularity keep, or a pivot before
+      re-confirmation.
+    - >-
+      Erroring on a kept reasoning-level candidate, or recording kill when the operator
+      kept it.
+  unless: []
+  why: >-
+    Per-unit verdicts keep the operator in control and recorded decisions truthful; only
+    final granularities author an artifact.
+  evidence:
+    - >-
+      Each authored artifact traces to a recorded keep verdict (or a re-confirmed pivot)
+      on that candidate at a final granularity.
+    - >-
+      Kept reasoning-granularity candidates appear as recorded decisions with no
+      artifact and no error from the authoring step.
+    - All-killed granularities are followed by a re-proposal, not by an artifact.
+    - Every advanced candidate has its own recorded verdict.
+  verification:
+    - >-
+      The check treats as final exactly the candidate kinds the profile lists as
+      plan-artifact kinds, and as reasoning the kinds the profile lists as reasoning
+      decomposition kinds; verdicts are per candidate even when several individually
+      assigned verdicts are delivered together.
+    - >-
+      The check must not let the authoring step fail on a kept reasoning-granularity
+      candidate, and kill must not be the only verdict that leaves a session able to
+      author artifacts (a regression guard).
+    - >-
+      Operator prose is interpreted as keep, pivot or kill to produce the recorded
+      verdicts; the check verifies recorded verdicts against authored artifacts and
+      recorded decisions, so that every advanced candidate and every authored artifact
+      is supported by a recorded verdict.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - decomposition
+          - planning
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - propose_candidate
+          - author_artifact
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - decompose
+          - <profile plan-artifact kinds>
+          - <profile reasoning decomposition kinds>
+        observability: observable_now
+      - fact: finding
+        values:
+          - operator_verdict
+        observability: llm_judged
+    fires:
+      - >-
+        The planner proposes a candidate at an artifact-authoring granularity and is
+        about to write its artifact.
+      - >-
+        The operator pivots a candidate with a named modification and the planner
+        considers writing it without re-confirmation.
+      - The operator kills every candidate at a granularity.
+      - The operator keeps a candidate at a reasoning granularity.
+    doesNotFire:
+      - >-
+        Editing an already-kept artifact outside a decomposition session (e.g. fixing a
+        typo in an existing plan artifact).
+      - Coder work implementing an already-planned artifact.
+      - Reading or reviewing plans without proposing new candidates.

@@ -1,0 +1,74 @@
+rule_id: planner.plan.confirm-requires-flow-router-sanity
+kind: policy
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+core:
+  title: Do not ratify a train-bearing plan whose flow router sanity fails
+  given: >-
+    A train-bearing plan session at the CONFIRM phase where a required flow router
+    sanity check fails
+  when: The planner attempts to ratify (lock) the plan
+  then: Ratify must refuse to lock the plan, leaving the session unlocked.
+  prefer:
+    - >-
+      Read the failed rule for the reported user/system flow, flow router and route, fix
+      the plan's flow router, and re-run ratify.
+  avoid:
+    - >-
+      Marking the session locked/confirmed, even partially, while it is train-bearing
+      and a required flow router sanity check fails.
+    - >-
+      Making sanity pass by dropping the user/system flow or its routes from the plan
+      instead of fixing the flow router.
+  unless: []
+  why: >-
+    Locking a train-bearing plan whose flow router is unsound would ratify routes that
+    cannot run safely; confirm is the last gate before the plan is fixed.
+  evidence:
+    - The realization's automated check for this rule passes.
+    - >-
+      On a failing ratify, the plan session remains unlocked and the failure report
+      identifies the session, the user/system flow, the flow router, the route and the
+      failed sanity rule.
+  verification:
+    - >-
+      Verified as a conditional-requirement check on the ratify (lock) operation of a
+      plan session.
+    - >-
+      Enforced at the confirm phase: the subject of the check is the plan session, and a
+      failure blocks ratify (confirm-blocking).
+    - >-
+      A failure report must carry the required failure evidence: session_id,
+      user_system_flow_id, flow_router_id, route_id, failed_rule.
+    - "Per-rule severity: 4; per-rule disposition: strict."
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: observable_now
+      - fact: operation
+        values:
+          - ratify
+          - lock plan session
+        observability: observable_now
+      - fact: finding
+        values:
+          - plan session carries one or more user/system flows
+          - required flow router sanity check failed
+        observability: needs_new_observer
+    fires:
+      - >-
+        Planner ratifies a train-bearing plan session at CONFIRM, and a required flow
+        router sanity check for one of its routes fails.
+      - >-
+        At CONFIRM, a ratify attempt on a train-bearing plan session would lock it while
+        a required flow router sanity rule is reported failing.
+    doesNotFire:
+      - Plan session carries no user/system flow (not train-bearing).
+      - All required flow router sanity checks pass at ratify time.
+      - >-
+        Planning work before the CONFIRM phase that does not attempt to ratify or lock
+        the session.

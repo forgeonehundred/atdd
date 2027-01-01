@@ -1,0 +1,67 @@
+rule_id: shared.traceability.source-tested-by-present
+metadata:
+  disposition: strict
+core:
+  title: Declare a testing witness for every implementation component
+  given: An implementation component identified by the traceability closure check
+  when: The component is created or changed, or the closure check runs
+  then: The component declares a testing witness.
+  prefer:
+    - >-
+      Declare the testing witness in the same change that introduces the component,
+      naming the test that exercises it
+  avoid:
+    - Leaving an identified implementation component with no declared testing witness
+    - Declaring a placeholder or unrelated witness just to satisfy the presence check
+  unless: []
+  why: >-
+    Traceability closure requires every implementation component to point to the test
+    that witnesses it; a witness can only be resolved and checked once it is declared.
+  evidence:
+    - >-
+      The traceability closure check reports no identified implementation component
+      without a declared testing witness
+  verification:
+    - >-
+      Enforced by a repository-wide traceability closure check: it identifies
+      implementation components from the implementation files in scope and fails each
+      one lacking a declared testing witness; the concrete component-identification and
+      witness-declaration syntax belong to the stack's realization of that check.
+    - "Disposition strict: every finding fails; no advisory mode, no ratchet baseline."
+    - >-
+      The check does not cover whether a declared witness actually resolves to an
+      existing test (that is the companion rule on witness resolution), nor files it
+      does not identify as implementation components.
+    - >-
+      The exact file scope of the check (including any vendored or generated trees
+      excluded from scanning) is owned by the stack's realization of the check; the core
+      only requires the check to run over the implementation files in scope.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - implementation_source
+        observability: observable_now
+      - fact: change
+        values:
+          - implementation_component_added
+          - implementation_component_modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - tested-by-missing
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new implementation component is added and the traceability closure check
+        identifies it as a component
+      - >-
+        An existing identified implementation component has no declared testing witness
+        when the closure check runs
+    doesNotFire:
+      - >-
+        Files the traceability closure check does not identify as implementation
+        components (e.g. test files themselves)
+      - >-
+        Checking whether a declared witness actually resolves to an existing test (that
+        is the companion rule on witness resolution)

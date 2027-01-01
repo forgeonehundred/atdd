@@ -1,0 +1,128 @@
+rule_id: planner.capability.definition
+kind: family
+status: draft
+metadata: {}
+core:
+  title: >-
+    Define each product capability as one separable, coherent, artifact-bounded unit of
+    a journey
+  given: >-
+    A planner authors or reshapes a product capability in a journey, or composes product
+    capabilities into a user/system flow.
+  when: >-
+    The planner names the product capability and sets its boundary, artifacts and
+    features.
+  then: >-
+    Define the product capability as one subject/action/goal unit of the domain,
+    separable from its siblings, that consumes and produces declared artifacts, groups
+    the features decomposing its behavior, and composes into user/system flows without a
+    produce/consume cycle.
+  prefer:
+    - >-
+      Cut the product capability from siblings along a correct boundary, judged by
+      cross-wagon coupling.
+    - Align subject, action and goal so the outcome is measurable.
+    - Consume and produce declared artifacts across contracts.
+    - Group under the product capability the features that decompose its behavior.
+  avoid:
+    - >-
+      Product capabilities forming a produce/consume cycle with siblings in a
+      user/system flow.
+    - >-
+      Describing how the product capability executes at runtime; that is a coder/tester
+      concern.
+    - >-
+      Treating this definition as itself enforced; enforcement lives in the
+      constraint/rule nodes that require it.
+  unless: []
+  why: >-
+    A product capability is the planner's domain-decomposition unit; a stable shared
+    meaning lets the enforceable product capability conventions agree on what they
+    protect.
+  evidence:
+    - >-
+      This node is an advisory semantic anchor: it enforces nothing directly and is not
+      bound to a validator; compliance is established transitively via
+      planner.capability.separability, planner.capability.coupling-complexity,
+      planner.capability.semantic-coherence,
+      planner.capability.produce-consume-artifacts,
+      planner.capability.artifact-contracts, planner.capability.no-consume-cycle and
+      planner.capability.features.
+    - >-
+      Reviewer confirms the product capability names one subject/action/goal with a
+      measurable outcome, lists declared consumed/produced artifacts, groups the
+      features decomposing its behavior, and does not close a produce/consume cycle in
+      its user/system flow.
+  verification:
+    - >-
+      Advisory semantic anchor with no detector of its own: this rule enforces nothing
+      directly, is not itself bound to a validator, and must not be treated as directly
+      enforced; it is transitively protected by the enforceable product capability
+      conventions that require it (planner.capability.separability,
+      planner.capability.coupling-complexity, planner.capability.semantic-coherence,
+      planner.capability.produce-consume-artifacts,
+      planner.capability.artifact-contracts, planner.capability.no-consume-cycle,
+      planner.capability.features).
+    - >-
+      A review of a product capability definition checks the definitional property set
+      product capability -> {separable, semantically-coherent, artifact-producing,
+      artifact-consuming, acyclic, feature-bearing}: separable = cut from siblings along
+      a correct boundary; semantically-coherent = subject/action/goal align and the
+      outcome is measurable; artifacts = consumes and produces declared artifacts across
+      contracts; acyclic = no produce/consume cycle among product capabilities of a
+      user/system flow; feature-bearing = groups the features that decompose its
+      behavior. Each property is detailed by its corresponding enforceable convention.
+    - >-
+      Recognizing a planning artifact as a product capability or user/system flow
+      definition has no portable observer (the file_kind activation fact is
+      needs_new_observer): this rule mandates no path, glob or suffix and defers that
+      classification to the realizing stack's plan-artifact profile facts (plan root,
+      plan-artifact kinds).
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - product capability
+          - user/system flow
+          - journey
+          - decompose
+          - domain decomposition
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability definition / product capability manifest
+          - user/system flow composition
+          - plan document
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - edit
+          - split
+          - merge
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+    fires:
+      - Planner adds a new product capability to a journey or user/system flow.
+      - >-
+        Planner splits one product capability into two or merges sibling product
+        capabilities.
+      - >-
+        Planner rewrites a product capability's subject/action/goal, its measurable
+        outcome, or its consumed/produced artifacts.
+      - >-
+        Planner adds, removes or moves features under a product capability, changing how
+        the product capability's behavior is decomposed into features.
+    doesNotFire:
+      - >-
+        Coder or tester work on how a product capability executes at runtime (code,
+        handlers, tests).
+      - >-
+        Editing the wording or acceptances of a feature inside a product capability when
+        the product capability's identity, artifacts, boundary, feature grouping,
+        behavioral decomposition, subject/action/goal alignment and outcome
+        measurability are all unaffected.
+      - Planning documents that do not define or compose product capabilities.

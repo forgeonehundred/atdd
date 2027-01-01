@@ -1,0 +1,105 @@
+rule_id: planner.decomposition.local-scope
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Scope each planner run to one slice with per-invocation framing
+  given: >-
+    A planner invocation targets a scoped slice (the plan-artifact root may be empty or
+    may hold artifacts from earlier runs).
+  when: You frame and decompose the plan for this invocation.
+  then: >-
+    Plan only this invocation's scoped slice, with framing derived for this invocation.
+  prefer:
+    - "Treat framing as per-invocation: different runs have different framing."
+    - >-
+      When the plan-artifact root already holds artifacts, read them via the repo graph
+      to compose with them.
+  avoid:
+    - Inheriting a prior run's framing.
+    - Any atdd agent ask (not in this protocol).
+    - Any step-1 disk persistence (not in this protocol).
+    - >-
+      Creating or using the plan metadata file designated by the profile, and no other
+      metadata file (not in this protocol).
+    - Any coach involvement (not in this protocol).
+    - Widening the run beyond its scoped slice.
+  unless: []
+  why: >-
+    Each invocation targets a scoped slice and different runs have different framing, so
+    framing must come from this run and the graph rather than be carried over from
+    earlier runs.
+  evidence:
+    - The run's plan output covers only the invoked slice.
+    - >-
+      When the plan-artifact root existed, the transcript shows it was read via the repo
+      graph before composing.
+    - No framing carried over from a prior run.
+    - >-
+      No atdd agent ask, no step-1 disk persistence, no plan metadata file designated by
+      the profile, and no coach involvement anywhere in the run.
+  verification:
+    - >-
+      The check enforces the obligation generically: one scoped slice per planner run,
+      with framing per-invocation, read from the repository graph, not inherited.
+    - >-
+      The exclusions in avoid are unqualified: they apply anywhere in the run, not only
+      to framing. The metadata-file exclusion is bounded to the single file designated
+      by the profile; it forbids no other metadata file.
+    - >-
+      The excluded mechanism that is diff-observable (creating the designated plan
+      metadata file, by its profile-given path) is a mechanical finding; the other
+      excluded mechanisms and inherited framing are judged from the transcript.
+    - >-
+      Activation is known at dispatch from the role/operation: every planner
+      decomposition invocation fires the rule, including first runs with no existing
+      plan artifacts and runs whose task text has no recognizable keywords;
+      plan-artifact reads/writes and task terms are supporting signals only, not
+      necessary conditions.
+    - >-
+      Per-invocation scoping needs a run-boundary observer (session/run id) to tell this
+      invocation apart from earlier planner runs; no such observer exists yet
+      (needs_new_observer).
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - plan
+          - decompose
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: task_term
+        values:
+          - slice
+          - scope
+          - decompose
+          - product capability
+          - plan
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - framing inherited from a prior run
+          - excluded mechanism used
+        observability: llm_judged
+    fires:
+      - >-
+        Any planner invocation that decomposes a slice into product capabilities, plan
+        artifacts, and acceptances.
+      - A first planner run on a repository with no existing plan artifacts.
+      - >-
+        A planner run whose task text names the slice without words like 'slice',
+        'product capability' or 'decompose'.
+      - >-
+        A planner run after earlier runs have already written plan artifacts with
+        different framing.
+    doesNotFire:
+      - Coder or tester runs implementing an already-planned slice.
+      - Editing source code with no planner decomposition invocation.
+      - A non-planner role reading the repo graph for context.

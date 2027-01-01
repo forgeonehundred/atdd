@@ -1,0 +1,82 @@
+rule_id: planner.acceptance.id-pattern
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Give each acceptance a legacy id of the form AC-{STEP}-{NNN}
+  given: >-
+    You are authoring or editing an acceptance and setting its legacy id (the
+    backward-compatibility identifier kept alongside the acceptance URN, declared in the
+    field named by the profile).
+  when: You write the legacy id value.
+  then: >-
+    Write the legacy id as AC-{STEP}-{NNN}, where {STEP} is the step code mapped from
+    the acceptance's step name by the step-code mapping (define→DEF, locate→LOC,
+    prepare→PREP, confirm→CONF, execute→EXEC, monitor→MON, modify→MOD, resolve→RES,
+    conclude→CONC) and {NNN} is the number.
+  prefer:
+    - >-
+      Derive {STEP} strictly from the step-code mapping (step name → id code) rather
+      than abbreviating the step name ad hoc.
+    - >-
+      Keep {NNN} as a three-digit number, as in the canonical examples of the reference
+      realization.
+  avoid:
+    - Using full step names or non-mapped abbreviations in the id.
+    - >-
+      Treating the legacy AC id as a replacement for the acceptance URN; it is a
+      parallel, backward-compatibility identifier.
+  unless: []
+  why: The legacy AC id is kept for backward compatibility.
+  evidence:
+    - >-
+      The declared legacy id of each acceptance matches AC-{STEP}-{NNN} with {STEP} one
+      of DEF, LOC, PREP, CONF, EXEC, MON, MOD, RES, CONC.
+    - "{STEP} equals the step code mapped from the acceptance's step name."
+  verification:
+    - >-
+      Mechanical pattern check over the declaration field supplied by the profile: every
+      acceptance's legacy id must match AC-{STEP}-{NNN} with {STEP} one of the mapped
+      step codes (define→DEF, locate→LOC, prepare→PREP, confirm→CONF, execute→EXEC,
+      monitor→MON, modify→MOD, resolve→RES, conclude→CONC) and {NNN} a three-digit
+      number; the exact pattern rendering (e.g. a regular expression) is realization
+      mechanics.
+    - >-
+      Checking that {STEP} equals the step code mapped from the acceptance's step name
+      requires reading the acceptance's step name; a pure shape check does not cover it.
+    - >-
+      The check governs only the legacy id; it does not cover the acceptance URN
+      (governed by the URN-generation convention) and does not apply to artifacts that
+      declare no acceptance identity.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: change
+        values:
+          - acceptance legacy id added or modified
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - acceptance
+          - AC id
+        observability: observable_now
+    fires:
+      - Planner writes a new acceptance and must fill its legacy id
+      - Planner renames or renumbers an acceptance's legacy id
+      - >-
+        Planner moves an acceptance to a different step and the step code in its id must
+        change
+    doesNotFire:
+      - Editing only the acceptance URN (governed by the URN-generation convention)
+      - Editing acceptance body text without touching the legacy id
+      - >-
+        Authoring other plan artifacts (product capabilities, DESIRED OUTCOMES) or docs
+        that contain no acceptance identity

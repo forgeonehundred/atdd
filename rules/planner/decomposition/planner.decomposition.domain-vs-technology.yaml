@@ -1,0 +1,84 @@
+rule_id: planner.decomposition.domain-vs-technology
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Decompose plans by user-facing jobs, not by how the system is built
+  given: A planner is decomposing source material into plan items (plan artifacts).
+  when: The planner writes the decomposition.
+  then: >-
+    Each plan item states what the system does — a user-facing job it performs (domain
+    capability) — not how it is built.
+  prefer:
+    - Reframe an implementation-flavored source item to the user-facing job it serves.
+    - >-
+      Alternatively, route an implementation decision (a technology choice) to tests or
+      architecture decision records instead of the plan.
+    - >-
+      Do this reframing before writing the job statement, so the job-statement grammar
+      operates on user-facing jobs.
+  avoid:
+    - >-
+      Plan items describing how the system is built instead of what it does for the user.
+    - >-
+      Keeping implementation-flavored source text as a plan item instead of reframing it
+      to a user-facing job or routing it to tests or architecture decision records.
+  unless: []
+  why: >-
+    The plan decomposes what the system does (user-facing jobs), not how it is built;
+    implementation decisions belong reframed to the job they serve or in tests or
+    architecture decision records.
+  evidence:
+    - >-
+      Each plan item reads as a user-facing job the system performs (domain capability),
+      not as how the system is built.
+    - >-
+      Every implementation-flavored source item is traceable either to a reframed
+      user-facing job or to a test or architecture decision record it was routed to.
+  verification:
+    - >-
+      Scope: plan artifacts (the profile's plan-artifact kinds) during
+      planning/decomposition. The check does not cover authoring a test or architecture
+      decision record that records a technology choice routed there from planning, nor
+      coding work that implements an already-decomposed plan.
+    - >-
+      Whether a plan item states a user-facing job (domain capability: a user-facing job
+      the system performs) and whether a source item is an implementation decision
+      (technology choice) is judged semantically (LLM-judged); the realization carries
+      the canonical example.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+          - decomposition
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: task_term
+        values:
+          - plan
+          - decompose
+          - acceptance
+          - capability
+        observability: observable_now
+      - fact: finding
+        values:
+          - plan item not stated as a user-facing job the system performs
+          - implementation-flavored source item
+        observability: llm_judged
+    fires:
+      - A planner decomposes any feature request or source material into plan items.
+      - >-
+        A source or draft plan item reads like an implementation decision (a technology
+        choice).
+      - >-
+        A draft plan item describes an internal mechanism, component or objective rather
+        than a job the user gets done, even if it is not a technology choice.
+    doesNotFire:
+      - >-
+        Authoring an architecture decision record or test that records a technology
+        choice routed there from planning.
+      - Coding work that implements an already-decomposed plan.

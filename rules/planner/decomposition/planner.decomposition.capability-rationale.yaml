@@ -1,0 +1,74 @@
+rule_id: planner.decomposition.capability-rationale
+kind: principle
+status: active
+metadata: {}
+core:
+  title: >-
+    Make each plan decomposition unit's capability boundary legible from its description
+  given: >-
+    Any decomposition unit of the plan (the bounded slice of the product the plan
+    defines), whether newly added, changed, or existing and unchanged
+  when: the planner writes, updates, or reviews that unit's description
+  then: >-
+    The description alone must make the unit's capability boundary (what it does and
+    does not own) understandable later without the original conversation.
+  prefer:
+    - >-
+      Write the description so a later reader can understand, from it alone, what the
+      unit does and does not own.
+    - Put the rationale in the plan schema's existing description field for the unit.
+  avoid:
+    - >-
+      Introducing a new schema field (e.g. a separate rationale field) to carry the
+      boundary or rationale.
+    - >-
+      Descriptions that only make sense with the planning conversation in hand
+      (references to 'as discussed', unstated context).
+  unless: []
+  why: >-
+    Plan decomposition units outlive the conversation that created them, so a later
+    reader must be able to tell from the description alone what the unit owns and does
+    not own. Reusing the existing description field keeps the plan schema unchanged.
+  evidence:
+    - >-
+      Each unit's description field, read in isolation, makes clear what the unit does
+      and does not own.
+    - No new field was added to the plan schema to hold rationale.
+  verification:
+    - >-
+      Boundary-legibility half is reader-judged (llm_judged): verification reads each
+      unit's description in isolation and judges whether what the unit does and does not
+      own is clear; there is no mechanical oracle for this half.
+    - >-
+      No-new-field half: rationale must ride the plan schema's existing description
+      field; detecting a rationale-like field newly added to the plan schema or to unit
+      entries requires a schema/diff observer (needs_new_observer).
+    - >-
+      The rule declares no exceptions (its unless list is empty), so verification has no
+      exception-based waiver path; per-rule severity and disposition, and this rule's
+      verifier term ids, are realization details.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - decomposition unit
+          - unit description
+          - decomposition
+        observability: observable_now
+      - fact: finding
+        values:
+          - unit description does not convey what the unit does and does not own
+        observability: llm_judged
+      - fact: finding
+        values:
+          - rationale-like field added to the plan unit schema or unit entries
+        observability: needs_new_observer
+    fires:
+      - The planner adds a new decomposition unit to the plan.
+      - The planner edits a unit's scope or description.
+      - >-
+        The planner or a reviewer inspects an existing, unchanged unit whose description
+        does not make clear what it does and does not own.
+    doesNotFire:
+      - Plan or doc content that does not define or describe any decomposition unit.
+      - Code changes unrelated to plan decomposition definitions.

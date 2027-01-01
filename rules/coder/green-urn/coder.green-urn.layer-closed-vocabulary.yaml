@@ -1,0 +1,78 @@
+rule_id: coder.green-urn.layer-closed-vocabulary
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - GREEN-URN-006
+    - BUN-GREEN-URN-LAYER-001
+core:
+  title: The URN layer segment must be one of the layer roles
+  given: >-
+    A file declares the stack's component URN; the URN's layer segment is what the
+    boundary and dependency-flow rules read to judge whether a dependency is legal.
+  when: >-
+    You write or change the URN, or the layer-vocabulary check reports its layer as
+    invalid.
+  then: >-
+    Set the layer segment to exactly one of the layer roles — domain, application,
+    integration, presentation, composition root — using the stack-local names the
+    profile declares.
+  prefer: []
+  avoid:
+    - >-
+      Inventing a new layer: the vocabulary is fixed by the core convention set, not by
+      a stack realization; adding a layer is a core change.
+  unless:
+    - The URN is not of the component-URN shape the profile declares; it is skipped.
+  why: >-
+    Layering rules read the layer segment to decide whether a dependency is legal. A
+    layer outside the vocabulary is not just mislabelled: no layering rule can reach the
+    file, so it becomes a hole that lets any dependency pass unchallenged.
+  evidence:
+    - The stack's layer-vocabulary check reports no finding for this obligation.
+    - The current behavioral acceptance passes.
+  verification:
+    - >-
+      Check the layer segment of each in-scope URN against the closed layer vocabulary:
+      the five layer roles (domain, application, integration, presentation, composition
+      root) under their stack-local names from the profile.
+    - Skip URNs that do not match the component-URN shape the profile declares.
+    - >-
+      The vocabulary is owned by the core convention set, not by a stack realization;
+      the check rejects realization-local additions to it.
+    - >-
+      Severity 3; disposition strict — the check fails on every finding, with no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file that carries the stack's component URN
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - URN added
+          - URN layer segment edited
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            finding emitted by the layer-vocabulary check when the layer segment is
+            outside the vocabulary
+        observability: needs_new_observer
+    fires:
+      - >-
+        A declared component URN has its layer segment set to a value outside the closed
+        layer vocabulary (domain, application, integration, presentation, composition
+        root).
+      - The coder writes or edits a component URN.
+    doesNotFire:
+      - URNs that do not match the declared component-URN shape (skipped).
+      - Files without any URN.
+      - >-
+        Repositories on other stacks: each stack realization of this obligation covers
+        its own scope.
+split_of: coder.green-urn.layer

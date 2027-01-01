@@ -1,0 +1,109 @@
+rule_id: planner.desired-outcome.urn-naming
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Name each DESIRED OUTCOME with a unique step-coded URN matching the profile-declared
+    DESIRED OUTCOME URN shape
+  given: >-
+    Any artifact (plan artifact, product capability manifest, acceptance, doc or
+    source), by any author, contains a DESIRED OUTCOME (what-must-be-true) URN.
+  when: A DESIRED OUTCOME URN is created, modified or referenced.
+  then: >-
+    The URN is a unique identifier conforming to the DESIRED OUTCOME URN shape declared
+    by the profile (urn.desired-outcome) — its product capability segment is the parent
+    product capability's id in the shape's casing, its step code is a single letter from
+    the shape's step-code vocabulary, and its sequence is zero-padded within the shape's
+    range — and it is built with the stack's canonical DESIRED OUTCOME URN builder
+    (urn.builder#artifact).
+  prefer:
+    - >-
+      Generate the URN with the stack's canonical DESIRED OUTCOME URN builder rather
+      than hand-typing it.
+    - >-
+      Use the parent product capability's own id, in the casing the URN shape declares,
+      as the product capability segment.
+    - >-
+      Pick the step letter from the shape's step-code vocabulary and a zero-padded
+      sequence within the shape's range that keeps the URN unique.
+  avoid:
+    - Reusing a URN already assigned to another DESIRED OUTCOME (URNs must be unique).
+    - >-
+      Unpadded or out-of-range sequences, or step codes that are not a single letter of
+      the shape's step-code vocabulary.
+    - >-
+      Using a product capability segment that is not the parent product capability's id
+      or does not follow the shape's casing rule.
+  unless: []
+  why: >-
+    The DESIRED OUTCOME URN is the DESIRED OUTCOME's stable identity: it embeds the
+    owning product capability and step code so file names, acceptances and traceability
+    tooling can resolve it unambiguously.
+  evidence:
+    - >-
+      Every DESIRED OUTCOME URN matches the DESIRED OUTCOME URN shape declared by the
+      profile (pattern and sequence range).
+    - >-
+      The product capability segment equals the id of the product capability that
+      contains the DESIRED OUTCOME.
+    - No two DESIRED OUTCOMES share the same URN.
+  verification:
+    - >-
+      Scope: any artifact of any kind and any author that contains a DESIRED OUTCOME
+      URN; the trigger is the URN content, not the artifact kind or the author.
+    - >-
+      A check validates every DESIRED OUTCOME URN against the profile-declared DESIRED
+      OUTCOME URN shape (urn.desired-outcome): pattern, capability-segment casing,
+      step-code vocabulary and sequence range; a sequence that matches the pattern but
+      falls outside the range is still invalid. It also checks that the product
+      capability segment equals the id of the containing product capability and that no
+      two DESIRED OUTCOMES share a URN.
+    - >-
+      Detecting that a DESIRED OUTCOME URN was created, modified or referenced in any
+      artifact requires a diff-level observer for candidate DESIRED OUTCOME URNs —
+      strings carrying the scheme of the profile-declared DESIRED OUTCOME URN shape
+      (urn.desired-outcome), including malformed ones — not only strings already
+      matching the full valid shape; the full shape and sequence-range validation
+      applies after activation. Without such an observer this change-based activation is
+      not observable (marked needs_new_observer).
+    - >-
+      Not covered: URNs of other artifact kinds (e.g. product capability, feature,
+      acceptance, component), and edits to a DESIRED OUTCOME's statement or acceptances
+      that neither create, change nor reference its URN.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - desired outcome
+          - product capability manifest
+          - acceptance
+          - plan artifact
+          - source
+        observability: observable_now
+      - fact: task_term
+        values:
+          - desired outcome
+          - desired outcome urn
+          - what must be true
+        observability: observable_now
+      - fact: change
+        values:
+          - desired outcome urn added
+          - desired outcome urn changed
+          - desired outcome urn referenced
+        observability: needs_new_observer
+    fires:
+      - A new DESIRED OUTCOME is added to a product capability and given its URN
+      - >-
+        A DESIRED OUTCOME is renamed, renumbered or moved to another product capability
+        or step
+      - An acceptance, doc or code file writes a reference to a DESIRED OUTCOME by URN
+      - Code or tooling mints a DESIRED OUTCOME URN programmatically
+    doesNotFire:
+      - >-
+        Edits to a DESIRED OUTCOME's statement or acceptances that neither create,
+        change nor reference a DESIRED OUTCOME URN
+      - >-
+        URNs of other kinds (product capability, feature, acceptance, component) being
+        authored

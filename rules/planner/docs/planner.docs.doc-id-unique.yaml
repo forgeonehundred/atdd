@@ -1,0 +1,114 @@
+rule_id: planner.docs.doc-id-unique
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-IDENTITY-002
+core:
+  title: Give every authored document a corpus-unique identifier
+  given: >-
+    The authored documentation corpus: every authored document of the stack's
+    documentation file kind beneath the documentation root — archived documents
+    included, never-scanned generated trees excluded.
+  when: >-
+    Any declared document identifier is shared by another authored document in the
+    corpus — newly introduced (created, copied, moved, archived) or pre-existing and
+    surfaced by validation.
+  then: >-
+    Ensure no two authored documents in the corpus declare the same document identifier.
+  prefer:
+    - >-
+      An archived document and its replacement get DIFFERENT identifiers: the
+      replacement is marked current and declares the succession edge to the archived
+      identifier; the archived one is marked superseded.
+    - >-
+      The archive shares the identifier space on purpose: choose identifiers for
+      archived documents that cannot collide with current ones.
+  avoid:
+    - >-
+      Re-using a current identifier for an archived document: the resolver cannot tell
+      superseding from superseded, so the succession edge fails exactly where it is
+      needed.
+    - Deleting a document to fix a duplicate; preserving history is the point.
+    - Copying a template document without changing its identifier.
+  unless:
+    - >-
+      Generated output in the never-scanned generated trees is outside the corpus and is
+      never compared.
+    - >-
+      Documents that declare no identifier at all belong to the companion rule that
+      requires identifiers; only declared identifiers are compared.
+  why: >-
+    Uniqueness makes the document identifier an identity, not a label, so every
+    reference edge resolves to exactly one target; a duplicate leaves a succession edge
+    unable to say which of the two documents it means.
+  evidence:
+    - >-
+      The corpus validation reports no duplicate document identifier across every
+      authored document in the corpus (archived documents included, never-scanned
+      generated trees excluded).
+    - >-
+      For any archived/replacement pair, the two documents carry distinct identifiers
+      and the replacement declares the succession edge pointing at the archived
+      identifier; neither document was deleted.
+  verification:
+    - >-
+      Scope: every authored document in the corpus — the documentation root, all areas,
+      archived documents included — excluding the never-scanned generated trees.
+      Uniqueness is global: the archive is NOT a separate identifier space. Checked over
+      the whole corpus, not only touched files.
+    - >-
+      Report EVERY document carrying a duplicated identifier, not just the second one:
+      there is no principled basis for calling one of them the original.
+    - >-
+      Only compare identifiers that were actually declared; documents with no identifier
+      are skipped here and belong to the companion rule that requires identifiers.
+    - >-
+      Severity 2; disposition strict: the checker fails on every finding of this rule —
+      no advisory mode, no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - markup
+        observability: observable_now
+      - fact: finding
+        values:
+          - duplicate document identifier reported by the corpus validation
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - edit
+          - move
+          - archive
+        observability: observable_now
+      - fact: change
+        values:
+          - document identifier declared or changed
+        observability: needs_new_observer
+    fires:
+      - >-
+        The planner authors a new document in the corpus whose identifier equals one
+        already declared elsewhere in the corpus.
+      - >-
+        The planner archives a document and writes its replacement with the same
+        identifier as the archived copy in the archive.
+      - >-
+        The planner copies an existing document as a template and keeps its identifier
+        unchanged.
+      - >-
+        A corpus validation (or a body-only edit or move of an unrelated document)
+        surfaces two existing documents that already share an identifier, even though
+        neither identifier was changed in this task.
+    doesNotFire:
+      - >-
+        Generated output in a never-scanned generated tree shares an identifier with an
+        authored document.
+      - >-
+        An authored document in the corpus declares no identifier at all (that is the
+        companion rule requiring identifiers).
+      - Edits to a document's body when every identifier in the corpus is unique.

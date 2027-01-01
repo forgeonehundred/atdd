@@ -1,0 +1,144 @@
+rule_id: coder.ui.token-hardcoded
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-TOKEN-HARDCODED-001
+core:
+  title: Take spacing, radii, and durations from foundations tokens in UI files
+  given: >-
+    The repository has a design root (the design-system tree; where it lives and how its
+    layers are named comes from the profile) and you edit a UI file — any file that
+    carries style declarations — anywhere outside its token-definition (foundations)
+    layer
+  when: >-
+    the file's style declarations set margin, padding, gap, inset,
+    top/right/bottom/left, border-radius, or transition/animation — in any notation the
+    stack's UI files use for style declarations (stylesheet syntax, style objects,
+    inline or embedded styles in markup, markup authored inside source literals; per
+    profile)
+  then: >-
+    Take those lengths greater than 1px and non-zero durations from the design system's
+    foundations tokens, referenced the way this stack references token values (per
+    profile); never hardcode them.
+  prefer:
+    - Use the existing foundations scale for spacing, inset, radius, and duration.
+    - "During GREEN: reuse the nearest existing semantic or scale token."
+    - >-
+      During GREEN: add a foundation value only when the design genuinely needs a
+      distinct one.
+    - "During GREEN: change only the style declaration the acceptance needs."
+  avoid:
+    - One-off tokens that merely rename a hardcoded literal.
+    - Bypassing the scale for speed.
+    - Normalizing unrelated styling.
+  unless:
+    - Value is 0 or 1px (hairlines are not design decisions).
+    - >-
+      A token definition itself (a declaration that defines a new token value), wherever
+      it lives.
+    - The file is in the design root's token-definition (foundations) layer.
+    - Width, height, or font size.
+    - >-
+      A test file of any kind (unit, acceptance, or end-to-end), or a vendored/build
+      (never-scanned) tree.
+    - "No design root in the repository: no system to connect to yet."
+  why: >-
+    Spacing and motion are an interface's rhythm; each hardcoded length is a new step on
+    a scale nobody chose, eroding it one component at a time.
+  evidence:
+    - >-
+      The stack's design-token check reports no hardcoded spacing/inset/radius length >
+      1px or non-zero duration in affected UI files.
+    - >-
+      Prove: the current visual or behavioral acceptance passes, and affected UI values
+      come from the declared foundations (token references to values defined once in
+      foundations).
+  verification:
+    - >-
+      Properties judged: margin, padding, gap, inset, top, right, bottom, left,
+      border-radius (lengths > 1px); transition, animation (non-zero durations). Judged
+      over the UI file's declarations — all declarations, not only changed ones.
+    - >-
+      Judged in every notation the stack's UI files use for style declarations (per
+      profile): where such a notation treats a bare number as a length, it is judged as
+      a length under the same > 1px threshold; markup authored inside host-language
+      string or template literals is judged as markup (inline style attributes and
+      style-block text); only authored literal text is judged — code, comments, regex
+      literals, and interpolated spans are never read as declarations (a value spanning
+      an interpolation is judged on its literal chunks alone).
+    - >-
+      Self-scoping: only repositories that have a design root (per profile) are judged;
+      a repository with no design root is not judged — there is no system to connect to
+      yet. The design root's token-definition layer defines these values and is itself
+      not scanned.
+    - >-
+      A UI file is any file that carries style declarations, in any format, anywhere in
+      the repository; there is no exhaustive format allowlist. A realization's detector
+      may currently cover only some file kinds — that is implementation coverage, not a
+      limit on applicability.
+    - >-
+      Exclusions: test files of every kind — the union of the profile's unit-test,
+      acceptance-test, and end-to-end test patterns — and never-scanned vendored/build
+      trees (the stack's single exclusion list; the exact classification is owned by the
+      stack's checker) are never scanned; 0 and 1px are allowed; token definitions are
+      not flagged; widths, heights, and font sizes are out of scope.
+    - Severity 2; disposition strict.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - >-
+            repository has a design root (the design-system tree; per profile) — a
+            repository-level prerequisite, not a selector on the judged file: the judged
+            UI file may live anywhere in that repository, inside or outside the design
+            root
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            UI file: any file that carries style declarations, anywhere in the
+            repository; no exhaustive format allowlist
+        observability: needs_new_observer
+      - fact: role
+        values:
+          - >-
+            any part of the design system except its token-definition (foundations)
+            layer — including primitives, components, and templates — plus all UI files
+            outside the design root
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            design-token check reports a hardcoded spacing/inset/radius length or
+            non-zero duration in a UI file's declarations (all declarations, not only
+            changed ones)
+        observability: needs_new_observer
+    fires:
+      - >-
+        A design-system component hardcodes a spacing length (for example a padding
+        value) instead of referencing the foundations scale.
+      - >-
+        A UI file outside the design root sets a spacing property to a bare number in a
+        style object, where the stack treats bare numbers as lengths.
+      - >-
+        A design-system primitive hardcodes a motion duration in a transition or
+        animation.
+      - >-
+        A source file renders markup from string or template literals containing
+        hardcoded inline styles or style blocks.
+    doesNotFire:
+      - The repository has no design root.
+      - The file lives in the design root's token-definition (foundations) layer.
+      - A token definition itself, wherever it lives.
+      - A value of 0 or 1px (a hairline).
+      - A width, height, or font-size declaration.
+      - >-
+        A unit, acceptance, or end-to-end test file, or a vendored/build (never-scanned)
+        tree.
+      - >-
+        Code, a comment, or a regex literal in a host-language source file (only
+        authored markup literal text is judged).

@@ -1,0 +1,133 @@
+rule_id: coder.ui.token-color
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-TOKEN-COLOR-001
+core:
+  title: Reference color tokens instead of raw color literals in UI files
+  given: >-
+    A repository that has a design-system root (profile: roots.design_system), and a UI
+    artifact anywhere in that repository — inside or outside the root — outside the
+    design-token layer (profile: layout.locations#design_token_layer), of a kind the
+    profile counts as UI (profile: roles.presentation.kinds)
+  when: >-
+    A color is written in a styled value of that artifact (a style declaration, inline
+    style, style block, style object, or color-setting presentation attribute — profile:
+    idiom.design_system#color_value_contexts)
+  then: >-
+    Define the required color once in the design-token layer and reference that token
+    from UI code by the stack's token-reference syntax (profile:
+    idiom.design_system#token_reference); never write a raw color literal (profile:
+    idiom.design_system#raw_color_literal) in the value.
+  prefer:
+    - >-
+      During GREEN: reuse an existing semantic color token when it already expresses the
+      required role.
+    - >-
+      During GREEN: add the smallest new semantic token only when the current visual
+      behavior needs a distinct value.
+    - "During GREEN: change only the affected UI reference."
+  avoid:
+    - "Do not broaden: retheming unrelated components."
+    - "Do not broaden: duplicating an existing token under a new name."
+    - "Do not broaden: using a raw literal as a temporary shortcut."
+  unless:
+    - >-
+      Token definitions (the stack's token-definition syntax, profile:
+      idiom.design_system#token_definition) define tokens wherever they live and are not
+      flagged.
+    - >-
+      Named colors and reserved color keywords (such as the transparent and
+      current-color keywords) are not raw color literals and are not flagged.
+  why: >-
+    A raw color is a theme decision made in one place: it does not follow dark mode,
+    drifts from the palette, and nobody can find it when the palette changes.
+  evidence:
+    - The current visual or behavioral acceptance passes.
+    - >-
+      Affected UI artifacts contain no raw color literal outside the design-token layer
+      (the stack's design-token check reports no finding).
+  verification:
+    - "Disposition strict: a finding is not waivable in the task; severity 2."
+    - >-
+      The check reads styled values in the contexts the profile lists (profile:
+      idiom.design_system#color_value_contexts) — style declarations, inline styles,
+      style blocks, style objects, color-setting presentation attributes, and markup
+      authored in string literals — and flags raw color literals (profile:
+      idiom.design_system#raw_color_literal) in their values.
+    - >-
+      Selectors are not values: color-like text in a selector position is never read as
+      a color.
+    - >-
+      Self-scoping: the rule applies only when the repository has a design-system root
+      (profile: roots.design_system); with none, the repository is not judged — there is
+      no system to connect to yet. When the root exists, UI artifacts anywhere in the
+      repository are judged. Detecting the design root needs a repository-tree observer;
+      it is not observable from the touched artifact alone.
+    - >-
+      The design-token layer (profile: layout.locations#design_token_layer) is where raw
+      colors are defined and is not scanned.
+    - >-
+      Test artifacts (profile: suffix.unit_test) and the stack's never-scanned
+      vendored/build trees (profile: roots.excluded) are never scanned; the exact
+      classification of which trees count as vendored/build is owned by this rule's
+      checker and is not part of the profile value.
+    - >-
+      Token definitions (profile: idiom.design_system#token_definition) are not flagged
+      anywhere; named colors and reserved color keywords are not flagged.
+    - >-
+      In artifacts that author markup inside string literals, only literal text is
+      judged: code, comments and regex literals are never read as declarations, and a
+      value spanning an interpolation is judged on its literal chunks alone.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            a UI artifact kind (profile: roles.presentation.kinds): markup, stylesheet
+            or component artifact — source artifacts count only for the markup they
+            author in string literals
+        observability: observable_now
+      - fact: role
+        values:
+          - >-
+            the UI artifact sits outside the design-token layer (profile:
+            layout.locations#design_token_layer) — in any other layer of the design
+            system, or outside the design root entirely
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            a raw color literal (profile: idiom.design_system#raw_color_literal) written
+            in a styled value (profile: idiom.design_system#color_value_contexts)
+        observability: needs_new_observer
+    fires:
+      - >-
+        A component artifact outside the design root sets an inline style color to a raw
+        literal while the repository has a design root.
+      - >-
+        A stylesheet in a non-token layer of the design root declares a translucent raw
+        color in a declaration value.
+      - >-
+        A source artifact renders markup from a string literal whose inline style or
+        style block contains a raw color literal.
+      - >-
+        A markup artifact sets a color-setting presentation attribute to a raw color
+        literal.
+    doesNotFire:
+      - The repository has no design-system root.
+      - The raw color is in the design-token layer.
+      - >-
+        The raw color is itself a token definition (it defines the token wherever it
+        lives).
+      - >-
+        The value is a named color or a reserved color keyword (transparent, the
+        current-color keyword).
+      - The artifact is a test artifact or lives in a never-scanned vendored/build tree.
+      - >-
+        Color-like text in a selector position, or inside code, comments or regex
+        literals of a source artifact.

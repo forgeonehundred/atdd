@@ -1,0 +1,106 @@
+rule_id: tester.journey.urn-format
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+  aliases:
+    - BUN-E2E-JOURNEY-URN-FORMAT-001
+core:
+  title: Give each journey spec well-formed test URNs naming its own subject
+  given: >-
+    A journey spec: a file of the end-to-end test kind that the stack's end-to-end test
+    runner actually runs, or any test-kind file whose header comments carry a journey
+    binding marker (the stack's user/system flow or journey binding syntax).
+  when: The spec is written or changed.
+  then: >-
+    It carries at least one test URN in the stack's test URN shape, and every URN it
+    carries is well-formed and names the subject its binding header declares.
+  prefer:
+    - The same test URN in the spec's header and its test title.
+    - The harness code in the URN matching the kind of test the spec exercises.
+  avoid:
+    - >-
+      Malformed URNs (wrong prefix, unknown harness code, missing sequence number or
+      slug).
+    - URNs naming a different user-system-flow/journey than this spec's binding.
+    - >-
+      Renaming a spec away from the end-to-end test kind's naming pattern to dodge the
+      check; the header binding markers still apply.
+  unless:
+    - Vendored or generated trees (the stack's never-scanned excluded roots).
+    - >-
+      A malformed binding header: no URN-vs-binding comparison is made (URN format is
+      still checked); the companion binding-header rule alone reports the malformed
+      binding.
+  why: >-
+    The URN identifies the test instance and its harness. A malformed URN, or one naming
+    another subject, silently traces the result to the wrong place.
+  evidence:
+    - The stack's journey-URN check reports no finding for the spec.
+    - >-
+      Every journey spec carries at least one URN matching the stack's test URN shape,
+      and each URN's user-system-flow/journey id equals the subject of its valid binding
+      header.
+  verification:
+    - >-
+      Journey-spec recognition: a file of the end-to-end test kind that the stack's
+      end-to-end test runner runs (the runner's own test-set membership establishes
+      this, not the file name; an observer may be needed), or any test-kind file whose
+      header comments carry a user-system-flow/journey binding marker — so misnamed
+      specs are still judged. A test that merely mentions a journey URN inside a string
+      literal is not a journey spec.
+    - >-
+      URN check against the stack's test URN shape: at least one URN per journey spec,
+      and every URN the spec carries must match; wrong prefix, unknown harness code,
+      malformed sequence number or missing slug is a finding.
+    - Never scan the stack's excluded (vendored and generated) trees.
+    - >-
+      Compare a URN's subject with its binding only when the binding is valid; a
+      malformed binding is reported solely by the companion binding-header rule — no
+      duplicate finding here.
+    - Severity 3, disposition strict.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - e2e_test
+        observability: observable_now
+      - fact: finding
+        values:
+          - file-run-by-e2e-test-runner
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: finding
+        values:
+          - journey-binding-marker-in-header-comments
+        observability: needs_new_observer
+    fires:
+      - >-
+        A file of the end-to-end test kind that the stack's end-to-end test runner runs
+        is added or edited and carries no test URN.
+      - >-
+        A journey spec carries a URN with an unknown harness code, a malformed sequence
+        number, or no slug.
+      - >-
+        A test-kind file that does not follow the end-to-end naming pattern carries a
+        user-system-flow/journey binding marker in its header and a URN naming a
+        different subject than its binding.
+      - >-
+        A journey spec's test-title URN names a user/system flow or journey other than
+        the one its valid binding header declares.
+    doesNotFire:
+      - A unit test that merely mentions a journey URN inside a string literal.
+      - >-
+        A file with the end-to-end naming pattern that the end-to-end test runner does
+        not run and that carries no user-system-flow/journey binding marker in its
+        header comments.
+      - Files in the stack's excluded (vendored or generated) trees.
+      - >-
+        A journey spec whose binding header is itself malformed: the URN-vs-binding
+        comparison is skipped (URN format is still checked); the binding is reported by
+        the companion binding-header rule alone.

@@ -1,0 +1,125 @@
+rule_id: planner.theme.must-be-canonical
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  aliases:
+    - PLANNER-THEME-CANONICAL-001
+core:
+  title: Declare every theme in the repository's theme registry
+  given: >-
+    A plan has a repository-owned theme registry and/or plan artifacts carrying a theme
+    (new, changed, or unchanged); registry-only work included.
+  when: >-
+    The planner authors, edits, or validates a themed plan artifact or the theme
+    registry.
+  then: >-
+    Every theme on every themed plan artifact MUST resolve to a value in the
+    repository-owned theme registry.
+  prefer:
+    - Declare themes in the repository's theme registry with any kebab-case name.
+    - >-
+      Keep the registry's first position reserved for commons: if the first position is
+      populated, its name is commons.
+    - Treat an unresolved theme as a plan error; fix the registry or the artifact.
+    - >-
+      Check all of: the first registry position, if populated, is commons; names are
+      kebab-case; every artifact theme resolves. Resolution alone is not compliance.
+  avoid:
+    - >-
+      Relying on a default taxonomy supplied by the toolkit or package; none exists, and
+      no game or toolkit vocabulary is provided.
+    - Expecting a package-default lookup to resolve an undeclared theme.
+    - Any name other than commons in the registry's first position.
+    - Non-kebab-case theme names.
+  unless: []
+  why: >-
+    Themes are repository-owned with no package fallback, so an undeclared theme is a
+    plan error. Downstream naming and boundary rules presuppose a resolvable theme.
+  evidence:
+    - >-
+      Every theme on every themed plan artifact (new or existing) appears as a value in
+      the theme registry (canonical resolution).
+    - >-
+      In the theme registry, the first position, if populated, is commons, and all names
+      are kebab-case; checked even when no artifact changed and all references resolve.
+    - The stack's plan static validator reports no findings for this rule.
+  verification:
+    - >-
+      Canonical resolution: a theme resolves when it equals a value in the
+      repository-owned theme registry. The registry is the only source of theme names
+      (package defaults: none); each consuming repository declares its own names.
+    - >-
+      Do not fall back to any package-default theme list; an undeclared theme is a plan
+      error, not a package-default lookup.
+    - "Scope: themes on all themed plan artifacts in the plan, not only changed ones."
+    - >-
+      Registry names: any kebab-case name, except the first position is reserved for
+      commons. Reservation semantics: a finding only when the first position is
+      populated with a name other than commons; do not require that the first position
+      be populated or that a commons entry exist; evaluate the resulting registry after
+      reorders rather than flagging the move itself. Check registry shape independently
+      of reference resolution.
+    - Severity 3; disposition strict.
+    - >-
+      Enforced by the stack's plan static validator; the concrete validator, finding,
+      and term ids are realization details.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan_artifact
+          - theme_registry
+        observability: observable_now
+      - fact: operation
+        values:
+          - author
+          - edit
+          - validate
+        observability: observable_now
+      - fact: change
+        values:
+          - theme field added or changed
+          - registry entry added, renamed, reordered, or removed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - unresolved theme reference
+          - non-kebab-case registry name
+          - registry first position populated with a name other than commons
+        observability: needs_new_observer
+    fires:
+      - A planner authors a new plan artifact of a themed kind and sets its theme.
+      - A planner changes the theme of an existing plan artifact.
+      - >-
+        A planner renames or removes an entry in the theme registry that artifacts still
+        reference.
+      - >-
+        The plan is validated and an existing, unchanged artifact references a theme not
+        declared in the theme registry.
+      - >-
+        A plan uses a theme name assumed to come from a default taxonomy that is not
+        declared in the theme registry.
+      - >-
+        A planner edits or validates the theme registry (even with no themed artifact
+        touched) and the registry contains a non-kebab-case name.
+      - >-
+        A planner edits or validates the theme registry and its first position is
+        populated with a name other than commons (e.g. after reordering, the resulting
+        registry has another name in the first position).
+      - >-
+        Every artifact theme resolves, but the registry itself violates the kebab-case
+        naming rule or the first-position reservation for commons.
+    doesNotFire:
+      - >-
+        Plan validation or edits where every theme on every themed plan artifact
+        resolves to a value in the theme registry, all registry names are kebab-case,
+        and the first position is either commons or unpopulated.
+      - >-
+        Changes that touch no file under the plan root (recursively: nothing anywhere
+        below the root path of plan artifacts) and neither touch the theme registry nor
+        reference any plan-artifact theme.
+      - >-
+        Adding a new kebab-case theme to the registry outside the first position, with
+        the first position untouched and no artifact referencing an undeclared theme.

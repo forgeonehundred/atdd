@@ -1,0 +1,21 @@
+{
+  "schema": "atdd-conventions/catalog/v2",
+  "version": "0.1.3",
+  "rules": {
+    "dir": "rules",
+    "suffix": ".yaml",
+    "count": 408
+  },
+  "relationships": "relationships.yaml",
+  "selectors": "selectors",
+  "profiles": "profiles",
+  "aliases": "conventions/aliases.json",
+  "sha256": "3aba2cadc28d4a887435d6996e9e3397cc3e3a353630851004a5a3c991fd1b67",
+  "digest": {
+    "covers": [
+      "rules/**/*<suffix>",
+      "relationships.yaml"
+    ],
+    "algorithm": "sha256; files = every rules file ending in the suffix, sorted FLAT by UTF-16 code-unit order (JavaScript default sort, locale independent) of the package-root-relative POSIX path, then relationships.yaml LAST; for each file feed an 8-byte big-endian length of the UTF-8 path, the path, an 8-byte big-endian length of the bytes, the bytes"
+  }
+}

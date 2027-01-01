@@ -1,0 +1,74 @@
+rule_id: planner.desired-outcome.context-clarifier
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Give every DESIRED OUTCOME a one-line context clarifier
+  given: A DESIRED OUTCOME is being authored or edited
+  when: the planner writes its definition
+  then: >-
+    Declare a context clarifier: a detailed situational phrase, one line at most, that
+    says when, where or how the DESIRED OUTCOME applies. It is required.
+  prefer:
+    - >-
+      One concrete line that names the situation the DESIRED OUTCOME applies to (when,
+      where or how), so the statement template can append it to the DESIRED OUTCOME
+      statement.
+  avoid:
+    - Leaving the context clarifier out or empty.
+    - Clarifiers that span more than one line or turn into a paragraph.
+    - Vague or generic qualifiers that do not narrow the situation.
+  unless: []
+  why: >-
+    The statement template appends the clarifier to the DESIRED OUTCOME statement.
+    Without a precise, situational one-line qualifier, the DESIRED OUTCOME does not say
+    when it applies.
+  evidence:
+    - Every DESIRED OUTCOME in scope has a non-empty context clarifier entry.
+    - The context clarifier is a single line.
+    - A reviewer confirms the phrase is situational (when/where/how) and not generic.
+  verification:
+    - >-
+      Scope: every DESIRED OUTCOME plan artifact in scope. DESIRED OUTCOME artifacts are
+      found by file kind or path in the plan tree; the concrete artifact kinds that
+      identify a DESIRED OUTCOME come from the profile (roles.plan_artifact.kinds).
+    - "The context clarifier entry is required: a missing or empty entry is a finding."
+    - "The clarifier must fit on one line: a line break inside the value is a finding."
+    - >-
+      Missing/empty and multi-line are mechanically checkable; whether the phrase is
+      detailed and situational (names when/where/how) is not mechanically decidable and
+      is LLM-judged or reviewer-confirmed.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - desired outcome
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - modify
+        observability: observable_now
+      - fact: task_term
+        values:
+          - desired outcome
+          - context clarifier
+          - statement
+        observability: observable_now
+      - fact: finding
+        values:
+          - context clarifier missing
+          - context clarifier multi-line
+          - context clarifier not situational
+        observability: needs_new_observer
+    fires:
+      - The planner authors a new DESIRED OUTCOME for a product capability.
+      - The planner edits an existing DESIRED OUTCOME's statement or context clarifier.
+      - >-
+        A DESIRED OUTCOME has no context clarifier, or its clarifier spans more than one
+        line.
+    doesNotFire:
+      - >-
+        Editing acceptance test code that leaves the DESIRED OUTCOME definition
+        unchanged.
+      - Editing product capability or plan docs that contain no DESIRED OUTCOME entries.

@@ -1,0 +1,82 @@
+rule_id: planner.criteria.defaults
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Seed acceptance given blocks with the canonical defaults
+  given: An acceptance criterion's given section is being authored or edited.
+  when: You fill in the given block (auth, builders, time, stubbing, knobs).
+  then: >-
+    Start the given section from the canonical defaults: auth scopes [], builders [],
+    time {}, stubbing policy strict with overrides [], knobs {}.
+  prefer:
+    - >-
+      Add non-default values only where the acceptance's behaviour actually needs them.
+    - >-
+      Express any needed stub as an explicit entry in stubbing.overrides on top of the
+      strict default.
+    - >-
+      When a harness template applies, let its given specialize these defaults instead
+      of replacing them.
+  avoid:
+    - >-
+      Granting auth scopes, adding builders, freezing time or setting knobs that the
+      acceptance's behaviour does not require.
+    - >-
+      Relaxing the default strict stubbing policy merely to make an acceptance easier to
+      satisfy.
+  unless: []
+  why: >-
+    A shared, minimal default given makes every criterion start from the same strict,
+    permission-free baseline, so any extra setup is a deliberate, reviewable deviation.
+  evidence:
+    - >-
+      Where a given field is not set by the acceptance, its effective value equals the
+      canonical default (auth.scopes [], builders [], time {}, stubbing.policy strict,
+      stubbing.overrides [], knobs {}).
+    - >-
+      Reviewer confirms each non-default given value is motivated by the acceptance's
+      behaviour.
+  verification:
+    - >-
+      A check confirms that wherever a given field is not set by the acceptance, its
+      effective value equals the canonical default (auth.scopes [], builders [], time
+      {}, stubbing.policy strict, stubbing.overrides [], knobs {}); it checks effective
+      values and does not require every field to be serialized explicitly, nor does it
+      forbid non-default values.
+    - >-
+      strict is the DEFAULT stubbing policy, applied only when none is specified; the
+      check does not by itself reject an explicitly set non-default policy.
+    - >-
+      Detecting that an acceptance given section was added or edited requires a
+      diff-level observer (needs_new_observer); the task-term signal (acceptance,
+      criteria, given) is supporting only and does not gate activation.
+  activation:
+    facts:
+      - fact: change
+        values:
+          - acceptance given section added or edited
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - acceptance
+          - criteria
+          - given
+        observability: llm_judged
+    fires:
+      - >-
+        Anyone (planner, coder or tooling) authors a new acceptance criterion and writes
+        its given section.
+      - >-
+        An existing acceptance given section is edited, e.g. auth, builders, time,
+        stubbing or knobs are added, changed or removed.
+      - >-
+        An acceptance given section is written outside a formal planning phase or
+        without a task that declares acceptance.
+    doesNotFire:
+      - >-
+        Only the when/then parts of an acceptance are edited and its given section is
+        untouched.
+      - >-
+        Documentation or other non-acceptance prose is edited and contains no acceptance
+        given section.

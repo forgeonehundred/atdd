@@ -1,0 +1,107 @@
+rule_id: coder.architecture.dependency-flow
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.2.0
+  aliases:
+    - BUN-DESIGN-DEPENDENCY-FLOW-001
+core:
+  title: Import only from your own or a lower layer within a layered subsystem
+  given: >-
+    a file inside a named layer of a layered subsystem tree (which trees form the
+    subsystem, the layer ladder lowest to highest, and how a file's layer is derived
+    from its path come from the profile)
+  when: >-
+    any of its imports resolves into the same layered subsystem (the specifier forms
+    that count as resolving into it come from the profile's internal-import idiom)
+  then: >-
+    each such import MUST target the file's own layer or a lower one; an edge into a
+    higher layer (an upward edge) is forbidden
+  prefer:
+    - >-
+      Keep imports same-layer or downward, following the subsystem's declared layer
+      order from lowest to highest.
+    - Reuse an existing artifact from a lower layer when possible.
+    - Move a genuinely shared piece only to the lowest layer that actually owns it.
+    - Compose upward rather than importing upward.
+  avoid:
+    - Reshuffling unrelated files of the subsystem.
+    - Creating a new layer or generic abstraction for one dependency.
+    - Hiding an upward dependency behind an aggregator module.
+  unless:
+    - Imports within the same layer are allowed.
+    - >-
+      Files directly under the subsystem root, outside any named layer, are not layered.
+    - >-
+      Test files and vendored/build trees are never scanned; a file counts as a test
+      file when it matches any of the profile's undifferentiated test-file name patterns
+      (all test kinds together, not split by test kind).
+    - >-
+      No layered subsystem tree in the repository: not judged; there is no system to
+      connect to yet.
+  why: >-
+    A hierarchy is only a hierarchy if dependencies flow one way; a lower-layer piece
+    that imports a higher-layer one cannot be reused without dragging it along, and the
+    layers collapse into one tangle.
+  evidence:
+    - The current behavioral or rendering acceptance passes.
+    - >-
+      All affected imports of the subsystem follow the declared direction; the stack's
+      dependency-direction check reports no upward edge.
+  verification:
+    - >-
+      Resolve each import of a file in a named layer to its target layer within the
+      subsystem, using the profile's internal-import specifier forms (both relative and
+      aliased forms that resolve into the tree count), and flag any edge whose target
+      layer is higher than the source layer; the finding is the evaluation output, not
+      an activation precondition.
+    - >-
+      Every import of a scoped file is inspected, whether the import is new or
+      pre-existing.
+    - >-
+      Same-layer edges pass; files directly under the subsystem root (no named layer)
+      are not layered; a repository with no subsystem tree is not judged (self-scoping).
+    - >-
+      Test files are never scanned: the check skips any file matching the profile's
+      undifferentiated test-file name patterns (one exclusion list covering all test
+      files, not attributed to a particular test kind). Vendored/build trees are never
+      scanned; their exact classification is deferred to the stack's single exclusion
+      list, which that checker owns.
+    - >-
+      The profile's declared layer ranking is authoritative; where prose lists the
+      layers as a linear chain of steps, the declared ranking wins (layers tied at one
+      rank count as the same layer).
+    - Severity 3; disposition strict.
+    - >-
+      A realization's file-kind coverage limitation does not narrow the rule's
+      applicability to other files of the layered subsystem.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file inside a layered subsystem tree
+        observability: observable_now
+      - fact: role
+        values:
+          - file assigned to a named layer of the subsystem
+        observability: observable_now
+      - fact: operation
+        values:
+          - file contains an import that resolves into the same layered subsystem
+        observability: needs_new_observer
+    fires:
+      - >-
+        A file in one layer of the subsystem imports from a higher layer of the same
+        subsystem, whether the import is new or pre-existing.
+      - >-
+        The upward import is written through an aliased specifier as well as through a
+        relative path — both forms count.
+      - A file in the subsystem's lowest layer(s) imports from any layer above them.
+    doesNotFire:
+      - The repository has no layered subsystem tree.
+      - A file imports another file in its own layer.
+      - A file imports from a lower layer (downward edge).
+      - The importing file is a test file or lives in a vendored/build tree.
+      - The file sits directly under the subsystem root, outside any named layer.

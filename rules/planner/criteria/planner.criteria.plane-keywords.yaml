@@ -1,0 +1,109 @@
+rule_id: planner.criteria.plane-keywords
+kind: family
+status: active
+metadata: {}
+core:
+  title: Route each acceptance to a layer plane by its keyword cues
+  given: An acceptance criterion is being assigned or reassigned to a layer plane
+  when: The plane is chosen for that acceptance
+  then: >-
+    Choose the layer plane, from the stack's layer roles, that the acceptance's keyword
+    cues indicate in the plane keyword table.
+  prefer:
+    - >-
+      presentation cues: display, visible, screen, render, animation, button, form,
+      modal.
+    - "application cues: workflow, orchestrate, use case, policy, state, saga."
+    - "domain cues: rule, validate, aggregate, entity, invariant, business."
+    - "integration cues: database, persist, external, queue, api, webhook, repository."
+  avoid:
+    - >-
+      Assigning a plane that contradicts the acceptance's keyword cues (e.g. putting a
+      'persist' or 'webhook' acceptance in the presentation plane).
+    - >-
+      Rewording an acceptance just to hit or avoid a keyword so that a preferred plane
+      gets selected.
+  unless: []
+  why: >-
+    The keyword-derived plane drives the downstream plane-to-layer-sequence routing. A
+    wrong plane sends the work to the wrong layers.
+  evidence:
+    - >-
+      Each acceptance's assigned plane matches the plane whose keywords appear in its
+      text.
+    - >-
+      The plane that the downstream layer-sequence selection uses equals the
+      keyword-derived plane.
+  verification:
+    - >-
+      The check consults this rule's plane keyword table (layer plane -> routing cue
+      terms) and is a plain term match against the acceptance's text; the cue table is
+      rule data (see prefer), not profile data.
+    - >-
+      Cue terms decide the plane but are not the rule's only trigger: assignment or
+      reassignment of a plane to a new or existing acceptance also fires it, and
+      detecting that needs a diff-level or routing-step observer (needs_new_observer).
+    - >-
+      Scope: the rule applies in any phase and in any artifact or container where an
+      acceptance is routed; particular plan artifacts are examples, not required gates.
+    - >-
+      Not covered by the term match: whether an acceptance was reworded to hit or avoid
+      a cue (the gaming guard in avoid) stays an agent-facing judgment, not something
+      the cue match verifies.
+  activation:
+    facts:
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+      - fact: change
+        values:
+          - acceptance plane assigned
+          - acceptance plane reassigned
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - display
+          - visible
+          - screen
+          - render
+          - animation
+          - button
+          - form
+          - modal
+          - workflow
+          - orchestrate
+          - use case
+          - policy
+          - state
+          - saga
+          - rule
+          - validate
+          - aggregate
+          - entity
+          - invariant
+          - business
+          - database
+          - persist
+          - external
+          - queue
+          - api
+          - webhook
+          - repository
+        observability: observable_now
+    fires:
+      - A new acceptance criterion is assigned a layer plane.
+      - >-
+        An existing acceptance is reassigned to a plane, or its plane is re-derived,
+        outside any authoring or revision step (e.g. during routing or re-triage).
+      - >-
+        An acceptance's wording now has cues for a different plane than the one assigned.
+      - >-
+        A plane assignment is needed to select the layer sequence for the work (the
+        downstream sequence-selection convention).
+    doesNotFire:
+      - >-
+        Implementing code for an acceptance whose plane is already assigned and is not
+        being changed.
+      - Editing prose or docs that contain no acceptance criteria.
+      - Reviewing test code where no acceptance plane assignment is involved.

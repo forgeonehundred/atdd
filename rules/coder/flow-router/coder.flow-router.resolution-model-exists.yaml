@@ -1,0 +1,96 @@
+rule_id: coder.flow-router.resolution-model-exists
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-FLOW_ROUTER-RESOLUTION-MODEL-001
+core:
+  title: >-
+    Flow router route resolution returns a structured resolution model, not a bare
+    user/system flow identifier
+  given: >-
+    A flow router runner exposes a route-resolution operation (resolveUserSystemFlow)
+  when: the route-resolution operation resolves a route
+  then: >-
+    the operation returns a structured interlocking-resolution model
+    (FlowRouterResolution) defining flowRouterId, routeId, userSystemFlowId,
+    userSystemFlowPath, category, guardId, resolutionStrategy, and reason — not a bare
+    user/system flow identifier.
+  prefer:
+    - >-
+      Declare the resolution model as an explicit typed structure naming the eight
+      required fields (flowRouterId, routeId, userSystemFlowId, userSystemFlowPath,
+      category, guardId, resolutionStrategy, reason).
+    - Populate and return the structured model from the route-resolution operation.
+  avoid:
+    - Resolving a route to only a bare user/system flow identifier.
+    - >-
+      Judging category agreement from a digit parsed out of the identity validation
+      instead of the target user/system flow's category field.
+  unless:
+    - >-
+      No flow router runner with a route-resolution operation is present (the separate
+      runner-existence concern).
+  why: >-
+    A bare user/system flow identifier loses the routeId, guardId, category,
+    resolutionStrategy, userSystemFlowPath and the human-readable reason needed for
+    trace and projection equivalence.
+  evidence:
+    - >-
+      A structural check finds a declared resolution model whose recognized fields
+      include all eight required fields whenever a flow router runner exposes the
+      route-resolution operation.
+    - >-
+      A reviewer confirms the route-resolution operation returns the structured model
+      (type-level conformance is delegated to the stack's type-safety enforcement, which
+      runs alongside this rule).
+    - >-
+      A reviewer confirms category agreement is checked against the target user/system
+      flow's category field.
+  verification:
+    - >-
+      Trigger: the flow router runner exposes the route-resolution operation.
+      Requirement: a declared resolution model exists defining the eight fields
+      flowRouterId, routeId, userSystemFlowId, userSystemFlowPath, category, guardId,
+      resolutionStrategy, reason; otherwise report that the route is resolved as a bare
+      user/system flow identifier.
+    - >-
+      Which files the check inspects is the per-stack detector's implementation
+      boundary; scan coverage does not exempt runners outside the scan from the
+      obligation.
+    - >-
+      How the model and its fields are recognized (declaration forms, field collection)
+      is the per-stack detector's concern, not the neutral obligation; equivalent
+      declaration forms that carry the same eight fields all satisfy the check.
+    - >-
+      The shape check proves existence of the model only; return-type conformance is
+      delegated to the stack's type-safety enforcement, which runs alongside this rule.
+    - >-
+      Disposition strict, severity 4: a resolution backed only by a bare user/system
+      flow identifier is not suppressible and fails CI.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - a flow router runner exposes a route-resolution operation
+        observability: needs_new_observer
+    fires:
+      - >-
+        A flow router runner exposes the route-resolution operation and it returns a
+        bare user/system flow identifier.
+      - >-
+        A flow router runner exposes the route-resolution operation and no resolution
+        model is declared.
+      - >-
+        A flow router runner exposes the route-resolution operation and the resolution
+        model lacks one of the eight required fields.
+      - >-
+        An existing, unchanged route-resolution operation on a flow router runner still
+        returns a bare user/system flow identifier.
+    doesNotFire:
+      - >-
+        No flow router runner or no route-resolution operation exists (the separate
+        runner-existence concern).

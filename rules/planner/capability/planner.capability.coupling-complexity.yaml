@@ -1,0 +1,100 @@
+rule_id: planner.capability.coupling-complexity
+kind: rule
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+core:
+  title: >-
+    Report each product capability's coupling complexity and flag those above the soft
+    threshold
+  given: >-
+    A plan whose product capabilities declare produce/consume artifacts, forming a
+    directed product capability graph keyed on artifact names.
+  when: >-
+    You plan or validate the plan, including unchanged plans and threshold-only
+    configuration changes.
+  then: >-
+    Report every product capability's coupling complexity (fan_in x fan_out over the
+    produce->consume name graph) and flag, as advisory and non-blocking, each product
+    capability whose coupling complexity strictly exceeds the configured soft threshold
+    (calibration default 6).
+  prefer:
+    - >-
+      Run plan validation so each product capability's complexity is visible while
+      planning.
+    - >-
+      fan_in = product capabilities consumed from; fan_out = product capabilities
+      consuming its outputs; reason on the product (Henry-Kafura).
+    - Optionally review flagged product capabilities' separability.
+  avoid:
+    - Blocking or halting planning on the advisory.
+    - Keying coupling on optional contract declarations instead of artifact names.
+    - Renaming/merging artifact names only to lower the product.
+  unless: []
+  why: >-
+    High fan_in x fan_out marks an entangled product capability that hurts separability;
+    non-blocking reporting keeps complexity visible until the threshold is calibrated.
+  evidence:
+    - >-
+      Plan-validation output reports coupling complexity for every product capability,
+      with advisory findings only for product capabilities whose fan_in x fan_out
+      strictly exceeds the configured threshold.
+    - >-
+      The validation run's exit status is unaffected by coupling-complexity findings
+      (advisory, non-blocking).
+  verification:
+    - >-
+      Compute coupling complexity from the directed product capability graph built on
+      produce/consume artifact names (not optional contract declarations): fan_in =
+      number of distinct product capabilities a product capability consumes from;
+      fan_out = number of distinct product capabilities that consume its outputs; proxy
+      = fan_in x fan_out (Henry-Kafura).
+    - >-
+      Report the proxy for every product capability on every plan-validation run,
+      including unchanged plans; emit an advisory finding only when the proxy strictly
+      exceeds the configured soft threshold (calibration default 6).
+    - >-
+      Non-blocking enforcement: advisory disposition only, never blocks or fails the
+      run; severity 2; exit status is unaffected.
+    - >-
+      Promotion to a hard threshold or strict disposition is deferred to corpus
+      calibration.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - plan validation/reporting run
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability manifest declaring produce/consume artifacts
+          - planner configuration
+        observability: observable_now
+      - fact: change
+        values:
+          - product capability produce/consume artifact name added, removed or renamed
+          - coupling-complexity threshold setting changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - coupling-complexity advisory finding
+        observability: observable_now
+    fires:
+      - >-
+        A plan-validation run covers any plan, including an unchanged existing plan:
+        every product capability's fan_in x fan_out is reported.
+      - >-
+        A planner adds a consume entry that raises a product capability's fan_in x
+        fan_out above the threshold (default 6): reported and flagged advisory.
+      - >-
+        Only the coupling-complexity threshold setting is changed in configuration: all
+        product capabilities re-reported and flags recomputed against the new cutoff.
+      - >-
+        A product capability's product is at or below the threshold: still reported, but
+        no advisory flag (reporting still fires).
+    doesNotFire:
+      - >-
+        Work that involves neither a product capability graph nor plan validation (for
+        example, editing application code outside planning).
+      - "Deciding whether to block or halt planning: this rule never fires as a blocker."

@@ -1,0 +1,97 @@
+rule_id: planner.decomposition.canonical-steps
+kind: principle
+status: active
+metadata: {}
+core:
+  title: >-
+    Name job steps with the canonical step vocabulary, by reference to the
+    step-vocabulary convention
+  given: >-
+    Job steps are being named, or this rule's own reference to the step vocabulary is
+    being edited
+  when: >-
+    you assign a label to a job step or change how this rule points at the canonical
+    steps
+  then: >-
+    Label every job step with one of the canonical steps owned by the step-vocabulary
+    convention (steps.convention: Define, Locate, Prepare, Confirm, Execute, Monitor,
+    Modify, Resolve, Conclude), taking the vocabulary by reference to that owner.
+  prefer:
+    - >-
+      Use the exact canonical step names owned by steps.convention: Define, Locate,
+      Prepare, Confirm, Execute, Monitor, Modify, Resolve, Conclude
+    - >-
+      In this rule's own text, point at steps.convention by reference for what the steps
+      are and mean
+  avoid:
+    - >-
+      Inventing synonyms or project-specific step names in place of the canonical steps
+    - >-
+      Re-enumerating or redefining the steps inside this rule's own text (e.g. adding
+      its own list of step meanings, extra steps, or changed definitions); copying the
+      step owner's content into this rule is drift
+  unless: []
+  why: >-
+    steps.convention owns the step vocabulary, so one shared set of step names keeps job
+    steps consistent; this rule references that owner instead of copying or redefining
+    it, because copies drift. Using a step name as a label is referencing; restating
+    what the steps are is copying.
+  evidence:
+    - >-
+      Every job step label is one of Define, Locate, Prepare, Confirm, Execute, Monitor,
+      Modify, Resolve, Conclude
+    - >-
+      This rule's own text points at steps.convention and contains no own enumeration or
+      redefinition of the steps
+  verification:
+    - >-
+      Label check: every job step label, in any artifact, by any actor, in any phase,
+      must be one of the canonical steps owned by the step-vocabulary convention; any
+      other job step label is a finding.
+    - >-
+      Reference-not-restate check, scoped to this rule's own text only: the rule points
+      at the step-vocabulary convention by reference and does not re-enumerate or
+      redefine the steps; an edit to this rule that adds or changes step definitions or
+      a standalone step list is a finding.
+    - >-
+      The checks do not cover text that uses step words (e.g. 'define', 'execute') as
+      ordinary verbs without naming job steps, and never apply to the step-vocabulary
+      convention itself, which owns and may define the vocabulary.
+    - >-
+      Whether text names job steps, and whether a label or an edit is non-canonical, is
+      content judgement (llm_judged) unless the realization provides a step-term
+      detector; the rule-edit trigger needs an observer that maps the edited artifact to
+      this rule id (needs_new_observer). The core imposes no particular detector.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - job step
+          - job steps
+          - step
+          - steps
+          - decomposition
+          - steps.convention
+          - canonical steps
+        observability: observable_now
+      - fact: change
+        values:
+          - job step labels authored or edited
+        observability: llm_judged
+      - fact: change
+        values:
+          - >-
+            this rule's own text edited where it references, enumerates or defines the
+            canonical steps
+        observability: needs_new_observer
+    fires:
+      - Any job step is named or labelled, in any artifact, by any actor, in any phase
+      - An existing job step label is renamed or edited
+      - >-
+        This rule is edited in a way that touches how it references, lists or defines
+        the canonical steps, even if no job step is labelled
+    doesNotFire:
+      - >-
+        Text that uses words like 'define' or 'execute' as ordinary verbs and does not
+        name job steps
+      - Edits to steps.convention itself, which owns and may define the vocabulary

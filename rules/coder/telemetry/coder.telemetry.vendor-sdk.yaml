@@ -1,0 +1,106 @@
+rule_id: coder.telemetry.vendor-sdk
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.7.0
+  aliases:
+    - CODER-TELEMETRY-VENDOR-SDK-001
+core:
+  title: Keep telemetry vendor SDK imports out of core layers
+  given: >-
+    A source file assigned to a core layer role — any layer role other than integration
+    (domain, application, presentation, composition root) — and not inside the adapter
+    location.
+  when: >-
+    it imports — as a value or only as a type — a package on the profile's telemetry
+    vendor SDK list.
+  then: The file MUST NOT import a telemetry vendor SDK.
+  prefer:
+    - >-
+      Depend on the port; adapt at the edge: core takes a neutral telemetry port as a
+      parameter and emits through it — no vendor SDK.
+    - >-
+      Put the vendor SDK in an adapter at the outer ring — the integration layer or the
+      adapter location; the SDK lives there and only there.
+  avoid:
+    - >-
+      Type-only vendor imports in core layer roles: the coupling is real even when
+      erased.
+    - >-
+      Relabelling or moving a file just to escape the check instead of splitting port
+      and adapter.
+  unless:
+    - >-
+      Integration layer or adapter location: exempt by design, the adapter belongs there.
+    - >-
+      Files with no role assignment (unlayered entrypoints such as the composition root
+      wiring or scripts): outside this rule — they wire adapters, they do not become
+      one.
+    - Inert until adoption, like every rule in this family.
+  why: >-
+    Core depends only on a neutral telemetry port; once a domain module imports an
+    exporter, every module behind it inherits the vendor and exporter-neutrality is
+    gone.
+  evidence:
+    - >-
+      The telemetry vendor-import check reports no finding for files in core layer roles
+      outside the integration layer and the adapter location.
+    - >-
+      Review: no value or type-only vendor SDK import exists in domain, application,
+      presentation or composition-root files outside the adapter location.
+    - >-
+      Core telemetry emission goes through a neutral telemetry port dependency; the
+      vendor SDK appears only in an integration-layer or adapter-location adapter.
+  verification:
+    - >-
+      Scope: source files assigned to a layer role; a vendor SDK import is allowed only
+      when the role is integration or the file sits inside the adapter location.
+    - Files with no role assignment (unlayered entrypoints, scripts) are not checked.
+    - Type-only imports count as violations.
+    - >-
+      The check examines each in-scope file's current imports — pre-existing imports,
+      newly added imports, and files newly moved into a core layer — not only added
+      lines; an import-level observer is required.
+    - Rule is inert until the repository adopts it (family-wide adoption gate).
+    - >-
+      Strict disposition: the checker fails on every finding; there is no advisory mode
+      and no ratchet baseline (severity 2).
+    - >-
+      The vendor SDK specifiers and the adapter location are stack data supplied by the
+      profile; the stack's checker owns their exact matching.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - domain
+          - application
+          - presentation
+          - composition_root
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            file contains an import (value or type-only) of a package on the profile's
+            telemetry vendor SDK list
+        observability: needs_new_observer
+    fires:
+      - A domain-role file imports a vendor SDK to emit a span directly.
+      - >-
+        An application-role file imports a vendor SDK only as a type (type-only still
+        counts).
+      - >-
+        A presentation-role file imports a product-analytics vendor SDK to track an
+        event.
+      - >-
+        A file that already imports a vendor SDK is moved from the integration layer
+        into a core layer role.
+    doesNotFire:
+      - >-
+        An integration-layer file imports a vendor SDK to implement the telemetry port
+        adapter.
+      - A file inside the adapter location imports a vendor SDK.
+      - An unlayered composition root or script imports a vendor SDK to wire adapters.
+      - A domain file imports only the neutral telemetry port type.
+      - The repository has not adopted this rule family (rule is inert).

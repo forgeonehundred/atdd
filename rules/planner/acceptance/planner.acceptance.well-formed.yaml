@@ -1,0 +1,112 @@
+rule_id: planner.acceptance.well-formed
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 1.67.0
+  aliases:
+    - planner.acceptance.complete
+    - PLANNER-ACCEPTANCE-COMPLETE-001
+core:
+  title: Give every acceptance Given/When/Then prose and a verifiable outcome
+  given: >-
+    A plan unit — a plan-artifact node that declares acceptance criteria — declares one
+    or more acceptances.
+  when: >-
+    The planner authors or edits an acceptance under that plan unit, or the confirmation
+    phase (CONFIRM) validates every declared acceptance.
+  then: >-
+    Each acceptance has present, non-empty Given/When/Then prose, and at least one Then
+    line states a verifiable outcome a generated test can assert.
+  prefer:
+    - >-
+      Write Given as the preconditions, When as the trigger action, and Then as the
+      expected observable outcomes.
+    - Phrase at least one Then line as a concrete, assertable observable outcome.
+  avoid:
+    - Leaving the Given, When or Then prose missing or empty.
+    - >-
+      Using a bare placeholder token (TBD, TODO, N/A) as the outcome — it is not a
+      verifiable outcome.
+    - >-
+      Filling the fields with non-empty filler to pass the presence check while stating
+      no assertable outcome.
+    - >-
+      Treating a well-formed acceptance as proof the plan unit's acceptance set is
+      complete — this rule checks local shape only.
+  unless: []
+  why: >-
+    An acceptance whose narrative is missing, empty, or states no assertable outcome
+    cannot be turned into a test, so its plan unit is unverifiable in practice while
+    appearing covered on paper.
+  evidence:
+    - >-
+      The realization's acceptance well-formedness check passes for every acceptance
+      under every plan unit, with a fault-injection case proving missing Given/When/Then
+      prose is caught.
+    - >-
+      On failure, the finding identifies the offending acceptance, the missing field,
+      and its location.
+  verification:
+    - >-
+      A presence check over each acceptance validates every acceptance declared under
+      every plan unit: Given/When/Then prose present and non-empty, and at least one
+      Then line states a verifiable outcome. The concrete schema traversal and the
+      finding id belong to the realization.
+    - Bare placeholder tokens (TBD, TODO, N/A) do not count as a verifiable outcome.
+    - >-
+      Enforced at the confirmation phase (CONFIRM), blocking it: every declared
+      acceptance is validated, whether or not it was recently authored or edited.
+      Severity 3; disposition strict.
+    - >-
+      On failure the finding reports the offending acceptance, the missing field, and
+      its location; the exact report field names belong to the realization.
+    - >-
+      Scope is local shape only: whether a plan unit's acceptance set is complete is a
+      separate coverage rule, not this check.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan_artifact
+          - acceptance
+        observability: observable_now
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: finding
+        values:
+          - acceptance_not_well_formed
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - acceptance
+          - plan unit
+          - Given/When/Then
+        observability: llm_judged
+    fires:
+      - >-
+        The confirmation phase (CONFIRM) runs over a plan whose plan units declare
+        acceptances, including existing, unchanged acceptances.
+      - >-
+        The planner adds a new acceptance under a plan unit in a plan artifact or
+        product slice.
+      - The planner edits an existing acceptance's Given/When/Then prose.
+      - An acceptance's Then line is a placeholder such as TBD, TODO or N/A.
+      - An acceptance has an empty or missing Given, When or Then narrative.
+    doesNotFire:
+      - >-
+        Judging whether a plan unit has enough acceptances (set completeness) — that is
+        the separate coverage rule.
+      - Plan artifacts or plan units that declare no acceptances.
+      - >-
+        Outside the confirmation phase, edits to implementation code or tests that do
+        not touch acceptance declarations (at CONFIRM all declared acceptances are still
+        validated).

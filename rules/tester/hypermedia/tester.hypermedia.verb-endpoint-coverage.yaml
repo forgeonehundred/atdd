@@ -1,0 +1,113 @@
+rule_id: tester.hypermedia.verb-endpoint-coverage
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-ENDPOINT-COVERAGE-001
+core:
+  title: Every endpoint declared in markup by a declarative request construct has a test
+  given: >-
+    A scan unit (the profile's scan scope) containing test files and markup that
+    declares endpoints via the stack's declarative request constructs
+  when: >-
+    The scan unit is scanned: every endpoint declared in markup, changed or not, is
+    checked against the scan unit's tests
+  then: >-
+    Every endpoint declared in markup by a declarative request construct MUST be
+    exercised by at least one test in the same scan unit.
+  prefer:
+    - >-
+      Write a test exercising the declared endpoint; a literal reference to it in a test
+      file's text, or a static-prefix match for a dynamic segment, is sufficient
+      coverage evidence for the checker.
+    - If the surface is not real, delete the declaration instead.
+    - >-
+      Read the markup as the route space: a declarative request construct in markup IS
+      the request.
+  avoid:
+    - >-
+      Declaring an endpoint in markup with no test, so a new server surface exists that
+      nothing records.
+    - Reporting endpoints uncovered on a scan unit that contains no tests at all.
+  unless:
+    - "The scan unit contains no test files: skip it entirely."
+    - >-
+      A dynamic segment matches on its static prefix (a test hitting a concrete value
+      covers the templated endpoint).
+    - >-
+      An endpoint declared as an absolute URL is the same-origin declaration rule's
+      finding, not this rule's.
+  why: >-
+    An endpoint declared in markup is not an enumerable router-table entry, so the route
+    space grows and is forgotten easily; this rule notices new surfaces. A coverage
+    claim needs a suite to measure against, so without tests it stays silent.
+  evidence:
+    - >-
+      The endpoint-coverage check reports no declared endpoint that no test file in the
+      same scan unit mentions.
+    - >-
+      For each endpoint declared in markup in the scan unit (changed or not), a test
+      file in the same scan unit references it literally or up to a dynamic segment.
+  verification:
+    - >-
+      The check scans the whole scan unit (not a diff): it collects every endpoint
+      declared by a declarative request construct in markup and in source, collects the
+      text of every test file in the same scan unit, and reports an endpoint no test
+      mentions.
+    - >-
+      Matching: a literal match counts, as does a match up to a dynamic segment
+      (static-prefix match), so a test hitting a concrete value covers the templated
+      endpoint.
+    - >-
+      Coverage no-op: when a scan unit holds markup but no test files, the check emits
+      nothing rather than report every endpoint uncovered. A coverage rule needs both
+      sides; a source-only scan is not evidence of a missing test; and a tester-persona
+      rule must not produce findings on a tree containing no tests. The no-op matters as
+      much as the check.
+    - >-
+      Route space is read where the stack honestly declares its endpoints — here the
+      markup, because the declarative request construct IS the request — not from a plan
+      artifact; reading markup rather than a plan file is not a boundary violation.
+    - >-
+      Endpoints declared as absolute URLs are skipped; they are the same-origin
+      declaration rule's finding, not this check's.
+    - >-
+      Severity 2; disposition strict: fails on every finding; no advisory mode, no
+      ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - template
+          - markup
+          - source containing declarative request constructs
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            an endpoint declared in markup is not mentioned by any test in the same scan
+            unit
+        observability: observable_now
+    fires:
+      - >-
+        Presentation markup gains a declared endpoint and no test file in the same scan
+        unit mentions it.
+      - >-
+        An existing, unchanged markup file in a scan unit that contains tests declares
+        an endpoint that no test file mentions.
+      - >-
+        A scan unit with tests has a declared endpoint with a dynamic segment and no
+        test hits any concrete path under its static prefix.
+    doesNotFire:
+      - The scan unit contains markup but no test files at all (coverage no-op).
+      - A test hits a concrete value for a templated endpoint with a dynamic segment.
+      - >-
+        The declared endpoint is an absolute URL (the same-origin declaration rule's
+        finding).

@@ -1,0 +1,93 @@
+rule_id: planner.user-system-flow.participants
+kind: family
+status: active
+metadata: {}
+core:
+  title: Declare each user/system flow participant once as a typed participant id
+  given: >-
+    A user/system flow definition (a plan artifact) whose actors — processing
+    components, human roles, external systems and data sources — are declared as
+    participants
+  when: >-
+    The planner authors, edits or checks that user/system flow definition's participant
+    declarations
+  then: >-
+    List each participant exactly once as a typed participant id: one of the profile's
+    participant-type prefixes (processing component, human actor, external system or
+    data source) followed by its id, matching the profile's participant-id pattern.
+  prefer:
+    - >-
+      Use the processing participant type for a component that performs processing, the
+      human participant type for a human actor's role, and the external participant type
+      for an external system or data source
+    - >-
+      Shape each id part according to the participant id-part syntax declared by the
+      profile
+  avoid:
+    - Listing the same participant more than once
+    - >-
+      Using a participant type other than the profile's declared participant types, or
+      omitting the type
+    - An id part that does not conform to the profile's participant id-part syntax
+    - >-
+      Typing a human actor or an external source as a processing participant (or the
+      reverse)
+  unless: []
+  why: >-
+    User/system flow steps move artifacts between declared participants, so a uniquely
+    named, typed actor list keeps every step's source and destination unambiguous and
+    checkable.
+  evidence:
+    - >-
+      Every entry in the user/system flow definition's participants list matches the
+      profile's participant-id pattern
+    - No participant string appears more than once in the list
+    - >-
+      Each participant's type matches its role: the processing type marks a component
+      that performs processing, the human type a human actor, the external type an
+      external system or data source
+  verification:
+    - >-
+      Check every entry in a user/system flow definition's participants list against the
+      profile's participant-id pattern; entries that do not match are findings.
+    - >-
+      Uniqueness is checked on exact participant strings: each participant is listed
+      once, and exact string duplicates are findings.
+    - >-
+      The pattern check flags only entries outside the profile's pattern; id-part shapes
+      the pattern still accepts (for example repeated or trailing hyphens where the
+      pattern allows them) are not findings.
+    - >-
+      Whether a participant's type matches its actual role (processing component, human
+      actor, external system or data source) is semantic evidence checked in review; the
+      mechanical check covers pattern and uniqueness only.
+    - >-
+      Activation on file kind needs an observer that classifies plan artifacts as
+      user/system flow definitions; scope is any such definition that is authored,
+      edited or reviewed, whichever part of it changes.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow definition
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - user/system flow
+          - participant
+          - participants
+        observability: observable_now
+    fires:
+      - Planner authors a new user/system flow definition and lists its participants
+      - >-
+        Planner adds a processing component, human role or external source to an
+        existing user/system flow's participants
+      - >-
+        Planner edits any part of an existing user/system flow definition (for example
+        its steps) whose participant declarations must still conform
+      - Planner or reviewer checks a user/system flow's participant declarations
+    doesNotFire:
+      - >-
+        Editing a processing component's own internal artifacts without touching or
+        checking any user/system flow definition
+      - Code-level changes that do not touch planning artifacts

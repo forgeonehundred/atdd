@@ -1,0 +1,121 @@
+rule_id: tester.acceptance.covers-tag-well-formed
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-COVERS-TAG-WELL-FORMED-001
+core:
+  title: Write every per-case covers tag as a full acceptance URN
+  given: >-
+    A single test case in a test file has a per-case covers tag (the stack's case-level
+    acceptance binding construct, supplied by the profile) directly above it, binding
+    that ONE case — not the file — to acceptances
+  when: the tester writes, edits, or encounters (existing, unchanged) any such tag
+  then: >-
+    Every tag in the block MUST be a full acceptance URN in the shape the profile
+    declares for acceptance URNs, never a bare or partial ID missing the URN scheme or
+    its domain segment
+  prefer:
+    - >-
+      Before tagging: identify the acceptance this exact case exercises, confirm its
+      stimulus reaches that behavior, and that a behavioral assertion witnesses the
+      declared outcome.
+    - >-
+      Several acceptance URNs in one tag only when one case genuinely proves several
+      acceptances.
+    - >-
+      Per-case tags plus the file-level binding (two-level binding): many cases to one
+      acceptance without one acceptance per file.
+  avoid:
+    - Bare or partial IDs missing the acceptance URN scheme or domain segment.
+    - >-
+      Valid URNs added for coverage credit when the case does not exercise and assert
+      them; fiction the static check cannot catch.
+  unless:
+    - >-
+      The case has no covers tag: none is required; the file-level binding still applies.
+  why: >-
+    A malformed tag is strict because it binds nothing while looking exactly like a
+    working binding; tags are semantic claims too, so precision needs them well-formed
+    and true.
+  evidence:
+    - >-
+      The convention check reports no malformed covers tag in the scanned test files
+      (all existing tags, not only changed ones).
+    - >-
+      A reviewer confirms each tagged case's stimulus reaches the named acceptance
+      behavior and at least one behavioral assertion witnesses its declared outcome
+      (semantic truth is outside the check's static reach).
+  verification:
+    - >-
+      Collect the per-case covers tag block directly above each test case and validate
+      every tag in it (multiple URNs per tag line allowed) against the profile's
+      acceptance URN shape; scan all existing tags, not only changed lines.
+    - >-
+      Only the tag's SHAPE is validated; resolving a well-formed URN to an actual
+      acceptance under the plan root is a graph-level concern outside this check.
+    - Cases without any covers tag produce no finding.
+    - >-
+      A well-formed but semantically false tag is outside the check's static reach;
+      guidance (prefer/avoid) must prevent that gaming.
+    - >-
+      Disposition strict, severity 3: any malformed tag fails; strict because a
+      malformed tag binds nothing while looking to a reviewer like a working binding.
+    - >-
+      File scope: every test file of the stack, identified the way the profile assigns
+      the test role (runner configuration, test scripts, test-runner imports, or the
+      check's scanned set); filename patterns are a non-exhaustive discovery hint, never
+      a gate. The test role is implied by the test-file context, not inferred from
+      paths.
+    - >-
+      Activation combination: (test-file kind AND a per-case covers tag present, added
+      or edited) OR a reported malformed-covers-tag finding; the finding is an
+      alternative trigger, not a prerequisite, and the guidance applies while writing
+      well-formed tags too, when no finding exists.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test_file
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - per_case_covers_tag_present_added_or_edited
+        observability: needs_new_observer
+      - fact: role
+        values:
+          - unit_test
+          - acceptance_test
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - malformed_covers_tag
+        observability: needs_new_observer
+    fires:
+      - >-
+        Adding a per-case covers tag above a test case in a test file of the stack,
+        whatever the file is named.
+      - >-
+        Editing an existing per-case covers tag, e.g. adding a second acceptance URN to
+        the same tag.
+      - >-
+        A pre-existing, unchanged malformed covers tag in a test file is reported by the
+        convention check; it must be fixed even though the diff did not touch it.
+      - >-
+        A tag names an ID that corresponds to no genuine acceptance; its shape is still
+        validated.
+    doesNotFire:
+      - A test case with no covers tag at all; the file-level binding still applies.
+      - >-
+        Editing only the file-level acceptance binding (the file header); that is
+        governed by the binding-declared convention.
+      - >-
+        Checking whether a well-formed URN resolves to an acceptance; that is a
+        graph-level concern.
+      - >-
+        Files not recognized as test files of the stack (no runner configuration or test
+        script, no test-runner import, not in the check's scanned set).
+      - Non-test source files.

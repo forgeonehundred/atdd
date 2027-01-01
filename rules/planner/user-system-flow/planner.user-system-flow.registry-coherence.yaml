@@ -1,0 +1,119 @@
+rule_id: planner.user-system-flow.registry-coherence
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: "1942"
+core:
+  title: Keep the user/system flow registry and per-train documents mutually coherent
+  given: >-
+    At CONFIRM, the corpus contains a user/system flow registry (profile:
+    layout.registries#user_system_flow_registry) and per-train documents at the
+    per-train document location (profile: layout.locations#user_system_flow_documents),
+    whatever this plan changed.
+  when: The planner confirms a plan.
+  then: >-
+    Every user/system-flow-registry row must name a path that resolves to an existing
+    file anywhere on disk, and every per-train document at the per-train document
+    location (profile: layout.locations#user_system_flow_documents), other than registry
+    sidecars (profile: layout.locations#user_system_flow_document_sidecars), must be
+    named by a registry row: no dangling rows, no orphan documents.
+  prefer:
+    - >-
+      Plan a user/system flow's registry row and document as one change, both derived
+      from its user_system_flow_id.
+    - Remove a user/system flow's row and document together.
+    - Fix pre-existing dangling rows or orphan documents before confirming.
+  avoid:
+    - >-
+      Writing a row before its document exists (dangling row): consumers resolve through
+      it and some crash.
+    - >-
+      Leaving a document no row names (orphan document): inert, but residue of
+      document-before-registry ordering.
+    - Counting registry sidecars as per-train documents.
+  unless:
+    - >-
+      Registry sidecars at the per-train document location (profile:
+      layout.locations#user_system_flow_document_sidecars) are not per-train documents,
+      so they need no registry row.
+  why: >-
+    Consumers resolve user/system flows through the registry, so a row naming an absent
+    file breaks them; unregistered documents are residue of document-before-registry
+    ordering and must be reportable.
+  evidence:
+    - >-
+      The corpus-wide user/system flow registry / per-train document coherence check
+      passes at CONFIRM.
+    - >-
+      Each failure identifies the user/system flow, the direction (dangling row or
+      orphan document), the registry value and the document value.
+  verification:
+    - >-
+      Corpus-wide check at CONFIRM: evaluated over the whole corpus, not only artifacts
+      touched by the current plan; pre-existing violations are findings, and any finding
+      blocks confirmation.
+    - >-
+      Dangling direction: for each registry row, the named path must resolve to an
+      existing file anywhere on disk, with no repository boundary; a target outside the
+      repository is still checked, and a missing external target is still reported. The
+      target location is not restricted to the per-train document location, and no
+      sidecar exclusion applies to this direction.
+    - >-
+      Orphan direction: each per-train document at the per-train document location
+      (profile: layout.locations#user_system_flow_documents) must be named by some
+      registry row; registry sidecars (profile:
+      layout.locations#user_system_flow_document_sidecars) are excluded from this
+      enumeration only.
+    - >-
+      Each finding reports the user/system flow, the direction (dangling row or orphan
+      document), the registry value and the document value.
+    - >-
+      Disposition strict: fails on every finding, no advisory mode, no ratchet baseline
+      (severity 3); enforcement is confirm-blocking.
+    - >-
+      The check reports dangling rows as findings instead of crashing the way registry
+      consumers do when they resolve a row to an absent file.
+    - >-
+      The check does not cover coherence inside the registry-sidecar trees; those are
+      governed by their own rules.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - user/system flow registry
+          - per-train document
+        observability: observable_now
+      - fact: finding
+        values:
+          - dangling row (a registry row names a path that resolves to no file)
+          - orphan document (no registry row names the document)
+        observability: needs_new_observer
+    fires:
+      - >-
+        At CONFIRM, any user/system-flow-registry row names a path that does not resolve
+        to an existing file, wherever that path points, inside or outside the
+        repository.
+      - >-
+        At CONFIRM, a per-train document at the per-train document location (not a
+        registry sidecar) is named by no registry row.
+      - >-
+        A dangling row or orphan document already existed before this plan, and the plan
+        only edits unrelated content: confirmation still checks and reports it.
+      - >-
+        A plan adds, renames, moves or removes a user/system flow row or document
+        without updating the other side.
+    doesNotFire:
+      - >-
+        Orphan direction only: registry sidecars at the per-train document location are
+        not enumerated as per-train documents needing a row; a registry row naming a
+        missing sidecar path is still a dangling row.
+      - >-
+        A content-only edit to a user/system flow document when every row resolves and
+        every document is registered (the corpus is coherent in both directions).
+      - Coherence inside the registry-sidecar trees, which is governed by its own rules.

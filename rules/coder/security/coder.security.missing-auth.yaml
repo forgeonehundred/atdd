@@ -1,0 +1,109 @@
+rule_id: coder.security.missing-auth
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+  aliases:
+    - SECURITY-MISSING-AUTH-001
+core:
+  title: Authorise inside every state-changing boundary handler
+  given: >-
+    A boundary handler (route / handler / endpoint, in the stack's route-handler idiom)
+    for POST, PUT, PATCH or DELETE in non-test production source.
+  when: >-
+    The handler exists in the inspected source (any in-scope mutating handler, changed
+    or not).
+  then: >-
+    The handler body MUST itself perform a recognisable authorisation guard (in the
+    stack's guard idiom) before any write.
+  prefer:
+    - >-
+      Invoke the authorisation guard first in the handler and let it reject (throw or
+      return early) before any write, e.g. the boundary establishes the authenticated
+      principal as its first step, then performs the mutation.
+    - >-
+      If the handler delegates to a wrapper that authorises internally, invoke it by a
+      recognised guard name, or add the wrapper / project guard name to the rule's
+      recognised set.
+  avoid:
+    - >-
+      Relying on auth performed in a sibling route or another handler — it protects
+      nothing for this handler.
+    - >-
+      Suppressing the rule because the project uses its own guard helper instead of
+      adding that helper's name to the recognised set.
+    - >-
+      Adding auth requirements to GET/HEAD reads to satisfy the rule (out of scope;
+      creates noise on the most common route in the codebase).
+  unless:
+    - GET and HEAD handlers are out of scope (reads).
+    - Test files are excluded.
+  why: >-
+    A mutating handler with no auth call is the shape that leaks writes; public GETs are
+    normal in a hypermedia-driven app (they are how page fragments load), so requiring
+    auth on reads would be noise on the most common route — only mutating methods are
+    checked, deliberately.
+  evidence:
+    - >-
+      The rule's missing-authorisation check reports no finding for any mutating handler
+      in the inspected non-test source.
+    - >-
+      Reviewer sees the guard inside each mutating handler's own body, before any write.
+  verification:
+    - >-
+      The check locates each mutating boundary handler (a POST/PUT/PATCH/DELETE route
+      entry, or a mutating-method branch of a generic handler, per the stack's
+      route-handler idiom), delimits THAT handler's own body, and reports the handler
+      when no recognisable authorisation guard appears inside it.
+    - >-
+      mutating_route: a POST, PUT, PATCH or DELETE handler; GET (and HEAD) out of scope.
+      Test files are excluded from the check.
+    - >-
+      authorisation_step: a recognisable guard inside the handler body. The recognised
+      set is broad on purpose — the rule asks whether the author considered auth at this
+      handler at all, not which helper they used; it does not enforce one blessed
+      helper.
+    - >-
+      Project-specific guards or authorising wrappers are supported by adding their
+      names to the recognised set.
+    - >-
+      Detection follows the stack's route-handler and guard idioms: where routes are
+      plain entries/branches and authorisation is an ordinary call, detection is
+      call-based (inside the handler body), not signature-based.
+    - Severity 4; disposition strict.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - boundary
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+      - fact: operation
+        values:
+          - mutating_route_handler_present
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - missing_auth_finding
+        observability: needs_new_observer
+    fires:
+      - >-
+        A boundary declares a POST/PUT/PATCH/DELETE route entry (new or pre-existing)
+        whose handler body contains no recognised authorisation guard.
+      - >-
+        A generic boundary handler has a mutating-method branch with no guard inside
+        that branch's body.
+      - >-
+        A mutating handler relies on an auth guard invoked in a sibling route or
+        elsewhere, not in its own body.
+    doesNotFire:
+      - GET or HEAD handlers (public reads, e.g. fragment loads).
+      - Test files.
+      - >-
+        A mutating handler whose body invokes a recognised guard (or a project guard
+        whose name has been added to the recognised set).

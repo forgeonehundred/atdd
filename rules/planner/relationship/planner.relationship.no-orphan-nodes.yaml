@@ -1,0 +1,121 @@
+rule_id: planner.relationship.no-orphan-nodes
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 3.119.0
+  aliases:
+    - PLANNER-RELATIONSHIP-NO-ORPHAN-NODES-001
+core:
+  title: Reference every convention node in at least one relationship edge
+  given: >-
+    The repository has convention nodes (convention artifacts each carrying a rule id)
+    and a directed relationship graph over those ids; this holds for all nodes,
+    pre-existing or newly planned.
+  when: >-
+    Relationship-graph coverage is evaluated, or you plan any change touching convention
+    nodes or graph edges.
+  then: >-
+    Ensure every non-excluded convention node's rule id appears as the source or target
+    of at least one relationship-graph edge; a node referenced by no edge is an orphan
+    and is refused.
+  prefer:
+    - >-
+      For each orphan (new or pre-existing), author at least one edge — via the
+      profile's relationship-edge authoring command
+      (tooling.commands#author_relationship) — with it as source or target, using a real
+      relationship type/foundation to a semantically related node.
+    - Plan the edge in the same change that introduces or renames a node.
+  avoid:
+    - Treating 'no dangling edges' as enough — the graph must cover every node.
+    - >-
+      Placeholder edges to unrelated nodes or with arbitrary type/foundation to silence
+      the check.
+    - >-
+      Moving a real node into an excluded path or excluded id namespace to escape the
+      check.
+  unless:
+    - >-
+      The node lies in this check's excluded scope — excluded paths and excluded id
+      namespaces — whose exact contents are owned by the stack realization.
+  why: >-
+    Reverse half of graph integrity: the forward check forbids edges to missing nodes,
+    this forbids nodes no edge reaches — no dangling edges AND no orphan nodes.
+  evidence:
+    - >-
+      Graph-coverage check reports zero orphan nodes: every non-excluded convention rule
+      id appears as the source or target of at least one edge in the relationship graph.
+    - >-
+      Each newly authored edge names a real relationship type/foundation and a
+      semantically related counterpart node.
+    - The forward check (no edge references a missing node) also passes.
+  verification:
+    - >-
+      Node set: every convention artifact recognized by the profile's convention-node
+      file pattern and carrying a rule id in the profile's convention-node identifier
+      field (idiom.convention_graph#convention_node_id_field), excluding nodes in this
+      check's excluded scope (excluded paths and id namespaces); the exact exclusion
+      list is owned by the realization's checker, not the stack-wide scan-exclusion
+      list. Evaluated over the whole graph, not just changed nodes.
+    - >-
+      Orphan: a convention node whose rule id (read via
+      idiom.convention_graph#convention_node_id_field) is referenced by no edge endpoint
+      (the profile's relationship-edge endpoint fields,
+      idiom.convention_graph#relationship_edge_endpoints) in any relationship-graph
+      edge.
+    - >-
+      The check targets the repository's directed convention-node relationship graph
+      (located via the profile), whose edges connect node rule ids.
+    - >-
+      Orphans = node rule ids − (all edge sources ∪ all edge targets, both read via
+      idiom.convention_graph#relationship_edge_endpoints); any non-empty result fails.
+    - >-
+      Severity 3; disposition strict: the rule fails on every finding; no advisory mode
+      and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - convention_node
+          - relationship_graph
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            orphan node — a non-excluded convention node referenced by no
+            relationship-graph edge
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - convention node added
+          - convention rule id renamed
+          - relationship edge removed
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - convention
+          - rule id
+          - relationship
+          - graph edge
+          - orphan
+          - graph validation
+        observability: observable_now
+    fires:
+      - >-
+        Graph validation finds a pre-existing non-excluded convention node referenced by
+        no edge, even though the current plan adds, renames or removes no node or edge.
+      - >-
+        A plan adds a new convention node (a convention artifact carrying a rule id) but
+        authors no relationship edge naming it.
+      - A plan renames a convention's rule id and the edges still name only the old id.
+      - >-
+        A plan deletes the last relationship edge that referenced a given convention
+        node.
+    doesNotFire:
+      - A convention node lies in this check's excluded paths.
+      - A convention node's id lies in this check's excluded id namespaces.
+      - A convention artifact that carries no rule id.
+      - >-
+        Every non-excluded node already appears as the source or target of at least one
+        edge.

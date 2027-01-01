@@ -1,0 +1,107 @@
+rule_id: planner.docs.adr-registry-derived-regenerate-never-hand-type
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-ADR-001
+core:
+  title: >-
+    Produce decision-registry entries by regenerating from the records' decided edges,
+    never by hand
+  given: >-
+    A documentation corpus whose decision-record location holds decision records, and a
+    decision registry (a derived projection of those records) that exists or must be
+    created
+  when: >-
+    You plan or author a change that would alter the registry's entries, including
+    decision-record adds, renames and removals, and edits to a record's declared
+    identity or decided edge
+  then: >-
+    Produce the registry's entries by regenerating them from the decision records and
+    their declared decided edges; never type them by hand.
+  prefer:
+    - >-
+      Regenerate rather than edit: run the stack's registry generator (from the
+      profile), which rewrites the generated region.
+    - >-
+      Declare the generated region where the list belongs, using the stack's region
+      markers (from the profile). The generator writes only between them, one entry per
+      decision record keyed by the record's declared identity, from the same documents
+      the check reads.
+  avoid:
+    - >-
+      Typing an entry into the registry. If you find yourself doing that, the entry
+      belongs in a decision record with a declared decided edge instead.
+    - >-
+      Writing decision content into the registry. It holds references to the decisions,
+      never the decisions themselves.
+  unless: []
+  why: >-
+    The registry's job is to make the set of decision records navigable. The moment a
+    human types an entry into it, the set has two sources of truth. A hand-maintained
+    list of decisions drifts from the decisions, which is precisely the failure class
+    ATDD exists to kill, reproduced inside the documentation system itself. Deriving the
+    registry makes drift impossible rather than detectable. The registry is a
+    projection, never a typed list (spec 2 §5.2, §6).
+  evidence:
+    - >-
+      The plan or session shows the stack's registry generator (from the profile) run
+      after the decision-record change, with no hand-typed registry entries.
+    - >-
+      The diff inside the generated region matches the generator's output. Edits outside
+      the region are limited to surrounding prose and inserting the region markers.
+  verification:
+    - >-
+      Drift check, bidirectional: the registry's generated region is compared against
+      the set of decision records and their declared decided edges — a record missing
+      from the region, or an entry naming a record that is absent or renamed, is a
+      finding. Only the generated region is compared; the registry's surrounding prose
+      is out of scope.
+    - >-
+      The check covers drift only. Provenance — whether an entry was typed by hand
+      rather than regenerated — is not mechanically observable; a reviewer or LLM judges
+      it from the plan or session.
+    - Severity 2.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - decision registry
+          - decision record
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - delete
+        observability: observable_now
+      - fact: change
+        values:
+          - registry entry typed by hand instead of regenerated
+        observability: llm_judged
+    fires:
+      - >-
+        A plan or plan artifact tells someone to type, add or delete a registry entry by
+        hand.
+      - >-
+        A decision record is added, renamed or removed, or its declared identity or
+        decided edge is edited, and the plan updates the registry without running the
+        generator.
+      - >-
+        A decision's content (rationale, choice) is written into the registry instead of
+        a decision record.
+    doesNotFire:
+      - >-
+        Hand-editing the registry's title or introductory prose outside the generated
+        region.
+      - >-
+        Hand-inserting the generated-region markers where the list belongs; the
+        generator then fills the region.
+      - >-
+        A plan that regenerates the registry with the stack's generator after the
+        decision-record change.
+split_of: planner.docs.adr-registry-derived

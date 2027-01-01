@@ -1,0 +1,124 @@
+rule_id: coder.hypermedia.swap-oob-carries-id
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - HTMX-OOB-ID-001
+core:
+  title: Give every out-of-band swap element the id it swaps into
+  given: >-
+    Markup — any artifact kind the profile classifies as markup (idiom.markup_kinds) —
+    contains an element marked with the profile's out-of-band swap construct
+    (idiom.markup#oob_swap_construct): a fragment of a response that updates a region
+    other than the requesting element's target (a badge, a flash region, a count).
+  when: >-
+    Any such element exists in the repository or is written or edited, including edits
+    touching only its id.
+  then: >-
+    The element carrying the out-of-band swap construct MUST itself carry the id naming
+    the element it replaces — on its own opening tag, in an accepted id-binding form
+    (idiom.markup#markup_id_binding), never only on a wrapper.
+  prefer:
+    - >-
+      Give the out-of-band fragment the id of the region it updates (for example a count
+      badge) so the fragment lands in that region.
+    - >-
+      Put the id on the out-of-band element itself; the hypermedia client reads the
+      destination from the element carrying the swap construct.
+    - Smoke-test that the id matches an element existing in the current document.
+  avoid:
+    - >-
+      An out-of-band swap element carrying only a class attribute and no id has no
+      destination and is silently dropped.
+    - Putting the id on a wrapper element.
+    - >-
+      Debugging the boundary, its handlers or the response headers for "returned but the
+      page doesn't update" before checking the out-of-band id.
+  unless:
+    - >-
+      The id is supplied as a dynamic expression binding on the element itself: the
+      binding is present; whether it resolves is a runtime concern.
+    - >-
+      In-band swaps: a swap construct whose destination is the requesting element's
+      declared target (a selector, not an id) is out of scope.
+  why: >-
+    The hypermedia client matches an out-of-band element to its destination by id;
+    without one it silently discards the fragment — no error, no warning, no swap. The
+    boundary logs a successful response and the markup arrives, so this most frequent
+    hypermedia silent bug sends people debugging code that is not wrong.
+  evidence:
+    - >-
+      The stack's static markup check reports no out-of-band swap element lacking an id
+      on its own opening tag.
+    - >-
+      A reviewer confirms each out-of-band swap element carries an id (in an accepted
+      binding form) on the same element, not a wrapper.
+    - >-
+      A smoke test shows the out-of-band fragment actually updates the page (the id
+      resolves to an existing element) — the static check cannot see an id that matches
+      nothing.
+  verification:
+    - >-
+      A static markup check locates every occurrence of the profile's out-of-band swap
+      construct, extracts the enclosing opening tag with a quote-aware scan (a '>'
+      inside an attribute value does not end the tag early), and flags the element when
+      that tag carries no id in an accepted binding form.
+    - >-
+      Only the opening tag of the element carrying the out-of-band swap construct is
+      inspected; an id on an ancestor or wrapper does not satisfy the rule.
+    - Dynamically expression-bound ids count as present; resolution is not checked.
+    - >-
+      In-band swap occurrences (destination: the requesting element's declared target)
+      are ignored.
+    - >-
+      Ids that match no element in the current document are dropped just as silently but
+      are NOT detectable by this static check; they require a smoke test (a separate
+      obligation).
+    - >-
+      Scope is repository-wide over the profile's markup kinds (idiom.markup_kinds), the
+      markup-check language scope (tooling.language_scopes#markup_check) and scan roots
+      (roots.scan): every out-of-band swap element present is covered, changed or not,
+      including pre-existing violations.
+    - >-
+      Severity 2; disposition strict (per-rule metadata carried by the rule, not by the
+      profile).
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            markup — the artifact kinds of idiom.markup_kinds, in the languages of the
+            markup-check scope (tooling.language_scopes#markup_check)
+        observability: observable_now
+      - fact: finding
+        values:
+          - out-of-band swap element without an id on its own element
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            any edit to markup containing an out-of-band swap element (including edits
+            that only add/remove/move its id)
+        observability: needs_new_observer
+    fires:
+      - >-
+        A response fragment contains an element marked for an out-of-band swap that
+        carries only a class attribute, no id.
+      - >-
+        An out-of-band swap element's id sits on a wrapper element rather than on the
+        element carrying the swap construct.
+      - >-
+        An edit removes or moves the id of an existing out-of-band element while the
+        swap construct itself is unchanged.
+      - >-
+        A pre-existing out-of-band swap element without an id is present in the
+        repository, even if untouched by the current diff.
+    doesNotFire:
+      - >-
+        An element uses an in-band swap whose destination is a declared target
+        (selector-based, not id-based).
+      - An out-of-band swap element carries a dynamically bound expression id.
+      - An out-of-band swap element carries a literal id on its own opening tag.

@@ -1,0 +1,88 @@
+rule_id: planner.criteria.metric-mapping-table-totality
+kind: family
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+core:
+  title: Keep the dimension->metric table total over the plan artifact schema's enums
+  given: >-
+    The convention's dimension->metric default table, or the plan artifact schema's
+    dimension/direction enums.
+  when: You edit either.
+  then: >-
+    The table keeps exactly one row per dimension x direction pair of the schema enums'
+    product, at the schema's exact spelling, each naming a metric_id or the `unmapped`
+    sentinel with its reason recorded in the convention's unmapped-pairs registry.
+  prefer:
+    - >-
+      Where the schema's direction enum carries more than one spelling of one intent,
+      give every spelling of that intent the same metric_id.
+    - Key rows at the schema's exact spelling — the schema owns both vocabularies.
+    - >-
+      Write each unmapped reason so a reader can tell a deliberate omission from a
+      missing row.
+  avoid:
+    - A missing or misspelled row that lets a pair fall through silently.
+    - Mapping one spelling of an intent but not its synonym.
+    - >-
+      Reusing the metric chosen for one intent ('less of this is better') as the default
+      for the opposite intent of the same dimension — mark the pair `unmapped` instead.
+  unless: []
+  why: >-
+    Nothing may fall through the table silently; a plan artifact whose
+    dimension+direction spelling is missing or misspelled in the table maps to no metric
+    without anyone noticing.
+  evidence:
+    - >-
+      A regression check pins the table as total over the plan artifact schema's
+      dimension x direction enums.
+    - >-
+      A reviewer checks one row per dimension x direction pair of the schema's enums,
+      equal metric_ids for synonym spellings of one intent, and a recorded reason for
+      each `unmapped` pair.
+  verification:
+    - >-
+      Check shape: dimension -> direction -> metric_id, keyed on the plan artifact
+      schema's dimension and direction enums and total over their product — every legal
+      pair a plan artifact can carry has exactly one row, at the schema's exact
+      spelling, naming a metric_id or the `unmapped` sentinel; each unmapped pair states
+      its reason, so a reader can tell a deliberate omission from a missing row. The
+      schema owns both vocabularies.
+    - >-
+      Disposition advisory, severity 2 (source-level metadata): the check reports a
+      non-total table; it does not gate the run.
+    - >-
+      The check covers only the table's totality over the schema enums. It does not
+      judge the choice of metrics for mapped pairs, and it does not check plan artifacts
+      for executable bars or for unmapped pairs stating their own metric — companion
+      rules of the same family cover those.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - convention
+          - schema
+        observability: observable_now
+      - fact: operation
+        values:
+          - edit
+        observability: observable_now
+      - fact: finding
+        values:
+          - dimension or direction enum/table row changed
+        observability: needs_new_observer
+    fires:
+      - >-
+        A planner adds a dimension to the plan artifact schema — the table needs a new
+        row for every direction value
+      - >-
+        A planner changes a pair from `unmapped` to a metric, or declares a new unmapped
+        pair
+      - A planner renames a direction spelling in the schema
+    doesNotFire:
+      - >-
+        Authoring or editing a plan artifact without touching the table or the schema's
+        enums — companion rules of the same family govern executable bars and unmapped
+        pairs that must state their own metric
+split_of: planner.criteria.metric-mapping

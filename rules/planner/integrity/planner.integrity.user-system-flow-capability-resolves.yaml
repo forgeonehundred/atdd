@@ -1,0 +1,117 @@
+rule_id: planner.integrity.user-system-flow-capability-resolves
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - ATDD-BUN-PLANNER-USER_SYSTEM_FLOW-CAPABILITY-RESOLVES
+core:
+  title: List only declared product capabilities in a user/system flow
+  given: >-
+    A non-excluded plan artifact contains a user/system flow whose product capability
+    list names product capabilities (changed or not).
+  when: >-
+    The plan is authored, edited or checked — a user/system flow's product capability
+    list is written, a product capability declaration is renamed or removed, or existing
+    plans are validated.
+  then: >-
+    Every product capability the user/system flow's product capability list names is
+    declared as a product capability declaration with a matching product capability URN.
+  prefer:
+    - Declare the missing product capability as a product capability declaration.
+    - Or remove the product capability from the user/system flow.
+    - >-
+      When renaming or removing a product capability declaration, update every
+      user/system flow that lists it in the same change.
+  avoid:
+    - >-
+      Listing a product capability in a user/system flow that has no product capability
+      declaration — a user/system flow ordering a product capability that does not exist
+      cannot run.
+    - >-
+      Declaring an empty placeholder product capability solely to silence the check
+      instead of planning the product capability or removing it from the user/system
+      flow.
+  unless:
+    - >-
+      Vendored and generated trees are never scanned (the stack-wide exclusion list,
+      profile: roots.excluded).
+  why: >-
+    A user/system flow ordering a product capability that does not exist cannot run.
+    Product capability membership is the train-specific case of reference resolution.
+  evidence:
+    - >-
+      The stack's plan-integrity check reports no unresolved user/system flow product
+      capability across all non-excluded plans.
+    - >-
+      For each product capability named in each user/system flow's product capability
+      list, a reviewer finds a matching product capability declaration.
+    - >-
+      The rule has a failing fixture (a user/system flow listing an undeclared product
+      capability) that the check rejects.
+  verification:
+    - >-
+      Check: every entry in a scanned user/system flow's product capability list must
+      match a declared product capability URN; any unmatched entry is a finding.
+    - >-
+      Scan scope: applies to every scanned user/system flow, not only changed ones;
+      pre-existing unresolved product capability references are findings regardless of
+      what the current edit touched.
+    - >-
+      Never scan the stack-wide excluded vendored and generated trees (profile:
+      roots.excluded); the exact classification of what is vendored or generated is
+      owned by the stack's checker.
+    - Severity 3; disposition strict.
+    - >-
+      Enforced by the stack's plan-integrity check, held to the same per-rule checks as
+      every convention: a statement, strict disposition, a failing fixture, relationship
+      edges. The concrete detector, validator and finding ids of this rule are
+      realization details.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow plan artifact
+          - product capability plan artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - "plan integrity check: unresolved user/system flow product capability"
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow product capability list added or edited
+          - product capability declaration renamed or removed
+        observability: needs_new_observer
+    fires:
+      - >-
+        Checking any non-excluded plan, including an unchanged one, whose user/system
+        flow's product capability list already names a product capability with no
+        matching product capability declaration.
+      - >-
+        A planner edits only a product capability's content in a plan where some
+        user/system flow already lists an undeclared product capability — the
+        pre-existing unresolved reference is still a finding.
+      - >-
+        A planner adds a product capability reference to a user/system flow's product
+        capability list without a matching product capability declaration in the plan.
+      - >-
+        A planner renames or deletes a product capability declaration while a
+        user/system flow still lists the old reference.
+      - >-
+        A user/system flow lists a product capability reference with a typo that matches
+        no declared product capability.
+    doesNotFire:
+      - >-
+        Every product capability named in every non-excluded user/system flow's product
+        capability list has a matching product capability declaration.
+      - >-
+        Plan-like artifacts inside the stack's never-scanned vendored and generated
+        trees (profile: roots.excluded).
+      - >-
+        Edits to a product capability's content that keep its product capability
+        declaration, provided every user/system flow product capability reference in the
+        scanned plans resolves to a declared product capability (pre-existing unresolved
+        references still fire).

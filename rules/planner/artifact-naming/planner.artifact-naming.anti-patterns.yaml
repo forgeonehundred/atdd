@@ -1,0 +1,100 @@
+rule_id: planner.artifact-naming.anti-patterns
+kind: anti_pattern
+status: active
+metadata: {}
+core:
+  title: Avoid the catalogued artifact-naming anti-patterns
+  given: >-
+    A plan, product capability, DESIRED OUTCOME, acceptance or doc you author or review
+    declares, uses or references artifact names
+  when: You write, rename, use or review an artifact name
+  then: The artifact name matches none of the catalogued anti-patterns.
+  prefer:
+    - Colons between hierarchy levels; a dot only before a variant
+    - Always lead with the theme
+    - Name only the public artifact; internals stay internal
+    - Only hierarchy levels that add distinction; a specific aspect
+  avoid:
+    - >-
+      wrong_separator_for_hierarchy: a dot between hierarchy levels instead of a colon;
+      fix: use colons between hierarchy levels
+    - >-
+      wrong_separator_for_variant: a colon before the variant instead of a dot; fix: use
+      a dot only before the variant
+    - "missing_theme: a name with no theme; fix: lead with the theme"
+    - >-
+      too_many_dots: more than one variant segment, encoding internal detail; fix: name
+      only the public artifact, internals stay internal
+    - >-
+      unnecessary_hierarchy: hierarchy levels that add no distinction; fix: keep only
+      the levels that add distinction
+    - "generic_aspect: a vague, generic aspect; fix: make the aspect specific"
+    - >-
+      theme_in_aspect: the theme token repeated inside the aspect; fix: drop the theme
+      token from the aspect
+  unless: []
+  why: >-
+    Artifact names are contract keys between product capabilities; these forms break the
+    theme:aspect.variant grammar, leak internals, or make names vague or duplicative.
+  evidence:
+    - >-
+      Every artifact name declared, used or referenced in the authored or reviewed
+      planner files matches none of the seven catalogued anti-patterns
+    - >-
+      For each flagged name, the fix follows the catalogued correction (bad name -> why
+      -> fix)
+  verification:
+    - >-
+      A check classifies every candidate artifact name extracted from the artifact-name
+      positions of the authored or touched planner files (produce/consume lists,
+      contract keys, artifact references) against the seven catalogued anti-patterns,
+      whether the name is new, renamed or pre-existing.
+    - >-
+      Extraction must not pre-filter on the theme:aspect[.variant] shape: candidates are
+      taken from artifact-name positions so malformed names (missing theme, wrong
+      separators) are inspected and flagged.
+    - >-
+      Each flagged name is reported with its catalogued correction in bad name -> why ->
+      fix form.
+    - theme_in_aspect matches when the aspect starts with or contains the theme token.
+    - >-
+      The check does not cover code identifiers, file names or variable names that are
+      not artifact names, nor work that declares, uses or references no artifact names.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - artifact
+          - artifact name
+          - contract
+          - produce
+          - consume
+          - product capability
+          - DESIRED OUTCOME
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan
+          - product capability manifest
+          - acceptance
+          - contract/artifact declaration
+          - planner doc
+        observability: observable_now
+      - fact: change
+        values:
+          - artifact name present in authored or touched planner file
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - artifact-name anti-pattern match
+        observability: needs_new_observer
+    fires:
+      - >-
+        Planner declares a new artifact name in a product capability's produce/consume
+        list
+      - Planner renames an artifact in a plan or acceptance
+      - Planner writes a doc or acceptance that uses or references artifact names
+      - Planner reviews a plan containing an existing malformed artifact name
+    doesNotFire:
+      - Planner work that declares, uses or references no artifact names
+      - Code identifiers, file names or variable names that are not artifact names

@@ -1,0 +1,67 @@
+rule_id: planner.desired-outcome.object-of-control
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Name the plan artifact's object of control as a kebab-case noun phrase
+  given: A planner is authoring or revising a plan artifact
+  when: >-
+    the plan artifact's object of control (the controlled subject of the plan artifact)
+    is set or changed
+  then: >-
+    Synthesize the specific thing being controlled or manipulated as a kebab-case noun
+    phrase.
+  prefer:
+    - A specific noun phrase in kebab-case naming the controlled subject.
+  avoid:
+    - >-
+      Verbs, actions or full sentences as the object of control instead of a noun phrase.
+    - Non-kebab-case forms (spaces, camelCase, snake_case, uppercase).
+  unless: []
+  why: >-
+    A plan artifact is scoped to one object of control, and the plan artifact's
+    statement template consumes it, so it must be a specific, consistently formatted
+    noun phrase.
+  evidence:
+    - >-
+      Each plan artifact's object-of-control value matches a kebab-case pattern and
+      reads as a noun phrase naming a specific controlled subject.
+  verification:
+    - >-
+      Check every plan artifact's object-of-control value against the pattern: a
+      kebab-case noun phrase (lowercase words joined by single hyphens).
+    - >-
+      Coverage split: the kebab-case form is mechanically checkable; whether the value
+      reads as a noun phrase naming the specific controlled subject is not mechanically
+      decidable and is judged.
+    - >-
+      Scope: the check applies when an object of control is set or changed; edits to
+      other parts of a plan artifact (e.g. its acceptance wording) and work that creates
+      or changes no plan artifact are out of scope.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - plan artifact
+          - object of control
+        observability: observable_now
+      - fact: change
+        values:
+          - plan artifact added
+          - plan artifact's object-of-control field added or modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - object of control not kebab-case
+          - object of control not a noun phrase
+        observability: llm_judged
+    fires:
+      - >-
+        Planner authors a new plan artifact and must state what it controls or
+        manipulates.
+      - Planner edits an existing plan artifact's object of control.
+    doesNotFire:
+      - >-
+        Planner edits only a plan artifact's acceptance wording without touching its
+        object of control.
+      - Work on code or tests that does not create or change a plan artifact.

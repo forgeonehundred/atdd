@@ -1,0 +1,118 @@
+rule_id: tester.red.fails-first
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+  aliases:
+    - TESTER-RED-FAILS-FIRST-001
+    - BUN-RED-FAILS-FIRST-001
+core:
+  title: RED tests carry a guaranteed-fail marker
+  given: A test whose declared phase is RED
+  when: the RED test is written, edited, or scanned by the RED gate
+  then: >-
+    Each RED test MUST contain at least one accepted guaranteed-fail marker from the
+    stack's accepted marker vocabulary (supplied by the profile).
+  prefer:
+    - >-
+      Write the behavioral oracle first (required by red-behavioral-assertion): derive
+      it from the bound acceptance's Given/When/Then so it fails because the behavior is
+      not implemented correctly.
+    - >-
+      Then add one marker after the declared stimulus runs, using one of the stack's
+      accepted guaranteed-fail markers.
+    - >-
+      Remove the marker in GREEN only once the behavioral assertion carries the proof
+      and passes.
+  avoid:
+    - Using the marker as the only meaningful reason the test is red.
+    - Throwing before the declared stimulus is exercised.
+    - >-
+      Wrapping a vacuous or already-passing case in the test runner's expected-failure
+      wrapper construct.
+    - >-
+      Weakening the behavioral assertion because the marker already guarantees failure.
+  unless: []
+  why: >-
+    Failing-first is a runtime property no static check can observe; the marker is the
+    decidable structural proxy. It aids the check; it is not the RED objective or the
+    behavioral oracle. The rule is complementary to red-behavioral-assertion: that rule
+    asks whether the case encodes the missing behavior, while this rule gives the static
+    gate evidence that the artifact is intentionally in RED. A test whose only
+    meaningful reason for failing is an unconditional marker, a throw before the
+    stimulus, or a failing wrapper around an otherwise passing case is mechanically red
+    while the acceptance remains unproven.
+  evidence:
+    - >-
+      The check finds at least one accepted marker in every RED-phase file; a reviewer
+      confirms each RED case carries one.
+    - >-
+      The case also contains the behavioral witness required by red-behavioral-assertion.
+    - Running the target case confirms it reaches the intended behavior.
+    - >-
+      Causal check: apart from the structural marker, the behavioral oracle would still
+      fail for the expected missing-behavior reason without relying on the unconditional
+      marker.
+  verification:
+    - >-
+      Disposition: strict — a RED-phase file containing none of the accepted markers is
+      a violation; severity 3 in the reference realization.
+    - >-
+      The check is file-level: it flags a RED-phase file that contains none of the
+      accepted markers anywhere in the file; it does not report per-case absence when
+      another case in the file supplies a marker, even though the obligation is stated
+      per test.
+    - >-
+      Only RED-phase files are scanned; files declaring GREEN or REFACTOR, files with no
+      declared phase (that is the phase-declared rule's finding), and non-test
+      production source files are out of scope.
+    - >-
+      The check is exactly the structural proxy: whether a test actually fails first is
+      a runtime property it cannot observe; runtime failure is confirmed by running the
+      case.
+    - >-
+      The accepted marker list is profile data defining the marker vocabulary; it is not
+      a filter on which test files or languages are in scope.
+    - >-
+      The stack's expected-failure wrapper constructs are markers, not self-skips;
+      no-self-skip deliberately does not flag them.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: phase
+        values:
+          - RED
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            a RED-phase test file containing none of the accepted guaranteed-fail
+            markers (whole-file result, not per-case)
+        observability: observable_now
+    fires:
+      - >-
+        A test file whose declared phase is RED contains none of the accepted
+        guaranteed-fail markers anywhere in the file.
+      - >-
+        A test file in any of the stack's languages declares phase RED and contains none
+        of the accepted markers (the marker vocabulary is a construct list, not a
+        language eligibility filter).
+      - >-
+        A test file whose declared phase is RED contains only behavioral assertions and
+        no accepted marker appears anywhere in the file (the obligation still applies to
+        each case, but this check's finding is file-level).
+    doesNotFire:
+      - A test file whose declared phase is GREEN or REFACTOR.
+      - A test file with no declared phase (that is the phase-declared rule's finding).
+      - A non-test production source file.
+      - >-
+        A RED case that has a marker but lacks a behavioral witness (that is
+        red-behavioral-assertion's finding, not this marker check's).
+      - >-
+        Flagging the stack's expected-failure wrapper as a self-skip (no-self-skip
+        deliberately does not flag it).

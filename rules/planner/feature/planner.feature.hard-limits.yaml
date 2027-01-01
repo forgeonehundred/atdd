@@ -1,0 +1,102 @@
+rule_id: planner.feature.hard-limits
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Split any feature exceeding 2 new tables, 2 async jobs, or 2 integrations
+  given: A feature whose scope includes tables, async jobs, or integrations
+  when: >-
+    The planner authors, revises, or reviews the feature, or finds during any phase that
+    the feature is over-limit
+  then: >-
+    If the feature has more than 2 new tables, more than 2 async jobs, or more than 2
+    integrations, split it so that every resulting feature stays within all three
+    limits.
+  prefer:
+    - >-
+      Split along the excess. Move the extra tables, jobs, or integrations into a
+      separate feature with its own acceptance.
+  avoid:
+    - >-
+      Leaving a feature that exceeds any one limit unsplit, or treating the limits as
+      advisory.
+    - >-
+      Gaming the count, e.g. merging distinct jobs or tables into one, or wrapping
+      several dependencies behind one facade.
+    - >-
+      Excluding existing jobs or integrations from the count. Only tables are limited to
+      new ones.
+  unless: []
+  why: >-
+    Tables bring maintenance, schema-evolution, and performance cost. Async jobs bring
+    operational complexity (monitoring, retry, inconsistency). Integrations bring
+    external dependencies, security exposure, and failures you cannot control.
+  evidence:
+    - >-
+      For every feature, the reviewer counts new tables, async jobs, and integrations
+      and confirms each count is <= 2.
+    - >-
+      If the original scope exceeded any limit, the plan shows the split into features
+      that each satisfy all three limits.
+  verification:
+    - >-
+      Hard per-feature ceilings that force a split: new tables <= 2, async jobs <= 2,
+      integrations <= 2. The comparison is inclusive: a count <= 2 passes, > 2 requires
+      a split.
+    - >-
+      Each limit is checked independently: exceeding any one is a violation even when
+      the other two are within bounds.
+    - >-
+      Count scope: only tables are qualified as 'new'; every async job and every
+      integration the feature uses counts, whether new or already existing.
+    - >-
+      The rule has no phase restriction: a phase signal only routes an over-limit
+      feature found during implementation or review back to the planner; it is not an
+      exclusion.
+    - >-
+      Counting a feature's resources from plan prose is a judgement-based finding; a
+      structured counter would be a new observer in the realizing stack, so verification
+      otherwise relies on the reviewer's count.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - feature
+          - plan
+          - split
+          - scope
+          - table
+          - async job
+          - integration
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - feature plan
+          - feature definition
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+          - implementation
+          - review
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - feature has >2 new tables
+          - feature has >2 async jobs
+          - feature has >2 integrations
+        observability: llm_judged
+    fires:
+      - A planned feature introduces 3 new tables.
+      - A feature uses 3 async jobs, even if some of them already exist.
+      - A feature depends on 3 integrations, even if some of them are already wired up.
+      - >-
+        During implementation or review, a feature turns out to exceed one of the
+        ceilings.
+    doesNotFire:
+      - >-
+        A feature with exactly 2 new tables, 2 async jobs, and 2 integrations (the limit
+        is not exceeded).
+      - >-
+        A feature that touches more than 2 existing tables but adds at most 2 new ones,
+        and stays within the job and integration ceilings.

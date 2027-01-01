@@ -1,0 +1,68 @@
+rule_id: shared.traceability.source-tested-by-resolves
+metadata:
+  disposition: strict
+core:
+  title: Resolve every implementation testing witness to an identified test
+  given: An implementation source declares one or more testing witnesses
+  when: >-
+    the implementation testing witnesses are checked for resolution (at any time,
+    regardless of which files changed)
+  then: Each implementation testing witness must resolve to an identified test.
+  prefer:
+    - >-
+      Point each testing witness at a concrete, identified test that exists, and update
+      the witness in the same change when that test is renamed or moved.
+  avoid:
+    - Leaving a testing witness that names a missing, renamed or ambiguous test.
+    - Creating placeholder or empty tests only so a witness resolves (metric gaming).
+  unless: []
+  why: >-
+    Implementation-to-test links chain with test-to-plan links into
+    plan→test→implementation closure; a dangling witness breaks that chain.
+  evidence:
+    - The traceability-closure check passes for the implementation testing witnesses.
+    - >-
+      For each testing witness, the referenced test can be located and uniquely
+      identified.
+  verification:
+    - >-
+      Strict disposition: any unresolved witness is a failure; no advisory mode, no
+      ratchet baseline.
+    - >-
+      Repository-wide scope: all implementation testing witnesses are checked, not only
+      those in changed files; pre-existing unresolved witnesses are in scope.
+    - >-
+      The resolution target is any test of the stack's test inventory, irrespective of
+      the test file's language or kind.
+    - >-
+      Runs as a validator inside the stack's convention checks; the concrete validator
+      id is a realization detail of the stack.
+    - >-
+      Presupposes the companion rule that requires testing witnesses to be declared (a
+      witness can only resolve once declared) and runs alongside the companion rule that
+      resolves test bindings; the absence of a witness is not covered here.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - implementation source declaring a testing witness
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - unresolved implementation testing witness
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any implementation source in the repository (changed or not) declares a testing
+        witness that names a test not present among the repository's tests.
+      - >-
+        A test referenced by an implementation testing witness has been renamed, moved
+        or deleted so the witness no longer resolves.
+      - A testing witness points to a test that cannot be uniquely identified.
+    doesNotFire:
+      - >-
+        An implementation source declares no testing witness (that absence is governed
+        by the companion rule that requires testing witnesses to be declared).
+      - >-
+        Every implementation testing witness in the repository resolves to an identified
+        test.

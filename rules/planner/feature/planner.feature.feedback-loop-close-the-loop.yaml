@@ -1,0 +1,91 @@
+rule_id: planner.feature.feedback-loop-close-the-loop
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Feedback-loop must close the loop
+  given: "A feature is marked kind: feedback-loop."
+  when: You author or revise its plan artifacts and acceptances.
+  then: >-
+    Declare at least one smoke acceptance with a close_the_loop block containing both
+    consumer_reacted and drift_resolved.
+  prefer:
+    - >-
+      Define success as all three: (a) producer detected a condition and emitted a
+      correction, (b) consumer received and reacted (consumer_reacted), and (c) the
+      producer's predicate no longer fires next cycle (drift_resolved).
+  avoid:
+    - >-
+      Acceptances that stop at 'producer emitted a correction' without proving the
+      consumer reacted.
+    - >-
+      Proving the consumer reacted without proving the drift is gone on the next cycle.
+    - >-
+      A close_the_loop block missing either required field, or placing it on a non-smoke
+      acceptance.
+  unless: []
+  why: >-
+    A feedback loop only works if the correction is consumed and the triggering
+    condition disappears; emission alone proves nothing about the loop closing.
+  evidence:
+    - >-
+      The feedback-loop feature has at least one acceptance of smoke type whose
+      close_the_loop block contains consumer_reacted and drift_resolved.
+    - The stack's convention check for this rule reports no finding for the feature.
+  verification:
+    - >-
+      Scope gate: the rule applies only when the feature's kind is feedback-loop; any
+      other kind is not applicable. Path, file-kind and task-term facts — including the
+      profile's plan-artifact location and filename patterns — are retrieval hints only,
+      never gates; the source imposes no path or task-word restriction.
+    - >-
+      Require at least one smoke acceptance carrying a close_the_loop block; the stack's
+      validator for this rule reports a finding for a feedback-loop feature otherwise.
+      The validator and finding ids are realization details. Any acceptance-ID shape
+      shown in the realization is an illustrative example, not a required pattern; the
+      stack's generic smoke-acceptance identification shape, if one exists, belongs to
+      the profile, not to this rule.
+    - >-
+      Term close_the_loop = the required smoke-acceptance block for a feedback loop;
+      required fields: consumer_reacted and drift_resolved; both must be present.
+    - >-
+      Success semantics: (a) producer detected a condition and emitted a correction, (b)
+      consumer received and reacted, AND (c) the producer's predicate no longer fires
+      next cycle (drift resolved). Field presence alone does not satisfy success if the
+      acceptance proves only producer emission.
+  activation:
+    facts:
+      - fact: change
+        values:
+          - "feature declares kind: feedback-loop"
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - feature
+          - acceptance
+        observability: observable_now
+      - fact: task_term
+        values:
+          - feedback-loop
+          - close_the_loop
+          - drift
+          - SMOKE
+        observability: observable_now
+    fires:
+      - >-
+        A feature of kind feedback-loop is authored or edited and has no smoke
+        acceptance at all.
+      - >-
+        A feedback-loop feature has a smoke acceptance but its close_the_loop block is
+        missing, or lacks consumer_reacted or drift_resolved.
+      - >-
+        A feedback-loop feature's close_the_loop block lists both fields, but the
+        acceptance only proves the producer emitted a correction (not that the consumer
+        reacted and the predicate stops firing next cycle).
+    doesNotFire:
+      - Feature whose kind is anything other than feedback-loop.
+      - >-
+        Feedback-loop feature with at least one smoke acceptance whose close_the_loop
+        block contains consumer_reacted and drift_resolved AND whose acceptance proves
+        all three parts of success: correction emitted, consumer reacted, drift no
+        longer fires next cycle.

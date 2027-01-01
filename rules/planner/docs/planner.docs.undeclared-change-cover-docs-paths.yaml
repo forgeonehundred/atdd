@@ -1,0 +1,137 @@
+rule_id: planner.docs.undeclared-change-cover-docs-paths
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - DOCS-DECLARATION-002
+core:
+  title: Declare every documentation path the change touches, by exact path
+  given: >-
+    A plan's work has a recorded documentation declaration, and the convention core
+    supplies its change set.
+  when: that change set is evaluated.
+  then: >-
+    Every added, modified or deleted path in the authored documentation tree exactly
+    equals some declared documentation artifact's `path` or some declared removal
+    artifact's `from`.
+  prefer:
+    - Declare exact paths at RATIFY, before the work begins.
+    - >-
+      To remove a document, declare a removal artifact whose `from` is the removed path.
+      The removal artifact is the declaration construct's removal action with its `from`
+      field, both bound by the plan-syntax profile entry. Removing a document is a
+      documentation change.
+    - >-
+      If an unplanned change IS a documentation change, the declaration was wrong at
+      RATIFY. Re-ratify.
+  avoid:
+    - >-
+      Widening the declaration to absorb a change that is not a documentation change,
+      such as a typo fix in a rendered artefact or a path you did not mean to touch. Do
+      not touch the documentation tree instead.
+    - Relying on a prefix or glob to cover files. Coverage is exact-path only.
+  unless:
+    - >-
+      Paths in generated documentation output never need to be declared. They are
+      generated output: a rendered site changing is a consequence of an authored change,
+      and requiring it would make every declaration carry generated paths.
+    - >-
+      No declaration is recorded at all. That case belongs to the core declaration
+      check, not to this rule.
+  why: >-
+    Deciding whether a change SHOULD have been declared is semantic and cannot be done
+    deterministically. Detecting that a work with a recorded documentation declaration
+    touched the documentation tree without declaring it can be, and it catches the same
+    drift from the other side. The core check verifies that declared paths were touched,
+    and this part verifies that touched paths were declared. Neither check closes the
+    loop alone.
+  evidence:
+    - >-
+      Every added, modified or deleted change-set path in the authored documentation
+      tree but not in generated documentation output exactly equals some declared
+      artifact's `path` or some declared removal artifact's `from`.
+    - >-
+      Deleted documentation paths are checked too. The declaration form for a removal is
+      a removal artifact whose `from` is the deleted path.
+    - Each undeclared documentation change is reported as a violation.
+  verification:
+    - >-
+      Input: the change set of added, modified or deleted paths under evaluation, handed
+      over by the convention core. The check reads it and never computes it.
+    - >-
+      Covered means the changed path is string-equal to some declared artifact's `path`,
+      or to the `from` of a declared removal artifact. A removal artifact is one whose
+      action is the declaration construct's removal action and whose covered-path field
+      is `from`; the action vocabulary and both coverage fields are bound by the
+      plan-syntax profile entry (profile: idiom.plan_syntax#documentation_artifacts).
+      `from` counts as coverage only on a removal artifact. Prefix and glob matches do
+      not count.
+    - >-
+      Scope: paths in the authored documentation tree (profile: roots.docs), excluding
+      generated documentation output (profile: roots.generated). Deleted paths are in
+      scope.
+    - >-
+      If no documentation declaration is recorded, defer to the core declaration check.
+      This rule fires only when a declaration exists and does not cover the change set.
+    - >-
+      The check needs knowledge of the documentation tree: which root is authored
+      documentation and which subtree beneath it is generated output. The structure
+      profile supplies this knowledge.
+    - >-
+      Strict disposition, severity 2: every undeclared documentation change is a
+      violation; there is no advisory mode and no ratchet baseline.
+    - >-
+      Generated documentation output is excluded because it is build output: a
+      rendered-site change is a consequence of an authored change, not an authored
+      change.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - documentation_declaration
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - change_set_supplied
+          - added
+          - modified
+          - deleted
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - authored_documentation
+          - "!generated_documentation_output"
+        observability: needs_new_observer
+    fires:
+      - >-
+        A documentation declaration is recorded. The change set modifies a path in the
+        authored documentation tree. No declared artifact's `path` equals it, and no
+        declared removal artifact's `from` equals it either.
+      - >-
+        A documentation declaration is recorded. The change set deletes a path in the
+        authored documentation tree. No declared artifact's `path` equals it, and no
+        declared removal artifact's `from` equals it either.
+      - >-
+        A declaration is recorded and one artifact declares only a directory prefix. The
+        change set adds a file beneath that prefix. No declared artifact's `path` or
+        removal `from` exactly equals the added path, so the path is undeclared because
+        coverage is exact-path.
+    doesNotFire:
+      - >-
+        The only changed documentation paths are in generated documentation output,
+        which is generated build output.
+      - >-
+        No documentation declaration is recorded at all. That is the core declaration
+        check's concern.
+      - An empty change set is supplied. Nothing changed, so the result permits.
+      - >-
+        Every changed documentation path outside generated output exactly equals some
+        declared artifact's `path` or some declared removal artifact's `from`.
+      - All changed paths are outside the documentation tree.
+      - >-
+        No change set is supplied at all. The sibling part that handles the
+        absent-change-set case owns this case.
+split_of: planner.docs.undeclared-change

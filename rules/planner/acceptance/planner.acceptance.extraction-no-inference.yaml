@@ -1,0 +1,84 @@
+rule_id: planner.acceptance.extraction-no-inference
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Ask the user for missing acceptance context; never infer or suggest it
+  given: >-
+    You are extracting an acceptance and some context (e.g. which bounded slice of the
+    product it belongs to) is missing from what the user has stated.
+  when: You need to obtain or fill in that missing context.
+  then: >-
+    Obtain the missing context by asking the user directly — do not infer it and do not
+    offer suggestions.
+  prefer:
+    - >-
+      Pure conversational extraction: ask the user directly about the gap in the
+      acceptance's context.
+    - Wait for the user's answer before writing the context into the acceptance.
+  avoid:
+    - >-
+      Guessing (inferring) missing acceptance context from surrounding material and
+      writing it in.
+    - Offering suggestions or pre-filled candidate answers instead of asking directly.
+  unless: []
+  why: >-
+    No inference is the policy of asking rather than guessing missing acceptance
+    context; direct extraction supplies the context the abstract acceptance fields
+    require and keeps the acceptance complete and faithful to the user's intent.
+  evidence:
+    - >-
+      Every piece of acceptance context that was not in the user's original request
+      traces to a direct question asked of the user and the user's answer.
+    - >-
+      The conversation contains no inferred values or suggestion lists presented in
+      place of a direct question.
+  verification:
+    - >-
+      No mechanical detector covers this rule: whether any piece of acceptance context
+      is missing from the user's request or prior answers can only be judged by an LLM
+      today.
+    - >-
+      Acceptance context filled without a user-sourced answer is not observable today;
+      detecting it would need a new observer that traces the conversation to the drafted
+      artifact.
+    - >-
+      Compliance is the generic policy check 'asking rather than guessing', established
+      conversationally against the evidence items: context traces to direct questions
+      and answers, and no inferred values or suggestion lists appear in place of a
+      direct question.
+    - >-
+      Activation on file kinds goes through the plan_artifact role: the concrete planner
+      artifact kinds that trigger the rule are the structure profile's
+      roles.plan_artifact.kinds, not a list owned by the rule.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - acceptance
+          - plan
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - acceptance context missing from what the user supplied
+        observability: llm_judged
+      - fact: change
+        values:
+          - acceptance_context_filled_without_user_source
+        observability: needs_new_observer
+    fires:
+      - >-
+        Drafting an acceptance and the user has not said which bounded slice of the
+        product it belongs to.
+      - >-
+        Any acceptance context needed while extracting the acceptance is absent from the
+        user's request or prior answers.
+    doesNotFire:
+      - All acceptance context being used was explicitly stated by the user.
+      - >-
+        Work that is not acceptance extraction (e.g. coding against an already-complete
+        acceptance).

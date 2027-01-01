@@ -1,0 +1,95 @@
+rule_id: planner.user-system-flow.flow-router-home
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Place every flow router artifact under the flow router home
+  given: >-
+    A plan contains, or is gaining, flow router artifacts (new or existing); placement
+    is enforced at the CONFIRM phase, so it applies from the moment the flow router is
+    authored
+  when: >-
+    The planner authors, edits or moves a flow router artifact, or brings a plan
+    containing one to CONFIRM
+  then: Every flow router artifact lives under the flow router home.
+  prefer:
+    - >-
+      Place flow router artifacts under the flow router home when first authoring them,
+      rather than relocating them at CONFIRM
+    - >-
+      Ensure each flow router under the home has an entry in the registry index
+      (registration is a required obligation of the same enforced check; see
+      verification)
+  avoid:
+    - >-
+      Placing flow router artifacts alongside other plan-artifact kinds or in other plan
+      folders outside the flow router home
+    - Leaving a flow router artifact unregistered in the registry index
+  unless: []
+  why: >-
+    Other flow router rules (registry mirroring, guards, payloads, route resolution,
+    route-space admission) presuppose the homed and registered flow router set; an
+    artifact outside the home or registry is invisible to them.
+  evidence:
+    - >-
+      The confirm-phase placement check over every flow router artifact in the plan
+      passes
+    - >-
+      On failure the finding reports the flow router's id, its path, the expected home
+      and the actual home
+  verification:
+    - >-
+      Presence check over every flow router plan artifact in the plan, new and
+      pre-existing: each must lie beneath the expected flow router home; any path
+      beneath the home, not only directly under it, satisfies placement
+    - >-
+      Registration is mandatory, not advisory: every flow router under the home must
+      have an entry in the registry index at the profile's registry path; the
+      realization records a proposed split into its own registration convention, which
+      shares this check and does not remove the obligation here
+    - >-
+      The check runs at the CONFIRM phase and blocks confirmation; severity 3, strict
+      disposition
+    - >-
+      On failure the finding reports the flow router's id, its path, the expected home
+      and the actual home
+    - The check does not cover plan artifacts whose kind is not flow router
+  activation:
+    facts:
+      - fact: role
+        values:
+          - >-
+            plan artifact located under the flow router home
+            (layout.locations#flow_router_dir)
+          - >-
+            plan artifact that is the flow router registry index
+            (layout.registries#flow_router_registry)
+        observability: observable_now
+      - fact: task_term
+        values:
+          - flow router
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - flow router
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan reaches CONFIRM and contains any flow router artifact, new or pre-existing
+      - >-
+        A flow router artifact is authored, edited, moved or exists somewhere other than
+        under the flow router home
+      - >-
+        A flow router artifact under the flow router home has no entry in the registry
+        index
+    doesNotFire:
+      - A plan that contains no flow router artifacts
+      - >-
+        Plan artifacts whose subject kind is not flow router (any other plan-artifact
+        kind) when no flow router is present

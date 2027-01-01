@@ -1,0 +1,62 @@
+rule_id: planner.feature.footprint-scoring-map-bracket
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Map a feature's footprint points to its size bracket
+  given: A feature's footprint points have been computed, with the ceiling applied.
+  when: The planner assigns or revises the feature's size bracket.
+  then: "Map the points to a bracket: XS ≤5, S 6–10, M 11–15, L 16–25, XL ≥26."
+  prefer:
+    - Map the ceiled integer points, not the raw fractional sum.
+  avoid:
+    - >-
+      Choosing a bracket by feel, or copying the worked examples' size labels where they
+      disagree with the table.
+  unless: []
+  why: A fixed points-to-bracket table makes sizes comparable across features.
+  evidence:
+    - The stated bracket matches the points according to the bracket table.
+    - >-
+      The source examples ('... = 5 -> S'; '... = 3.5 -> ceil 4 -> S') label 5 and 4
+      points as S, but the table maps them to XS. The table governs (declared
+      interpretation).
+  verification:
+    - >-
+      A check verifies that each stated size bracket matches the computed points
+      according to the fixed bracket table, including the table's annotations: XS ≤5
+      points; S 6–10 points; M 11–15 points (decompose if necessary); L 16–25 points
+      (split); XL ≥26 points (split).
+    - >-
+      Where the source convention's worked-example size labels disagree with the bracket
+      table, the table is authoritative: the check does not fail plans that follow the
+      table, and flags the conflict to the rule owners; the example labels are left
+      unchanged.
+  activation:
+    facts:
+      - fact: change
+        values:
+          - feature size bracket added or edited
+          - feature footprint points added or edited
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - feature size bracket
+          - footprint
+          - size this feature
+        observability: llm_judged
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+    fires:
+      - >-
+        The planner assigns or revises a feature's size bracket after computing its
+        footprint points, during the planning phase — triggered either by an edit to the
+        feature's size bracket or footprint points (fact 0) or by task terms indicating
+        feature sizing (fact 1); either branch is sufficient, combined with phase =
+        planning (fact 2).
+    doesNotFire:
+      - Task text mentions sizes (S, M) without any feature footprint being computed.
+      - Sizing product capability complexity (a separate axis).
+split_of: planner.feature.footprint-scoring

@@ -1,0 +1,80 @@
+rule_id: planner.desired-outcome.lens-selection
+kind: family
+status: active
+metadata: {}
+core:
+  title: Pick exactly one quality lens per plan artifact
+  given: You are authoring or revising a plan artifact.
+  when: You assign its quality lens.
+  then: >-
+    Select exactly one catalog lens value (social, functional, or emotional) most
+    relevant to the work the plan artifact describes.
+  prefer:
+    - >-
+      social_lens (identity/belonging drives): belong = accepted by a group, align with
+      norms; stand_out = differentiate positively — uniqueness/status/taste/expertise;
+      affirm = reinforce an existing identity; aspire = become a better future self.
+    - >-
+      functional_lens (task-outcome qualities): efficiency = minimize
+      time/effort/resources; effectiveness = improve quality/accuracy/impact;
+      availability = accessible and operational when needed; adaptability = handle
+      new/changing requirements; sustainability = maintain performance over time.
+    - >-
+      emotional_lens (felt reactions): joy = pleasure when friction is removed; trust =
+      confidence it is reliable and safe; fear = anxiety about a negative outcome;
+      surprise = reaction to the unexpected; sadness = unhappiness from loss/blocked
+      goal; disgust = aversion to unethical/cluttered design; anger = frustration when
+      things fail; anticipation = hopeful expectation.
+  avoid:
+    - Several lenses on one plan artifact, or a value outside the catalog.
+    - A lens not matched to the described work.
+  unless: []
+  why: >-
+    The method asks for the one lens most relevant to the work, so the plan artifact is
+    framed by that quality alone.
+  evidence:
+    - >-
+      Each plan artifact carries exactly one lens reference whose value belongs to the
+      social, functional, or emotional catalog.
+    - >-
+      A reviewer judges the chosen lens as the most relevant to the plan artifact's
+      statement.
+  verification:
+    - >-
+      A structural check over plan artifacts confirms each declares exactly one lens
+      value drawn from the lens catalog, whose three categories carry the term ids
+      social_lens, functional_lens and emotional_lens; several lenses on one artifact,
+      or a value outside the catalog, fail.
+    - >-
+      The check covers only presence, uniqueness and catalog membership of the lens
+      value; whether the chosen lens is the most relevant to the described work is not
+      mechanically decidable and is judged (reviewer/LLM) against the plan artifact's
+      statement.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - plan artifact
+          - lens
+          - lens reference
+          - quality lens
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan artifact
+        observability: observable_now
+      - fact: change
+        values:
+          - plan artifact added
+          - plan artifact lens reference changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - lens not most relevant to the work
+        observability: llm_judged
+    fires:
+      - A plan author adds a new plan artifact to the plan tree.
+      - A plan author edits an existing plan artifact's statement or its lens reference.
+    doesNotFire:
+      - Editing acceptance test code without touching plan artifact definitions.
+      - Editing plan-tree metadata that contains no plan artifact entries.

@@ -1,0 +1,151 @@
+rule_id: tester.flow-router.user-system-flow-sequence-is-exercised
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+  aliases:
+    - BUN-TESTER-USER_SYSTEM_FLOW-SEQUENCE-001
+core:
+  title: >-
+    Test that each declared user/system flow runs its declared product capability
+    sequence, in order
+  given: >-
+    A consumer declares a flow router route space and a user/system flow with an ordered
+    product capability `sequence:` is reachable from a declared route
+  when: >-
+    the suite contains no test comparing that user/system flow's executed steps to its
+    declared sequence in order (a standing condition, whatever the current change)
+  then: >-
+    Some test MUST assert that the ordered steps the user/system flow runner reports
+    executing equal the user/system flow's declared product capability sequence, in
+    order — not merely which user/system flow was selected.
+  prefer:
+    - >-
+      Run the user/system flow through the real user/system flow runner, read the
+      expected order FROM the user/system flow's `sequence:` (product capability names),
+      and assert the executed steps equal it in order.
+    - >-
+      Pair it with a runtime that reads the plan: the paired coder-half rule makes the
+      runtime READ the declaration, and this rule makes the suite prove it OBEYS it —
+      worthless apart.
+  avoid:
+    - >-
+      Counting route-coverage / trace-binding tests: they prove WHICH user/system flow
+      was selected, not WHAT it ran.
+    - "Restating the expected sequence as literals: tracks a copy, not the declaration."
+    - >-
+      Asserting a sequence against a runtime that hardcodes it: proves only
+      self-consistent hardcoding.
+    - Set-membership or length-only checks.
+  unless:
+    - The consumer declares no flow router route space.
+    - >-
+      The user/system flow is reachable by no declared route; the rule follows the route
+      space.
+  why: >-
+    A runtime that reads the plan but is never tested can drift: the plan is edited, the
+    runtime dutifully runs the new sequence, and no test notices because none asserted
+    what ran (a whole replaced `sequence:` left a suite green). Both halves are needed
+    before 'the user/system flow definition is the source of truth' is checkable, not a
+    slogan.
+  evidence:
+    - >-
+      For every user/system flow reachable from a declared flow router route, at least
+      one test compares the runner's executed steps with the declared `sequence:` using
+      ordered equality.
+    - >-
+      The expected order in that test is loaded from the user/system flow definition,
+      not written as literals.
+    - >-
+      Mismatch check: if the executed steps diverge from the declaration (e.g. the
+      runner is altered to skip, reorder or hardcode product capabilities), at least one
+      test fails. Editing the declaration alone need not fail a correct test, because
+      both the runner and the expected order read the same declaration.
+  verification:
+    - >-
+      What the check compares: two ordered sequences — the declared `sequence:` of a
+      user/system flow definition, and the ordered steps the user/system flow runner
+      reports having executed. The obligation is that a test compares the two in order
+      (ordered equality, not set or length comparison).
+    - >-
+      Selection is not execution: tests proving route coverage, or that a run is
+      attributable to its declared route (route resolution / trace binding), are
+      statements about SELECTION. A user/system flow whose sequence is wrong is selected
+      correctly and runs the wrong thing — such tests do not discharge this rule.
+    - >-
+      Scope is the declared route space: the check enumerates every user/system flow
+      reachable from a declared flow router route; consumers with no route space and
+      unreachable user/system flows produce no finding. A user/system flow is satisfied
+      if ANY test in the suite discharges the obligation.
+    - >-
+      Standing condition: the obligation applies to the whole suite regardless of what
+      the current change touches. The primary trigger is a finding that enumerates
+      route-reachable user/system flows and reports each with no discharging test; the
+      observer for that finding still needs to be wired in (observability
+      needs_new_observer).
+    - >-
+      File-location matches for user/system flow and route definitions (the profile's
+      plan-artifact location) are heuristics only: they do NOT prove that a declared
+      flow router route space exists or that a user/system flow is route-reachable —
+      that semantic scope must be established by the finding observer (or an LLM reading
+      the definitions).
+    - >-
+      Task-term matches are a vocabulary hint only; absence of the terms does not exempt
+      an existing reachable user/system flow with no adequate test.
+    - >-
+      Severity 2; disposition strict: the enforcement run fails on every finding — no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow definition
+          - flow router route declaration
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            a user/system flow reachable from a declared flow router route has no test
+            anywhere in the suite that compares its executed steps to its declared
+            `sequence:` in order
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - user/system flow
+          - product capability
+          - sequence
+          - flow router
+          - route
+          - user/system flow runner
+        observability: observable_now
+      - fact: role
+        values:
+          - unit_test
+          - acceptance_test
+          - e2e_test
+        observability: observable_now
+    fires:
+      - >-
+        A consumer declares a flow router route space, a user/system flow is reachable
+        from a declared route, and no test in the suite asserts that user/system flow's
+        executed product capability steps against its declared `sequence:` in order —
+        even if the current task touches unrelated code.
+      - >-
+        For a route-reachable user/system flow, the only tests that exist assert which
+        user/system flow a route selected (route resolution / trace binding), and no
+        other test asserts the steps it executed.
+      - >-
+        For a route-reachable user/system flow, the only sequence test compares executed
+        steps against hardcoded literal product capability names, and no other test
+        reads the expected order from the user/system flow definition.
+    doesNotFire:
+      - >-
+        The consumer declares no flow router route space (even if files match the
+        user/system flow file-location patterns).
+      - A user/system flow definition exists but is reachable by no declared route.
+      - >-
+        One weak (selection-only or literal) test exists for a reachable user/system
+        flow, but another test already reads its declared `sequence:` and asserts the
+        runner's executed steps equal it in order.

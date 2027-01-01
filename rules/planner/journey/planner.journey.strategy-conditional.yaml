@@ -1,0 +1,111 @@
+rule_id: planner.journey.strategy-conditional
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Select between declared journey variants with deterministic guards and priorities
+  given: >-
+    Work involves mutually selected alternatives (workload classes, cache hit/miss,
+    fallbacks, recovery paths or similar); the plan artifact's current variant
+    resolution and journey continuations support this.
+  when: The alternatives are declared or changed.
+  then: >-
+    Select among the journey's declared linear variants using the plan artifact's
+    deterministic declared guards and priorities.
+  prefer:
+    - Declare a shortcut as its own declared variant.
+    - >-
+      Plan tests for matching and nonmatching guards, ambiguity/priority resolution,
+      errors and contract preservation.
+    - >-
+      Give every branch its own declared guard, variant and accepted artifacts (required
+      for each branch, not optional).
+  avoid:
+    - Undeclared bypasses.
+    - Ambiguous guard matching without new acceptance.
+    - Changed observable behavior without new acceptance.
+    - >-
+      Inferring unimplemented orchestration behavior from this pattern, or treating it
+      as a new runtime dispatch option.
+    - A branch missing a declared guard, variant or accepted artifacts.
+  unless: []
+  why: >-
+    The plan artifact's current variant resolution and journey continuations support
+    this pattern; unimplemented orchestration behavior cannot be inferred from a
+    pattern.
+  evidence:
+    - Each branch names its declared guard, variant and accepted artifacts.
+    - >-
+      Tests cover matching and nonmatching guards, ambiguity/priority resolution, errors
+      and contract preservation.
+    - >-
+      Existing plan and source validators apply; this pattern adds no independent
+      enforcement.
+  verification:
+    - >-
+      Advisory disposition, severity 3: guidance for agents, not independent enforcement.
+    - >-
+      Existing plan and source validators apply; this rule adds no independent
+      enforcement of its own.
+    - >-
+      Ambiguous guard matching and changed observable behavior are invalid without new
+      acceptance.
+    - >-
+      Every branch must have a declared guard, a declared variant and accepted artifacts.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - workload class
+          - cache hit
+          - cache miss
+          - fallback
+          - recovery path
+          - alternative
+          - variant
+          - shortcut
+          - branch
+          - guard
+          - priority
+          - dispatch
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan
+          - journey
+          - acceptance
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            declared variant, guard or priority added or changed in the plan artifact's
+            selection mechanism
+          - alternative path added or changed in a journey
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - the work involves mutually selected alternatives
+        observability: llm_judged
+    fires:
+      - >-
+        A journey must handle a cache hit and a cache miss with different declared
+        variants.
+      - A fallback or recovery path runs when the primary path cannot.
+      - Different workload classes need different linear variants.
+      - A shortcut that skips part of the normal variant is wanted.
+      - An existing alternative's steps, errors or observable behavior change.
+      - >-
+        A new runtime dispatch mechanism is proposed for selecting among alternatives
+        (boundary guidance applies).
+    doesNotFire:
+      - A journey has a single linear variant with no mutually selected alternatives.
+      - >-
+        Work's task text mentions a selection term (workload class, cache hit or miss,
+        fallback, recovery path, alternative, variant, shortcut, branch, guard, priority
+        or dispatch) while the work does not involve mutually selected alternatives and
+        does not propose a mechanism for selecting among them; task-text terms are hints
+        only and never sufficient triggers on their own.

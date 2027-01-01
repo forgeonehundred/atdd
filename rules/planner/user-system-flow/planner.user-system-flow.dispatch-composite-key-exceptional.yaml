@@ -1,0 +1,112 @@
+rule_id: planner.user-system-flow.dispatch-composite-key-exceptional
+kind: rule
+status: draft
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 3.127.0
+core:
+  title: >-
+    Admit composite dispatch keys only with a behavioral difference and a single
+    field:value discriminant
+  given: >-
+    A dispatch map routes artifacts to user/system flows, and a composite (artifact_urn,
+    discriminant) -> user_system_flow_id dispatch key exists or is proposed.
+  when: >-
+    That composite dispatch key is introduced, changed or assessed (in a plan,
+    acceptance, doc or review).
+  then: >-
+    Treat the composite key as exceptional: permit it only with a behavioral_difference
+    justification and a discriminant that is exactly one field:value.
+  prefer:
+    - >-
+      Key dispatch by artifact_urn alone; use a composite key only when there is a
+      behavioral difference to justify it.
+    - >-
+      State the behavioral_difference as the observable behavior that differs between
+      the routed user/system flows.
+    - Write the discriminant as exactly one field:value.
+  avoid:
+    - Composite keys with a missing or empty behavioral_difference justification.
+    - >-
+      Discriminants that are not exactly one field:value (e.g. several fields combined,
+      or no field:value at all).
+    - >-
+      Composite keys used for organisational convenience where user/system flow behavior
+      is the same.
+  unless: []
+  why: >-
+    The dispatch map is a registry mapping an artifact to a user/system flow by default;
+    unjustified composite keys break that default and hide why one artifact routes to
+    different user/system flows.
+  evidence:
+    - >-
+      Each composite entry in the dispatch map has a non-empty behavioral_difference and
+      a discriminant that is exactly one field:value.
+  verification:
+    - >-
+      A composite key is a dispatch key of shape (artifact_urn, discriminant) ->
+      user_system_flow_id; dispatch entries keyed by artifact_urn alone are outside the
+      check's scope.
+    - >-
+      The check flags a composite dispatch entry whose behavioral_difference
+      justification is missing or empty.
+    - >-
+      The check flags a composite dispatch entry whose discriminant is not exactly one
+      field:value.
+    - >-
+      The check scans the artifact that holds the dispatch entries; its concrete kind
+      comes from the profile's plan artifact kinds.
+    - "Disposition strict: every finding fails; severity 3."
+    - >-
+      A validator of this convention enforces it over the dispatch map; the concrete
+      validator/test id is realization-specific.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - dispatch map
+          - dispatch key
+          - user_system_flow_id
+          - composite key
+          - composite_key
+          - discriminant
+          - artifact_urn
+          - behavioral_difference
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            dispatch map / dispatch registry holding (artifact_urn[, discriminant]) ->
+            user_system_flow_id dispatch entries
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            composite (artifact_urn, discriminant) -> user_system_flow_id dispatch key
+            introduced
+          - composite dispatch key changed (discriminant or justification)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - composite dispatch key under assessment or reported by the convention check
+        observability: needs_new_observer
+    fires:
+      - >-
+        A composite (artifact_urn, discriminant) -> user_system_flow_id dispatch key is
+        added to the dispatch map, by any actor in any phase.
+      - >-
+        An existing composite dispatch key's discriminant or behavioral_difference
+        justification is changed.
+      - >-
+        A plan, review or audit assesses existing composite dispatch keys for
+        admissibility.
+      - A composite key is proposed whose discriminant combines two field:value pairs.
+    doesNotFire:
+      - A dispatch entry keyed by artifact_urn alone is added or changed.
+      - >-
+        User/system flow or product capability documents are edited without introducing,
+        changing or assessing any dispatch key.
+      - >-
+        A user/system flow handler is implemented without touching or assessing dispatch
+        keys.

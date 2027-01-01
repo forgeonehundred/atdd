@@ -1,0 +1,99 @@
+rule_id: planner.artifact-naming.verb-object-corpus-drift
+kind: policy
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+core:
+  title: >-
+    Report verb-object naming drift across the existing capability/feature corpus
+    without blocking
+  given: >-
+    A CONFIRM-phase run with product capability and feature artifacts already on disk,
+    whatever their history or conformance
+  when: >-
+    The corpus naming check scans those on-disk names, or the planner reads its drift
+    report
+  then: >-
+    Report every non-conforming capability/feature name (artifact kind, slug, reason)
+    with a total count, as advisory only — never block on it.
+  prefer:
+    - >-
+      Treat the count as the signal: a rising count means new drift entered outside the
+      authoring gate — the only actionable part; a falling count means debt was paid
+      opportunistically.
+  avoid:
+    - >-
+      Widening the naming lexicon to clear the report — it silences a rule that
+      correctly describes the corpus.
+    - >-
+      Turning the report into a blocking gate or failing a plan because the count is
+      non-zero.
+  unless: []
+  why: >-
+    The authoring-time naming gates read only the plan session's kept units, so
+    hand-renamed or out-of-session artifacts drift unnoticed; the count makes the drift
+    visible. The report stays advisory because renaming a named unit is unaffordable,
+    and a blocking rule with no affordable remedy gets ignored.
+  evidence:
+    - >-
+      The corpus check output lists each non-conforming capability/feature with artifact
+      kind, slug and reason, plus a total count (also reported when zero).
+    - >-
+      The check runs with advisory enforcement (severity 2): non-conforming names never
+      fail the run.
+    - >-
+      The naming lexicon was not widened to lower the count; a rise versus the previous
+      count is surfaced as new out-of-gate drift.
+  verification:
+    - >-
+      A naming-pattern check that runs on every confirm-phase (CONFIRM) run and scans
+      the product capability and feature names already on disk — the on-disk corpus, not
+      the plan session's kept units. How that corpus is enumerated is the checker's own
+      detail, deferred to the realization; no profile value is required for it.
+    - >-
+      Each finding reports the artifact kind, the slug (name) and the reason; the total
+      count is reported even when it is zero.
+    - >-
+      Disposition is advisory, severity 2, and load-bearing by design: the check reports
+      with a count and never blocks, never fails a run. Per-rule severity and
+      disposition belong to the rule (core verification), not to the profile.
+    - >-
+      The check does not cover the authoring path: naming a new product capability or
+      feature inside a plan session is gated by the authoring-time naming rules, and
+      anything authored through a plan session conforms by construction — this rule is
+      the corpus half, catching only hand-renamed or out-of-session artifacts.
+    - >-
+      Typical non-conformance reasons reported: the name leads with a noun; the name
+      carries an 'and' connective; rarely, the leading verb is genuinely missing from
+      the naming lexicon.
+    - >-
+      Count semantics: the count is the artefact — a rise versus the previous count is
+      surfaced as new drift that entered outside the authoring gate (the only actionable
+      signal); a fall means debt was paid opportunistically while the artifact was
+      already being touched for other reasons.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - product capability
+          - feature
+        observability: needs_new_observer
+    fires:
+      - >-
+        Every CONFIRM run: scan the existing product capability and feature names on
+        disk and report the non-conforming count, including when the count is zero and
+        when every artifact was authored through the plan session.
+      - >-
+        Interpreting a drift report (separate from running the check): the planner reads
+        the count and decides whether a rise signals new out-of-gate drift, or is
+        tempted to widen the naming lexicon or block on a non-zero count.
+    doesNotFire:
+      - >-
+        Naming a new product capability or feature inside a plan session — that
+        authoring path is gated by the authoring-time naming rules, not by this report.
+      - Phases other than CONFIRM.
