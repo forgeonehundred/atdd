@@ -1,0 +1,74 @@
+rule_id: planner.journey.strategy-cached-reuse-contracts
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: "Cached or incremental results: define reuse-safety contracts"
+  given: >-
+    Work includes an expensive, repeatable read or derivation with stable identities and
+    tractable dependencies
+  when: deciding to reuse its results or recompute only affected portions
+  then: >-
+    Reuse valid results, or recompute only affected portions, only where you define
+    cache key, freshness, invalidation, authorization, tenant isolation and side-effect
+    contracts that make reuse safe; a hit must never omit a required permission check or
+    mutation.
+  prefer:
+    - Reuse only where freshness and invalidation contracts make it safe.
+  avoid:
+    - A cache hit that skips a required permission check or mutation.
+  unless: []
+  why: >-
+    Unsafe reuse serves stale, cross-tenant or unauthorized results and silently skips
+    required mutations.
+  evidence:
+    - >-
+      The plan states cache key, freshness, invalidation, authorization, tenant
+      isolation and side-effect handling for the reused or incrementally recomputed
+      result.
+    - Every planned hit path still performs required permission checks and mutations.
+  verification:
+    - >-
+      Advisory guidance: severity 3, disposition advisory — not independent enforcement;
+      the stack's existing plan and source checks still apply.
+    - Check that no planned hit path omits a required permission or mutation.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - >-
+            expensive repeatable read or derivation with stable identity and tractable
+            dependencies
+        observability: llm_judged
+        note: >-
+          REQUIRED. All four criteria (expensive, repeatable, stable identity, tractable
+          dependencies) must hold; judged from the work content whether or not caching
+          is mentioned. No phase restriction.
+      - fact: task_term
+        values:
+          - cache
+          - cached
+          - incremental
+          - memoize
+          - recompute
+          - reuse
+          - hit rate
+        observability: observable_now
+        note: "OPTIONAL hint only: raises priority; neither necessary nor sufficient."
+    fires:
+      - >-
+        A component repeatedly performs an expensive read keyed by a stable identity
+        with tractable dependencies.
+      - >-
+        An expensive derived result is requested repeatedly and only parts change
+        between requests (incremental recompute candidate).
+    doesNotFire:
+      - A one-off or non-repeatable computation.
+      - A cheap read where recomputation costs nothing meaningful.
+      - >-
+        Reads without stable identity or with intractable dependencies (outside this
+        pattern's applicability; no guidance given for them).
+split_of: planner.journey.strategy-cached

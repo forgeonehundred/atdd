@@ -1,0 +1,101 @@
+rule_id: planner.acceptance.harness-vocabulary
+kind: family
+status: active
+metadata: {}
+core:
+  title: Use only the authoritative harness names and codes
+  given: >-
+    Any acceptance, criterion, URN, test or doc that names a harness or harness code.
+  when: A harness name or code is written, chosen, generated, read or mapped.
+  then: >-
+    Use a harness name that is a key of the stack's authoritative harness code map, with
+    exactly its mapped code.
+  prefer:
+    - >-
+      Draw every harness name and code from the authoritative harness code map: the name
+      is a key of the map and the code is used exactly as mapped (case-sensitive),
+      including the map's non-identity mappings.
+    - >-
+      Pick a harness whose typical-layer catalog entry includes the layer role under
+      test; a harness with no catalog entry has no typical layer, so it imposes no
+      layer-fit choice.
+  avoid:
+    - >-
+      Invented harness names or codes, and any spelling of a code other than its exact
+      mapped code, including case variants of the mapped code.
+    - A harness whose typical layers exclude the tested layer, without justification.
+  unless: []
+  why: >-
+    The harness vocabulary is authoritative: acceptance URNs embed the harness code and
+    criteria templates share the harness set, so non-canonical names or codes break URN
+    generation and harness lookup.
+  evidence:
+    - >-
+      Every harness name in the affected artifacts is a key of the authoritative code
+      map.
+    - Every harness code in acceptance URNs equals the mapped code exactly.
+    - Reviewer confirms the chosen harness's typical layers include the target layer.
+  verification:
+    - >-
+      A check verifies that every harness name used is a key of the profile's harness
+      code map, and that every embedded harness code equals the mapped code by exact,
+      case-sensitive comparison; the map (including any non-identity mappings) is
+      authoritative, so the check enforces the map's own code spellings, not a universal
+      casing rule.
+    - >-
+      Layer fit is judged against the profile's typical-layer catalog: a harness that
+      carries a code but has no catalog entry is not flagged for layer mismatch, and the
+      catalog covers layer fit only (its values carry layers, not per-harness
+      descriptions).
+    - >-
+      Whether an unjustified layer-excluded harness choice is justified is
+      reviewer-confirmed; an artifact scan for names and codes does not judge
+      justification.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - harness
+          - harness code
+          - acceptance
+          - acceptance URN
+          - criteria
+          - DESIRED OUTCOME
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - acceptance
+          - desired outcome
+          - criteria
+          - test
+          - doc
+        observability: observable_now
+      - fact: change
+        values:
+          - harness name or code written, chosen or changed
+          - acceptance URN harness segment written or changed
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - read or interpret a harness name/code
+          - map a harness name to its code or typical layers
+        observability: llm_judged
+      - fact: role
+        values:
+          - domain
+          - application
+          - integration
+          - presentation
+        observability: llm_judged
+    fires:
+      - An acceptance or criterion is authored and its harness declared.
+      - An acceptance URN embedding a harness code is written, generated or edited.
+      - A harness is chosen for a criterion targeting a given layer role.
+      - >-
+        An already-planned acceptance is implemented and its harness name/code must be
+        interpreted or mapped to its code.
+      - Docs or reviews name or explain a harness or harness code.
+    doesNotFire:
+      - >-
+        Work that neither names, chooses, reads nor maps any harness name or harness
+        code.

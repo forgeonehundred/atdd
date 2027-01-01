@@ -1,0 +1,71 @@
+rule_id: planner.journey.strategy-cached-runtime-placement
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: "Cached or incremental results: place cache work within implemented runtime"
+  given: >-
+    Work reuses or incrementally recomputes an expensive, repeatable read or derivation
+    with stable identities and tractable dependencies
+  when: deciding where the cache work or hit/miss routing runs
+  then: >-
+    Do not treat this pattern as providing a new runtime dispatch option, and do not
+    plan on orchestration behavior inferred from it that is not implemented.
+  prefer:
+    - Cache work can be internal to an already-implemented unit of the product.
+    - An explicit hit/miss route can use an existing, already-implemented mechanism.
+  avoid:
+    - >-
+      Citing this pattern as providing or authorizing a new runtime dispatch option for
+      cache hit/miss.
+    - Relying on unimplemented orchestration behavior inferred from this pattern.
+  unless: []
+  why: >-
+    The pattern is guidance only; plans that assume dispatch or orchestration that does
+    not exist cannot run.
+  evidence:
+    - >-
+      Planned cache placement does not rely on this pattern as the source of any new
+      runtime dispatch option (placements the pattern names include cache work internal
+      to an already-implemented unit of the product, or an explicit hit/miss route using
+      an existing, already-implemented mechanism; these are examples, not an exhaustive
+      or mandatory list).
+    - >-
+      The plan relies on no orchestration behavior that is unimplemented and only
+      inferred from this pattern.
+  verification:
+    - >-
+      Advisory pattern guidance (severity 3, disposition advisory); not independent
+      enforcement — existing plan and source validators apply.
+    - >-
+      Flag reliance on unimplemented orchestration behavior inferred from this pattern;
+      such behavior cannot be inferred from a pattern.
+    - >-
+      Activation requires the finding fact and applies no phase restriction; the
+      task-term fact is an optional hint only.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - >-
+            placement of cache/incremental work or a hit/miss route for an expensive
+            repeatable result with stable identity and tractable dependencies
+        observability: llm_judged
+      - fact: task_term
+        values:
+          - cache
+          - hit/miss
+          - incremental
+          - reuse
+        observability: observable_now
+    fires:
+      - >-
+        Deciding whether cache work lives inside an already-implemented unit of the
+        product or behind an explicit hit/miss route.
+      - A plan proposes an explicit hit/miss route for a reused result.
+    doesNotFire:
+      - Work outside the applicability criteria of this pattern.
+split_of: planner.journey.strategy-cached

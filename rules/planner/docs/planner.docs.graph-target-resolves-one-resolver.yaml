@@ -1,0 +1,59 @@
+rule_id: planner.docs.graph-target-resolves-one-resolver
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: Exactly one documentation-graph resolver
+  given: >-
+    The documentation-graph resolver: the one component that resolves the relationship
+    attributes of authored documents.
+  when: You plan code that resolves document relationship attributes.
+  then: >-
+    There MUST be exactly ONE documentation-graph resolver: every consumer resolves
+    document relationships through it, and no second implementation may be added.
+  prefer:
+    - >-
+      Call the existing resolver instead of re-resolving document relationship targets
+      locally in the consumer.
+  avoid:
+    - >-
+      A second resolver implementation — an independent lookup of document
+      relationships, for example inside another registry or inside a check.
+  unless: []
+  why: Reimplementations of the resolution diverge.
+  evidence:
+    - >-
+      There is exactly one resolver implementation. It may span several modules, and no
+      other code path resolves document relationship attributes.
+  verification:
+    - >-
+      A repository-wide check confirms there is exactly ONE implementation that resolves
+      document relationship attributes; the one resolver may span several modules, and
+      no other code path may resolve them.
+    - >-
+      Severity 1, disposition strict: the check fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - docs resolver
+          - documentation graph
+          - resolve relationships
+          - doc-id lookup
+        observability: observable_now
+      - fact: change
+        values:
+          - docs_resolver_source_changed
+          - new_doc_relationship_resolution_code
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan adds a second place that resolves document relationships, for example a
+        separate lookup inside another registry or inside a check.
+    doesNotFire:
+      - Pure document authoring with no resolver work.
+split_of: planner.docs.graph-target-resolves

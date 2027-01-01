@@ -1,0 +1,86 @@
+rule_id: coder.error-response.bare-string
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Error responses carry a structured, coded payload, never a bare string literal body
+  given: >-
+    Non-test source contains an error response: a response carrying a client-error or
+    server-error status (4xx/5xx)
+  when: >-
+    that error response's body is a bare string literal, whether the body or the status
+    was the part written or changed
+  then: >-
+    The error response MUST carry a structured payload with an error code, not a bare
+    string literal body.
+  prefer:
+    - >-
+      The boundary returns a coded, structured payload for the error and renders any
+      user-facing fragment separately.
+  avoid:
+    - A bare string literal as the body of an error response returned by the boundary.
+  unless:
+    - The response status is 2xx or 3xx (out of scope).
+    - The body is a variable or a rendered fragment, which is not a bare literal.
+    - The code is in a test file.
+  why: >-
+    Where the stack's presentation client renders the response body into the page the
+    user sees, a bare error string is not merely unstructured data a client must parse
+    but content rendered to the user verbatim, including whatever internal detail it
+    carries (a stack frame, a table name, an upstream message); the structured payload
+    is both the machine-readable contract and the boundary that stops internals leaking
+    into the page. This is sharper where bodies are rendered into the live page than in
+    a pure JSON API, which is why it is enforced rather than advised.
+  evidence:
+    - >-
+      The stack's convention check reports no finding of this rule (an error response
+      with a bare string literal body) on changed non-test files.
+    - >-
+      Reviewer sees no changed non-test error response with a bare string literal body;
+      where a literal body was replaced, it is a structured payload with an error code.
+      Bodies that are variables or rendered fragments are not in scope.
+  verification:
+    - >-
+      Severity 4; strict disposition: the rule fails on every finding; it is enforced,
+      not advisory.
+    - >-
+      A stack check flags an error response (a response with a 4xx/5xx status) whose
+      body is a bare string literal; the exact syntactic pattern matched (the stack's
+      response construct and its literal body form) is a realization detail of the
+      stack's checker.
+    - >-
+      The check does not flag: responses with a 2xx or 3xx status, whatever their body;
+      error responses whose body argument is a variable, an identifier, or a rendered
+      fragment (any non-literal expression); or code in test files. Which files count as
+      test files follows the stack's profile and the checker's classification, exactly
+      as the reference realization defers it.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source
+          - "!test"
+        observability: observable_now
+      - fact: change
+        values:
+          - response_with_error_status_and_literal_body
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - error-response.bare-string
+        observability: needs_new_observer
+    fires:
+      - >-
+        Non-test source returns an error response (a 4xx/5xx status) whose body is a
+        bare string literal, whatever the status value.
+      - >-
+        A change sets the status of a response with a string-literal body from a success
+        or redirect status to an error status (status-only change).
+    doesNotFire:
+      - A response with a 2xx or 3xx status, whatever its body.
+      - An error response whose body is a variable or a rendered fragment.
+      - Code in test files.

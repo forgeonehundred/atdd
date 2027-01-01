@@ -1,0 +1,111 @@
+rule_id: coder.dto.mapper
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep DTO mappers in the integration role
+  given: >-
+    A source file assigned to a layer role other than integration declares a DTO mapper
+    (a function translating between a DTO and a domain entity, recognised by the
+    profile's DTO-mapper name patterns), whether the declaration is pre-existing or
+    newly written
+  when: >-
+    code is written or the project is verified (all in-scope files are scanned, not only
+    changed ones)
+  then: >-
+    Place the DTO mapper in the integration role, where both the DTO and domain shapes
+    are legitimately visible.
+  prefer:
+    - Keep DTO-to-domain and domain-to-DTO translation in the integration role.
+    - "During GREEN: reuse an existing mapper for the same boundary when one exists."
+    - "During GREEN: add only the field mapping the current acceptance requires."
+    - "During GREEN: create a new mapper only for a genuinely new boundary translation."
+  avoid:
+    - Placing translation in the presentation or domain role as a shortcut.
+    - Moving domain behavior into the mapper.
+    - Migrating unrelated mappings while fixing this one.
+  unless:
+    - Test files and the stack's excluded vendored/build trees are never scanned.
+    - >-
+      An import of an external package, which resolves outside the project graph, is not
+      layer-checked.
+    - >-
+      A file that the profile's role assignment places in no layer role is outside this
+      rule rather than in violation of it.
+  why: >-
+    Mapping is translation across a boundary, which is what the integration role is for.
+    A mapper in the domain drags the wire format inward; one in presentation duplicates
+    itself once a second caller appears.
+  evidence:
+    - The current behavioral acceptance passes.
+    - >-
+      The mapper lives in the integration role and preserves the intended boundary (no
+      declaration matching the DTO-mapper name patterns outside the integration role).
+  verification:
+    - >-
+      A repository-wide check flags every function matching the profile's DTO-mapper
+      name patterns that is declared in a file assigned to any layer role other than
+      integration; existing declarations are included, not only diff additions.
+    - >-
+      Term dto_mapper: a function translating between a DTO and a domain entity, matched
+      by the profile's DTO-mapper name patterns. Term translation_layer: the integration
+      role, where a boundary crossing legitimately sees both sides.
+    - >-
+      Scope: test files and the stack's excluded vendored/build trees are never scanned;
+      the stack's checker owns the exact classification of which files count as test
+      files. Imports of external packages are not layer-checked; files with no layer
+      role are out of scope, not violations.
+    - >-
+      The check does not judge whether the mapper contains domain behavior or whether
+      unrelated mappings were migrated.
+    - Severity 3; disposition strict (every finding fails verification).
+  activation:
+    facts:
+      - fact: role
+        values:
+          - domain
+          - application
+          - presentation
+          - any non-integration layer role
+        observability: observable_now
+        note: >-
+          Role comes from the profile's role assignment; files with no layer role are
+          out of scope.
+      - fact: finding
+        values:
+          - DTO-mapper declaration outside the integration role
+        observability: needs_new_observer
+        note: >-
+          Needs a syntax-level scan of all in-scope files (not only the diff) detecting
+          any declared function matching the DTO-mapper name patterns outside
+          integration — existing, added, moved or changed declarations alike. The
+          stack's checker provides this at verify time.
+      - fact: task_term
+        values:
+          - DTO
+          - mapper
+          - mapping
+          - serialize
+          - wire format
+        observability: observable_now
+        note: >-
+          Advisory hint only: raises attention when writing code; never a prerequisite
+          for activation. The rule fires on the declaration finding whether or not the
+          task mentions these terms.
+    fires:
+      - A DTO-mapper function is added in a domain-role file.
+      - >-
+        A presentation-role file declares its own mapper converting a domain entity to a
+        DTO.
+      - >-
+        An already-existing, unchanged mapper declaration sits in a non-integration
+        layer role when the project is verified.
+      - A DTO mapper is moved out of the integration role into another layer role.
+    doesNotFire:
+      - The mapper is declared in an integration-role file.
+      - The mapper is declared in a test file or in an excluded vendored/build tree.
+      - The file is assigned to no layer role.
+      - Only an import of an external package (outside the project graph) is involved.

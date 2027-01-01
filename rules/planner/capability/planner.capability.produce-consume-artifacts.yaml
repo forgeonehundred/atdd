@@ -1,0 +1,98 @@
+rule_id: planner.capability.produce-consume-artifacts
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Give every product capability produce[] and consume[] entry its required fields
+  given: A product capability definition with produce[] and/or consume[] artifact lists
+  when: The planner adds or edits a produce[] or consume[] entry
+  then: >-
+    Every produce[] entry declares name, contract and telemetry (optional: to, urn,
+    version), and every consume[] entry declares name (optional: from, contract,
+    telemetry, urn, version).
+  prefer:
+    - >-
+      Write the contract and telemetry keys on every produce[] entry, even when their
+      values are null, as for an internal artifact (to: internal)
+    - Give produce[].to only internal or external; omitting it means external
+  avoid:
+    - Leaving out contract or telemetry keys on a produce[] entry
+    - A consume[] entry with no name
+    - >-
+      Fields other than the listed required/optional ones on produce[] or consume[]
+      entries
+    - >-
+      A from value outside capability:<slug>|system:<service>|appendix:<type>|internal,
+      or a to value other than internal|external
+  unless: []
+  why: >-
+    Produce/consume entries are the declared artifact interface that contract,
+    data-flow, semantic and telemetry-ownership checks resolve against, so their shape
+    must be uniform.
+  evidence:
+    - >-
+      Each produce[] entry has the name, contract and telemetry keys present, and only
+      the optional keys to/urn/version beyond them; null contract/telemetry values, as
+      for an internal artifact (to: internal), are allowed
+    - >-
+      Each consume[] entry has the name key present and only the optional keys
+      from/contract/telemetry/urn/version beyond it
+    - >-
+      to values are internal or external; from values, when present, match
+      capability:slug|system:service|appendix:type|internal
+  verification:
+    - >-
+      A static check scans each capability-definition manifest (discovered by path and
+      file kind, per the plan-artifact role in the profile) and validates every
+      produce[] and consume[] entry against the required/optional field lists in then:
+      produce[] requires name, contract, telemetry, with optional to (internal|external,
+      default external), urn, version; consume[] requires name, with optional from
+      (capability:slug|system:service|appendix:type|internal), contract, telemetry, urn,
+      version
+    - >-
+      Required means the key is declared on the entry; the check imposes no non-null
+      constraint and must not reject an entry whose contract/telemetry keys are present
+      with null values (an allowed case, not an exhaustive nullability rule)
+    - A missing produce[].to is treated as external
+    - >-
+      Entry-level activation (a produce[] or consume[] entry added or modified) needs a
+      diff-level observer of the manifest format; when no such observer is available,
+      that is an observation limitation of the check — entry-level changes go unobserved
+      and the rule does not thereby fire. Activation is not broadened: the check does
+      not fall back to validating capability-definition edits outside
+      produce[]/consume[] (for example description-only edits), which remain out of
+      scope
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - product capability definition manifest
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: change
+        values:
+          - produce[] or consume[] entry added or modified
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - product capability
+          - produce
+          - consume
+          - artifact
+        observability: observable_now
+    fires:
+      - Planner adds a new produce[] entry to a product capability definition
+      - Planner adds or edits a consume[] entry that declares an upstream artifact
+      - Planner authors a new product capability with both produce and consume lists
+    doesNotFire:
+      - >-
+        Editing product capability fields outside produce[]/consume[] (e.g. description
+        only)
+      - >-
+        Editing contract or telemetry schema files themselves without touching product
+        capability produce/consume entries
+      - Code or test changes that do not touch product capability definitions

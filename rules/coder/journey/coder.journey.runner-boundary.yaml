@@ -1,0 +1,144 @@
+rule_id: coder.journey.runner-boundary
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Journey runner composes flow routers without executing user/system flows or product
+    capabilities
+  given: >-
+    A repository with a composition root declares one or more journey topology plan
+    artifacts (whether or not the user/system flows runtime layer or a journey runner
+    exists yet)
+  when: >-
+    the journey topology is present, which enables the obligation on the user/system
+    flows runtime layer
+  then: >-
+    You MUST ship a journey runner in the user/system flows runtime layer that acts only
+    as continuation control: it reads and parses the declared journey topology and
+    delegates every routing decision to the flow router runner using declaration-derived
+    values, never executing user/system flows, product capabilities or flow variables
+    itself.
+  prefer:
+    - >-
+      If no journey runner exists, add one in the user/system flows runtime layer that
+      reads the supplied journey declaration; its absence is a violation, not an option.
+    - >-
+      The intended call model is: composition root -> journey runner -> flow router
+      runner (routing entry methods) -> user/system flow runner executes the selected
+      user/system flow -> inspect declared continuation/terminal -> next flow router
+      runner ... (the user/system flow runner's execution step is invoked by the flow
+      router runner, never by the journey runner).
+    - >-
+      The flow router runner selects exactly one user/system flow and delegates it to
+      the user/system flow runner; the journey runner only decides which flow router is
+      entered next per the declared topology.
+  avoid:
+    - Constructing a flow router runner from a hardcoded literal path.
+    - >-
+      Referencing the user/system flow runner, importing product capability modules, or
+      invoking the user/system-flow-execution entry point from the journey runner.
+    - >-
+      Looping over the declared user/system flow sequence as an executor in the journey
+      runner.
+    - Carrying or mutating flow variables in the journey runner.
+    - Putting cross-interlocking topology into the flow router runner.
+  unless:
+    - "No journey topology plan artifacts: no journey runner obligation."
+    - >-
+      No composition root yet (planning stage): no journey runner obligation, as the
+      sibling interlocking-runner existence rule owes no flow router runner before one.
+  why: >-
+    Each layer owns only its responsibility (journey runner: continuation control, never
+    the user/system flow step loop; flow router runner: local route selection;
+    user/system flow runner: sole wagon-step executor), so topology cannot bypass
+    routing or duplicate user/system flow execution.
+  evidence:
+    - >-
+      A journey runner exists in the user/system flows runtime layer whenever the
+      activation prerequisites hold.
+    - >-
+      Journey runner source shows reading and parsing of a journey declaration and
+      references the flow router runner.
+    - >-
+      No literal-path interlocking-runner construction, user/system-flow-runner
+      reference, product capability import, user/system-flow-execution entry-point call,
+      declared-user/system-flow-sequence executor loop or flow-variable handling in the
+      journey runner.
+  verification:
+    - >-
+      The check enforces the runtime boundary introduced by planner journey topology:
+      presence of the journey topology plan artifacts (located by the profile's
+      plan-artifact path pattern) enables the obligation; there is no phase or
+      edit-event gate. The check must run, and report a missing runner, even when the
+      user/system flows runtime layer is absent.
+    - >-
+      A structural check looks for the journey runner (the stack's runner construct
+      named by the profile) in the user/system flows runtime layer; it requires evidence
+      that the runtime reads and parses a journey declaration, requires a reference to
+      the flow router runner, rejects literal interlocking-runner construction, and
+      rejects direct user-system-flow/capability/flow-variables execution patterns
+      (user/system-flow-runner references, product capability imports,
+      user/system-flow-execution entry-point calls, declared-user/system-flow-sequence
+      executor loops, flow variables carry/mutation), with the concrete runner names,
+      entry-point call and sequence field supplied by the profile. The check's findings
+      (missing runner, boundary violation) are outputs of the check, not activation
+      prerequisites: once the prerequisites hold, the check runs over the user/system
+      flows runtime layer even when that layer or the journey runner does not exist yet.
+    - >-
+      Enforcement: severity 4, disposition strict (as stated in the source; no further
+      enforcement semantics implied).
+    - >-
+      Definitions used by the check: journey runner = the runtime continuation-control
+      layer that traverses declared journey topology between flow routers; the boundary
+      = journey runner -> flow router runner -> user/system flow runner, each layer
+      owning only its declared responsibility.
+    - >-
+      Existence and boundary are one deliverable, carried operatively in then: a
+      repository that declares journey topology plan artifacts must ship a journey
+      runner in the user/system flows runtime layer, with the same two exceptions as the
+      rule's unless clauses. The check does not flag the flow router runner delegating
+      its selected user/system flow to the user/system flow runner, or the user/system
+      flow runner executing product capability steps: those are their own
+      responsibilities.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - journey_topology_plan_artifact
+        observability: observable_now
+      - fact: role
+        values:
+          - composition_root
+        observability: observable_now
+    fires:
+      - >-
+        A repository with a composition root and journey topology plan artifacts, where
+        the journey runner (or the whole user/system flows runtime layer) is missing.
+      - >-
+        A repository with a composition root and journey topology plan artifacts, whose
+        journey runner imports a product capability module, invokes the
+        user/system-flow-execution entry point, references the user/system flow runner,
+        or loops over the declared user/system flow sequence as an executor.
+      - >-
+        A repository with a composition root and journey topology plan artifacts, whose
+        journey runner constructs a flow router runner from a hardcoded literal path.
+      - >-
+        A repository with a composition root and journey topology plan artifacts, whose
+        journey runner carries or mutates flow variables.
+      - >-
+        A repository with a composition root and journey topology plan artifacts, whose
+        journey runner never parses a journey declaration or never references the flow
+        router runner.
+    doesNotFire:
+      - A repository with no journey topology plan artifacts.
+      - A repository still in the planning stage with no composition root.
+      - A consumer of a different stack, even with journey topology plan artifacts.
+      - >-
+        The flow router runner delegating its selected user/system flow to the
+        user/system flow runner, or the user/system flow runner iterating the declared
+        user/system flow sequence to execute product capability steps (their own
+        responsibilities).

@@ -1,0 +1,105 @@
+rule_id: coder.ui.tokens-pure
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.2.0
+core:
+  title: Token and foundation files hold values, not behaviour
+  given: >-
+    A code file in the design system's value layers (`tokens` or `foundations`),
+    assigned by the profile's role assignment beneath the design root identified by the
+    profile
+  when: >-
+    The file exists in the repository, existing or newly written, and the design-system
+    check scans it
+  then: >-
+    The file contains only values (palette, spacing, radii, motion, scales): it imports
+    no renderer, renders no markup, and branches with no control flow.
+  prefer:
+    - >-
+      Keep tokens/foundations value-only; move markup to the layers above them
+      (primitives/components) and behaviour to the layer that owns it
+    - "During GREEN: leave the value in the token or foundation file"
+    - >-
+      During GREEN: move only the markup or logic the current behaviour requires to the
+      nearest existing owning layer
+    - "During GREEN: reuse an existing primitive or component before creating a new one"
+  avoid:
+    - Moving behaviour into a different layer merely to silence the rule
+    - Reorganizing unrelated tokens
+    - Creating a generalized component unrelated to the current acceptance
+  unless:
+    - Test files and vendored/build trees are never scanned
+    - >-
+      Token files in the stack's declarative token form (the profile's declarative token
+      form) are values by construction and are not scanned
+    - A repository with no design root (per the profile) is not judged (self-scoping)
+  why: >-
+    Tokens are what every other layer depends on; once they render or decide, the bottom
+    of the hierarchy has behaviour and every primitive inherits it.
+  evidence:
+    - The current behavioural or rendering acceptance passes
+    - >-
+      Token and foundation code files remain value-only: the design-system check reports
+      no renderer imports, rendered markup or control flow in them
+  verification:
+    - >-
+      This rule checks only the value layers (`tokens` and `foundations`): files of
+      those layers are located by the profile's layer locations and assigned by its role
+      assignment; files in the other design-system layers are not judged by this rule
+    - >-
+      The check scans token/foundation code files for renderer imports (the profile's
+      renderer import set), rendered markup, and control-flow branching (the profile's
+      value-file control-flow constructs); it applies to every in-scope file, existing
+      or newly written
+    - >-
+      A repository with no design root (per the profile) is not judged (self-scoping):
+      there is no system to connect to yet
+    - >-
+      A pure token is a declaration whose value is data — a string, number, or object of
+      them, including references to other tokens as data (written in the stack's
+      token-reference syntax); such declarations pass
+    - >-
+      The check does not cover test files (the union of the profile's unit-test,
+      acceptance-test and e2e-test name patterns), vendored/build trees (never scanned;
+      the checker owns the exact classification of vendored/build trees), or token files
+      in the stack's declarative token form (the profile's declarative token form)
+    - "Disposition: strict (severity 2)"
+  activation:
+    facts:
+      - fact: role
+        values:
+          - tokens
+          - foundations
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - code (not a test file of any kind, not a declarative-token-form file)
+        observability: observable_now
+      - fact: finding
+        values:
+          - renderer import
+          - rendered markup
+          - control flow
+        observability: observable_now
+    fires:
+      - >-
+        A code file in the token layer imports a renderer (one of the profile's renderer
+        imports)
+      - A foundations code file returns or renders markup
+      - A token code file computes a value with control flow
+      - >-
+        An existing, unchanged token file already contains one of the above when the
+        check runs
+    doesNotFire:
+      - The repository has no design root (per the profile)
+      - A token file in the stack's declarative token form under the tokens layer
+      - >-
+        A test file of any kind (unit, acceptance or e2e), or a file in a vendored/build
+        tree (excluded; the checker owns the exact classification)
+      - Files in the primitives, components or templates layers
+      - >-
+        A token file declaring only strings, numbers, objects of them, or references to
+        other tokens as data (in the stack's token-reference syntax)

@@ -1,0 +1,127 @@
+rule_id: planner.coverage.bidirectional-coverage-between-capabilities
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+core:
+  title: Keep product capability manifests and feature files cross-referenced both ways
+  given: >-
+    The plan contains feature files and/or product capability manifests with
+    feature-reference entries.
+  when: The planner authors, edits, moves, deletes or reviews any of them.
+  then: >-
+    Every feature file is referenced by its product capability manifest's
+    feature-reference collection, and every feature-reference entry resolves to an
+    existing feature file.
+  prefer:
+    - >-
+      Update the product capability manifest's feature references in the same change
+      that adds, renames or removes a feature file.
+    - >-
+      Record an intentionally capability-less feature in the orphan-feature allow-list
+      instead of leaving it silently unreferenced.
+  avoid:
+    - >-
+      A feature file no product capability manifest lists (feature -> product capability
+      gap).
+    - >-
+      A manifest feature reference pointing to a missing, renamed or deleted feature
+      file (product capability -> feature gap).
+    - >-
+      Recording a feature that does belong to a product capability on the orphan-feature
+      allow-list just to silence the coverage check.
+  unless:
+    - >-
+      The feature is recorded in the orphan-feature allow-list (exempts only the feature
+      -> product capability direction; manifest feature references must still resolve).
+  why: >-
+    Coverage means each feature is referenced by its product capability and vice versa;
+    a one-sided link leaves untracked features or dangling references, breaking plan
+    traceability.
+  evidence:
+    - >-
+      The feature -> product capability coverage check passes: every feature file is
+      referenced by its product capability manifest (excluding orphan-allow-listed
+      features).
+    - >-
+      The product capability -> feature coverage check passes: every capability-manifest
+      feature reference has a corresponding feature file.
+  verification:
+    - >-
+      Two repository-wide coverage checks over the plan tree: direction feature ->
+      product capability — every feature file must be referenced by its product
+      capability manifest, with the orphan-feature allow-list as the only exception;
+      direction product capability -> feature — every manifest feature reference must
+      resolve to an existing feature file, with no exceptions authored. The manifest
+      field that holds the feature references is stack data supplied by the profile, not
+      rule text.
+    - >-
+      The allow-list exemption is one-directional: it never excuses a dangling manifest
+      feature reference, and the product capability -> feature direction admits no
+      exceptions.
+    - >-
+      Per-rule disposition: documentation-only — the obligation guides authors and
+      reviewers; the checks report coverage gaps rather than block.
+    - >-
+      Out of scope: references between a product capability and its parent (user/system
+      flow) artifacts, which belong to the parent-level coverage convention.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - capability_manifest
+          - feature_file
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - delete
+          - read
+          - review
+        observability: observable_now
+      - fact: change
+        values:
+          - capability_feature_references_changed
+          - feature_file_added_or_removed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - coverage_check_reports_unreferenced_feature
+          - coverage_check_reports_dangling_capability_feature_reference
+        observability: needs_new_observer
+    fires:
+      - >-
+        The planner adds a new feature file without adding it to its product capability
+        manifest's feature references.
+      - >-
+        The planner adds a manifest feature reference pointing to a feature file that
+        does not exist.
+      - >-
+        The planner renames or deletes a feature file, leaving a stale manifest feature
+        reference.
+      - >-
+        The planner edits or reviews a plan where a pre-existing feature file is not
+        referenced by its product capability manifest, even with no structural edit and
+        no coverage check run yet.
+      - >-
+        The planner inspects a product capability manifest (including one whose product
+        capability has no feature files) containing a dangling feature reference, with
+        no current structural edit or coverage finding.
+      - >-
+        A feature file exists (not allow-listed) whose product capability manifest is
+        missing or does not list it.
+      - >-
+        A coverage check reports an unreferenced feature or a dangling
+        capability-manifest feature reference.
+    doesNotFire:
+      - >-
+        The feature file is recorded in the orphan-feature allow-list (exempts the
+        feature -> product capability direction only).
+      - >-
+        Edits to user/system flow <-> product capability references only (covered by the
+        parent-level, user/system flow coverage convention).
+      - >-
+        Content-only edits to a feature file when every feature file is already listed
+        by its product capability and every manifest feature reference already resolves.

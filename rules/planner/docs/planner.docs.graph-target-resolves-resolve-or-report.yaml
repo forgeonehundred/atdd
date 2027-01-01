@@ -1,0 +1,96 @@
+rule_id: planner.docs.graph-target-resolves-resolve-or-report
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: "Graph resolver: resolve or report, never fabricate a node"
+  given: >-
+    The resolver that turns relationship attributes on authored documents into graph
+    edges.
+  when: You plan, specify or change how that resolver builds the graph.
+  then: >-
+    The resolver MUST build the declared-id set first, admit an edge only if its target
+    is in that set, and report every other edge as a finding. It must never synthesize a
+    node for an undeclared target and never silently drop the edge.
+  prefer:
+    - >-
+      Write the acceptance so that it asserts the graph NODE COUNT directly, not merely
+      the finding. An unresolved edge adds no node.
+    - >-
+      Also assert that every unresolved edge appears as a reported finding, so that none
+      is silently dropped.
+  avoid:
+    - >-
+      An ensure-node-on-edge pattern: the edge-insertion path creates a bare node for
+      any target it has not seen and applies it to BOTH endpoints of every edge. Any
+      edge that names a non-existent target conjures that target into being.
+  unless:
+    - >-
+      Nothing is exempt from the no-fabrication half. There is no configuration that
+      permits synthesis.
+    - >-
+      An absent attribute is not an unresolved edge. Only declared relationships are
+      resolved.
+  why: >-
+    Fabrication is worse than absence. An absent parent leaves an orphan, and an orphan
+    check catches it. A fabricated parent makes the node look CONNECTED, which defeats
+    that check.
+  evidence:
+    - >-
+      A resolver test asserts the graph node count directly. Adding an edge to an
+      undeclared target leaves the node count unchanged.
+    - >-
+      The same test asserts that each unresolved edge appears as a REPORTED finding, so
+      that none is dropped.
+  verification:
+    - >-
+      Strict disposition, severity 1: every finding fails the check; there is no
+      advisory mode and no ratchet baseline. Nothing is exempt from the no-fabrication
+      half — no configuration permits synthesis.
+    - >-
+      A validator rebuilds the declared-id set from the authored corpus before resolving
+      any edge, and reports every edge whose target is outside it. Resolve or report,
+      never invent: a target outside the set is a REPORTED finding, is never synthesized
+      into a node, and is never silently dropped. Fabrication — creating a graph node
+      for a target no document declares, so that an edge appears to resolve — is the
+      defect the check exists to make impossible.
+    - >-
+      The discipline is asserted on the graph NODE COUNT, not merely on the finding:
+      fabrication defeats an orphan check more thoroughly than absence does, because a
+      fabricated parent makes the node look connected.
+    - >-
+      The check does not cover absent relationship attributes: only declared
+      relationships are resolved, so an absent attribute is not an unresolved edge.
+    - >-
+      The check relies on the declared-id set being closed and enumerable; that is what
+      lets this derived graph hold resolve-or-report where an open-ended identifier
+      space cannot.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - graph resolver
+          - documentation graph
+          - graph build
+          - unresolved edge
+          - fabricated node
+        observability: observable_now
+      - fact: change
+        values:
+          - resolver_source_changed
+          - resolver_acceptance_changed
+        observability: needs_new_observer
+    fires:
+      - A planner writes the plan artifact or acceptance for the graph resolver.
+      - A change to how the resolver handles an edge whose target is not declared.
+      - >-
+        A proposal to make unresolved targets a warning, to drop them quietly, or to add
+        a stub node for them.
+    doesNotFire:
+      - >-
+        Pure authored-document writing with no resolver work. The author-side rule of
+        this convention covers that, and it requires this part.
+split_of: planner.docs.graph-target-resolves

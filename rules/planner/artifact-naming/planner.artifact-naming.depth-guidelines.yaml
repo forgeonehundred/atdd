@@ -1,0 +1,91 @@
+rule_id: planner.artifact-naming.depth-guidelines
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Keep artifact-name hierarchy and variant depth shallow
+  given: The planner is choosing or reconsidering an artifact name
+  when: Deciding how many hierarchy levels and variant levels the name has
+  then: >-
+    Keep hierarchy at 2-3 levels (4-5 max, sparingly) and variants at 0-1 variant levels
+    (2 max), with each separator adding clear semantic value.
+  prefer:
+    - Typical hierarchy depth of 2-3 levels
+    - Typical variant depth of 0-1 levels
+    - Remove a separator (and its level) when it does not add clear semantic value
+  avoid:
+    - Hierarchy beyond 5 levels; using 4-5 levels routinely rather than sparingly
+    - >-
+      More than 2 variant levels; multiple variant levels often indicate
+      over-specification
+    - Any separator that does not add clear semantic value, at any depth
+  unless: []
+  why: >-
+    Depth is the recommended nesting per separator; multiple variant levels often
+    indicate over-specification, so each separator must add clear semantic value.
+  evidence:
+    - >-
+      Each artifact name considered has at most 5 hierarchy levels and at most 2 variant
+      levels
+    - 4-5 hierarchy levels are used sparingly, not as the norm
+    - For every separator in the name, its semantic value can be stated
+  verification:
+    - Term 'depth' = the recommended nesting depth per separator
+    - >-
+      Thresholds: hierarchy_typical=2-3 levels; hierarchy_maximum=4-5 levels (use
+      sparingly); variant_typical=0-1 levels; variant_maximum=2 levels
+    - "Warning: multiple variant levels often indicate over-specification"
+    - >-
+      Level counting is mechanical: hierarchy levels are counted using the hierarchy
+      separator and variant levels using the variant separator, both supplied by the
+      profile's naming scheme
+    - >-
+      The check must inspect every artifact name considered, at any depth, not only new
+      or deeper ones
+    - >-
+      Whether each separator adds clear semantic value cannot be counted mechanically;
+      it is judged, and applies at any depth
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - artifact name
+          - artifact naming
+          - naming
+          - URN
+          - variant
+          - hierarchy level
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - artifact name exceeds the depth thresholds
+          - a separator adds no clear semantic value
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - a separator adds no clear semantic value
+        observability: llm_judged
+    fires:
+      - >-
+        The planner names an artifact using 4-5 hierarchy levels where fewer would carry
+        the same meaning
+      - The planner names an artifact with more than 5 hierarchy levels
+      - The planner names an artifact with 2 or more variant levels, or more than 2
+      - >-
+        The planner names an artifact at typical depth (2-3 hierarchy levels, 0-1
+        variant levels) but one separator adds no clear semantic value
+      - >-
+        The planner renames an artifact without changing its depth, and the resulting
+        name contains a separator with no clear semantic value
+      - >-
+        The planner reviews or keeps an existing artifact name whose depth or separators
+        are being considered
+    doesNotFire:
+      - The work does not involve choosing, reviewing or changing any artifact name
+      - >-
+        Deciding which separator character expresses which relationship (the separate
+        separator-semantics convention), as opposed to how deep each goes

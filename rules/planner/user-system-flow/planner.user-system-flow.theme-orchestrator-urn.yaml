@@ -1,0 +1,104 @@
+rule_id: planner.user-system-flow.theme-orchestrator-urn
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Give each implemented user/system flow its own user/system flow URN line on the
+    theme orchestrator
+  given: >-
+    A theme orchestrator file for a theme exists or is planned, and it implements one or
+    more user/system flows.
+  when: >-
+    Any planning artifact or doc you author creates, changes (including internal-logic
+    edits) or describes that orchestrator, or you find it missing URN lines.
+  then: >-
+    Ensure the theme orchestrator file carries one user/system flow URN binding line per
+    implemented user/system flow, with the URN's theme segment matching the
+    orchestrator's theme.
+  prefer:
+    - >-
+      When one orchestrator implements several user/system flows, plan multiple URN
+      binding lines, one for each user/system flow.
+    - >-
+      When an existing orchestrator lacks a URN line for a user/system flow it
+      implements, plan the missing line as part of the work.
+  avoid:
+    - >-
+      A single combined line, or one that is not a well-formed user/system flow URN,
+      standing in for several user/system flows.
+    - User/system flow URNs whose theme segment differs from the orchestrator's theme.
+    - >-
+      URN lines for user/system flows the orchestrator does not actually implement,
+      added only to satisfy a check.
+  unless: []
+  why: >-
+    The user/system flow URN's theme segment is what ties each implemented user/system
+    flow to its theme orchestrator file, so every implemented user/system flow must be
+    traceable by its own URN line.
+  evidence:
+    - >-
+      For each theme orchestrator file, every implemented user/system flow has exactly
+      one user/system flow URN binding line.
+    - >-
+      The theme segment of each URN equals the theme the orchestrator file is
+      responsible for.
+  verification:
+    - >-
+      The check pairs each theme orchestrator file with the user/system flows it
+      implements and requires exactly one matching user/system flow URN binding line per
+      implemented user/system flow; a missing line and a theme-segment mismatch are both
+      findings.
+    - >-
+      The check is unconditional on file contents: it examines all theme orchestrator
+      files, existing and new, regardless of the kind of change that touched them
+      (internal-logic edits and repairs included).
+    - >-
+      Not covered: user/system flows that are registered but implemented by no
+      orchestrator file (no orchestrator URN line is due for them), and files outside
+      the theme orchestrator location.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - theme orchestrator
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+      - fact: task_term
+        values:
+          - user/system flow
+          - theme orchestrator
+          - orchestrator
+          - user/system flow URN
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            orchestrator file missing a user/system flow URN line for an implemented
+            user/system flow
+          - URN theme segment differs from the orchestrator's theme
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan or product capability assigns a new user/system flow to a theme, so that
+        theme's orchestrator file will implement it.
+      - >-
+        A planned orchestrator file implements several user/system flows of the same
+        theme.
+      - A plan creates a new theme orchestrator file.
+      - >-
+        A plan edits an existing orchestrator's internal logic: the file must still
+        carry one URN line per implemented user/system flow.
+      - >-
+        An existing orchestrator file implements a user/system flow but lacks its
+        user/system flow URN line (repair is required).
+    doesNotFire:
+      - >-
+        Planning work touches only files outside the theme orchestrator location (e.g.
+        product capability or user/system flow spec files themselves).
+      - >-
+        User/system flows that are registered but not implemented by any orchestrator
+        file (no orchestrator URN line is due for them).

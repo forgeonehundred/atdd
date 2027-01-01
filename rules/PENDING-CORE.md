@@ -1,0 +1,24 @@
+# Rules pending core conversion
+
+- coach.collaboration.accountable-delegation
+- coach.naming.instance-label
+- coach.policy.action-tiers
+- coach.policy.decision-log
+- coach.policy.trivial-request
+- coach.policy.unclear-risk-higher-tier
+- coach.role.orchestrate-not-build
+- coder.tracker.issue-in-branch-and-pr
+- planner.plan.confirm-binds-an-issue
+- planner.presentation.identity-invariance
+- planner.tracker.issue-before-ratify
+- reviewer.inspectability.owner
+- reviewer.review-scope.material-evidence
+- shared.handoff.bounded-chain
+- shared.handoff.record-contents
+- shared.model.escalate-after-two-failures
+- shared.model.names-only-tiers
+- shared.model.subscription-providers
+- shared.model.tier-by-role
+- shared.tracker.issue-mandatory
+- shared.tracker.unconfigured-notice
+- shared.vocabulary.legacy-terms

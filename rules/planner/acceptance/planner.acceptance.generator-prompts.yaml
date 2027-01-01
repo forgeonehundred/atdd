@@ -1,0 +1,135 @@
+rule_id: planner.acceptance.generator-prompts
+kind: family
+status: active
+metadata: {}
+core:
+  title: Give each acceptance field its own generator prompt sourcing that field's rule
+  given: >-
+    You are composing or maintaining the generator prompts that author acceptance fields
+  when: >-
+    you write or change the prompt for any acceptance field (id, urn, harness, route,
+    given, when, then)
+  then: >-
+    Give each field its own prompt, and have that prompt source its field's section of
+    the acceptance convention and state that section's rule as a requirement.
+  prefer:
+    - >-
+      The id prompt requires the acceptance convention's id rule: the acceptance id
+      matching the stack's acceptance identifier pattern (profile:
+      urn.grammar#acceptance_id).
+    - >-
+      The urn prompt requires the acceptance convention's urn rule: derive the
+      acceptance urn with the stack's acceptance-urn construction idiom from its defined
+      inputs (profile: urn.builder#acceptance_urn_derivation).
+    - >-
+      The harness prompt requires the harness that best exercises the outcome, from the
+      harness kinds the stack's acceptance convention offers.
+    - >-
+      The route prompt requires the acceptance convention's route rule: populate the
+      route's layers and sequence so actions flow through the stack's layers in
+      dependency order.
+    - >-
+      The given prompt requires only the preconditions the action needs before it runs
+      (e.g. authentication, test data builders, time, stubbing, configuration).
+    - The when prompt requires the trigger in the shape of the chosen harness.
+    - The then prompt requires assertions that prove the outcome.
+  avoid:
+    - One generic prompt that writes all fields at once.
+    - >-
+      A field prompt that does not source its section, or that softens its rule (e.g.
+      hand-built urns, harness picked by habit, unneeded preconditions, generic
+      triggers, assertions not tied to the outcome).
+  unless: []
+  why: >-
+    Each acceptance field has its own authoring rule in the acceptance convention, so
+    each field's prompt sources that section.
+  evidence:
+    - >-
+      The generator configuration has one prompt per acceptance field (id, urn, harness,
+      route, given, when, then), and each prompt sources the matching section of the
+      acceptance convention.
+    - Each field prompt states its field rule (listed in prefer) as a requirement.
+    - >-
+      The generated acceptance id matches the stack's acceptance identifier pattern
+      (profile: urn.grammar#acceptance_id).
+    - >-
+      The generated urn equals the urn derived by the stack's acceptance-urn
+      construction idiom with its input mapping (profile:
+      urn.builder#acceptance_urn_derivation).
+    - >-
+      The generated route's layers and sequence are both populated and ordered by the
+      stack's layer order (profile: roles.layers).
+    - >-
+      The generated when uses the chosen harness's shape, and the generated then
+      contains assertions on the outcome.
+  verification:
+    - "Term: the generator prompt is the LLM authoring prompt for one acceptance field."
+    - >-
+      Scope: the rule governs the prompts only. It does not require that acceptances be
+      produced by generators, and acceptance artifacts edited by hand are out of scope.
+    - >-
+      The id check recognizes the acceptance identifier pattern from the profile
+      (urn.grammar#acceptance_id); no identifier components or padding are hardcoded in
+      the rule.
+    - >-
+      The harness vocabulary is open: the check accepts the harness values the stack's
+      acceptance convention offers, not a fixed list.
+    - >-
+      The route check recognizes the layer order from the profile (roles.layers), not a
+      list hardcoded in the rule.
+    - >-
+      Whether a prompt's wording carries its field's rule is judged (llm_judged), not
+      mechanically parsed; telling which field prompts changed needs a structural diff
+      observer over the generator configuration (needs_new_observer).
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance generator prompt/configuration
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: task_term
+        values:
+          - generator prompt
+          - generator_prompt
+          - acceptance generator
+          - authoring prompt
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            acceptance-field generator prompt added or modified (id, urn, harness,
+            route, given, when, then)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - generator prompts not split per field
+          - >-
+            a field prompt does not source its convention section or omits/weakens its
+            field rule
+        observability: llm_judged
+    fires:
+      - >-
+        Planner writes the generator prompts/configuration that author acceptance fields
+        (id, urn, harness, route, given, when, then).
+      - >-
+        Planner revises an existing acceptance-field generator prompt, e.g. the harness
+        or route prompt.
+      - Planner consolidates or splits acceptance-generation prompts.
+    doesNotFire:
+      - >-
+        Planner creates or edits an acceptance by hand without using or changing any
+        generator prompt. This rule does not require that acceptances be generated.
+      - >-
+        Coder implementing tests or production code for an acceptance that is already
+        authored.
+      - >-
+        Editing prose or docs that only reference acceptance ids or fields and contain
+        no acceptance-field generator prompt.
+      - >-
+        A task that merely mentions harness, route, urn or acceptance without concerning
+        the acceptance-field generator prompts.

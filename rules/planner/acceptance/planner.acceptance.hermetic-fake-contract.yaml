@@ -1,0 +1,101 @@
+rule_id: planner.acceptance.hermetic-fake-contract
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Declare the fake contract on hermetic acceptances that use fakes
+  given: >-
+    An acceptance artifact with execution_kind: hermetic_integration and a non-empty
+    permitted_fakes list
+  when: the acceptance exists or is written
+  then: >-
+    Declare the full hermetic fake-contract block — exercised_boundaries,
+    permitted_fakes, one fake_contract_fidelity entry {name, fidelity, known_gaps} per
+    permitted fake, and live_smoke_required; the declaration IS the contract.
+  prefer:
+    - >-
+      exercised_boundaries uses only boundary_kind vocabulary values for surfaces
+      actually exercised.
+    - >-
+      Each permitted fake gets exactly one fake_contract_fidelity entry with matching
+      name, fidelity and a known_gaps list.
+    - >-
+      live_smoke_required: true when a paired execution_kind: live_smoke sibling
+      acceptance must exist under the same plan artifact; optionally add
+      live_smoke_reason.
+  avoid:
+    - >-
+      A permitted fake without a fidelity entry, or an entry missing name, fidelity or
+      known_gaps.
+    - Omitting exercised_boundaries or live_smoke_required (always required).
+  unless:
+    - permitted_fakes is empty — the fidelity rule does not apply.
+  why: >-
+    The declaration IS the contract: the fake contract is the declared fidelity contract
+    for each permitted fake — name, fidelity and required known_gaps — so every fake (or
+    recorded-interaction cassette) substituted for live infrastructure is recorded with
+    its name, fidelity and known gaps.
+  evidence:
+    - >-
+      For every name in permitted_fakes there is exactly one fake_contract_fidelity
+      entry with name, fidelity and known_gaps (a list of strings, present).
+    - >-
+      exercised_boundaries and live_smoke_required are present; when live_smoke_required
+      is true, a paired execution_kind: live_smoke sibling acceptance exists under the
+      same plan artifact.
+  verification:
+    - >-
+      Trigger scope: the check fires only when the acceptance's execution_kind is
+      hermetic_integration and permitted_fakes is non-empty; it does not cover
+      acceptances with another execution kind (e.g. live_smoke) or with an empty
+      permitted_fakes list, where the fidelity rule does not apply.
+    - >-
+      The check validates presence and shape of the declared block: exercised_boundaries
+      required, a list of boundary_kind values from the controlled vocabulary (free-text
+      boundary names are rejected); permitted_fakes a list of names of fakes/cassettes
+      substituted for live infrastructure (may be empty); fake_contract_fidelity
+      required when permitted_fakes is non-empty, exactly one entry per permitted fake,
+      each with name, fidelity and known_gaps (list of strings, required);
+      live_smoke_required a required boolean; live_smoke_reason an optional string
+      expected when live_smoke_required is true. The boundary_kind controlled vocabulary
+      is method-owned (part of the acceptance-artifact schema); its enforcement stays
+      with this rule, not with a stack profile.
+    - >-
+      When live_smoke_required is true, the paired execution_kind: live_smoke sibling
+      under the same plan artifact is verified as part of this rule's evidence; the
+      realization records that this sibling-existence obligation is an independent
+      candidate for a separate rule.
+    - >-
+      Reading execution_kind and permitted_fakes requires a field-level parser of the
+      acceptance document (a new observer); file-kind/path recognition alone does not
+      suffice.
+    - >-
+      Satisfaction is evidenced by the stack's check for this rule passing on the
+      acceptance; the concrete validator id is a realization detail.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance_test
+        observability: observable_now
+      - fact: change
+        values:
+          - execution_kind == hermetic_integration
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - permitted_fakes non-empty
+        observability: needs_new_observer
+    fires:
+      - >-
+        An acceptance has execution_kind: hermetic_integration and permitted_fakes lists
+        one or more fakes or cassettes.
+      - >-
+        A fake or cassette is added to permitted_fakes of a hermetic_integration
+        acceptance that previously had none.
+    doesNotFire:
+      - >-
+        An acceptance with execution_kind: hermetic_integration and an empty
+        permitted_fakes list (the fidelity rule does not apply).
+      - >-
+        An acceptance whose execution_kind is not hermetic_integration (e.g. live_smoke).

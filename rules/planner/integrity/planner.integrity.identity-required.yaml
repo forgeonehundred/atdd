@@ -1,0 +1,97 @@
+rule_id: planner.integrity.identity-required
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Give every plan artifact its canonical identity
+  given: >-
+    Any plan artifact of a kind the stack recognizes, outside the vendored and generated
+    trees this check never scans, whether new, edited, or existing and unchanged
+  when: the plan set is authored or validated
+  then: >-
+    The artifact carries its canonical identity for its kind: the identity field the
+    stack assigns to that plan-artifact kind, present, non-empty, and canonical for that
+    artifact (not a placeholder and not another kind's field).
+  prefer:
+    - >-
+      Add the identity field for the artifact's kind; when you find an existing artifact
+      without one, add it.
+    - Use the same identity in every other plan artifact that references this one.
+  avoid:
+    - >-
+      Adding a placeholder identity just to pass the check; the identity must be the
+      canonical one others reference.
+    - >-
+      Using another kind's identity field instead of the one canonical for the
+      artifact's kind.
+  unless:
+    - Vendored and generated trees are never scanned.
+  why: >-
+    An artifact without an identity cannot be referenced, bound, or traced, and every
+    rule that resolves references silently skips it, so its gaps go unseen.
+  evidence:
+    - >-
+      Every recognized plan artifact outside the vendored and generated trees this check
+      never scans, including existing unchanged ones, shows the identity field for its
+      kind with a non-placeholder value.
+    - The value is the identity other plan artifacts use to reference it.
+    - The stack's plan-integrity check reports no identity finding for the plan set.
+  verification:
+    - >-
+      Scope: scan every recognized plan artifact in the plan set, whatever the author
+      and whether new, edited, or existing and unchanged, not only changed ones; kinds
+      the stack does not recognize as plan artifacts are out of scope.
+    - >-
+      The obligation covers a missing identity field and a present but noncanonical one
+      (empty, placeholder, or another kind's field). The check compares the identity
+      field against the artifact's kind, not merely whether some identity key is
+      present; where the realizing check's coverage of noncanonical values is
+      unspecified, canonicality of a present value is judged by a reviewer.
+    - >-
+      Vendored and generated trees are never scanned. The exact excluded trees are owned
+      by this check's realization as the check's own exclusion list; they are
+      deliberately not equated with the stack-wide never-scanned list, which is a
+      separate concept and may be broader (substituting it would drop obligations on
+      artifacts outside the check's own exclusions).
+    - >-
+      Check ordering (after parse, before identity-uniqueness checking) is
+      implementation ordering, not an exemption: an artifact that fails to parse is
+      reported by the parse rule, and it must still carry its identity once it parses.
+    - >-
+      Strict disposition, severity 3: the rule fails on every finding; no advisory mode,
+      no ratchet baseline.
+    - >-
+      Realization details left open: the realizing validator's exact finding format and
+      how it classifies artifact kinds are not fixed by the core; an observer that
+      reports the recognized kind of each plan artifact may need to be added.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan artifact of a kind the stack recognizes
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            recognized artifact lacks its canonical identity (field absent, empty, or
+            not the canonical identity for its kind)
+        observability: llm_judged
+    fires:
+      - >-
+        A plan artifact of a recognized kind is written without its canonical identity
+        field.
+      - >-
+        A recognized plan artifact is edited and its identity field is removed or left
+        empty.
+      - >-
+        A recognized plan artifact carries an identity field, but the value is a
+        placeholder or another kind's field rather than its canonical identity.
+      - >-
+        During plan validation, an existing, unchanged recognized artifact (from any
+        author) is found without its canonical identity.
+    doesNotFire:
+      - The artifact sits under a vendored or generated tree this check never scans.
+      - The artifact's kind is not one the stack recognizes as a plan artifact.

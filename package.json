@@ -9,7 +9,10 @@
     "conventions-sidecar",
     "profiles",
     "selectors",
-    "vendor"
+    "vendor",
+    "rules",
+    "relationships.yaml",
+    "catalog.json"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "repository": {

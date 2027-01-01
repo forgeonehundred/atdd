@@ -1,0 +1,127 @@
+rule_id: tester.e2e.user-system-flow-e2e-coverage
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Bind a browser spec to every human-facing user/system flow
+  given: >-
+    A human-facing user/system flow (one whose declared participants include a human) is
+    declared in a plan artifact.
+  when: The tester writes or reviews browser coverage for declared user/system flows.
+  then: >-
+    Ensure at least one e2e test (browser spec) is bound to that user/system flow by the
+    stack's user/system-flow-binding syntax.
+  prefer:
+    - >-
+      Add a dedicated e2e test for the user/system flow, bound to it by the binding
+      header, then make it prove the user/system flow, not merely name it.
+    - >-
+      Claim: read the declared user-system-flow/journey behavior; identify the
+      user-observable outcome it should deliver.
+    - >-
+      Stimulus: enter through the declared user-facing entrypoint; perform the real
+      browser interactions that exercise the user/system flow.
+    - >-
+      Witness: assert the final user-visible business outcome, not only navigation, a
+      success response, or an internal state token.
+  avoid:
+    - Adding the binding header solely for coverage credit.
+    - Calling an internal handler instead of walking the assembled journey.
+    - Seeding the final result directly.
+    - >-
+      Asserting only that the page loaded while the user/system flow behavior stays
+      unobserved.
+    - >-
+      Counting a unit test that merely mentions a journey URN in a string as an e2e test.
+    - >-
+      Treating structural coverage as proof: a spec that only binds the user/system
+      flow, navigates successfully, or mentions its identifier can pass coverage while
+      the journey behavior stays unproven.
+  unless:
+    - >-
+      User/system flows in which no person takes part (only product capabilities and
+      systems) have no screen to drive and are out of scope.
+  why: >-
+    A user/system flow with no e2e test is a silent gap: its journey can regress with
+    nothing turning red. The binding is only the coverage handle, not the proof —
+    binding, navigating, or naming the user/system flow satisfies coverage yet leaves
+    behavior unproven.
+  evidence:
+    - >-
+      Every user/system flow declared in a plan artifact with a human participant has at
+      least one e2e test bound to it by the user/system-flow-binding header.
+    - >-
+      A meaningful bound spec starts from the declared user-facing entrypoint, performs
+      the interactions that make the user/system flow relevant, and asserts the
+      user-observable business outcome the journey promises.
+    - >-
+      Verify: the spec would turn red if the user/system flow's user-facing behavior
+      regressed.
+  verification:
+    - Severity 3, disposition strict.
+    - >-
+      A structural check parses user/system flow declarations in every plan artifact
+      under the plan root (recursively) for a human participant and matches them against
+      user/system flow bindings in e2e test files; it reports a human-participant
+      user/system flow with no bound e2e test at that user/system flow's plan artifact,
+      where the gap was declared. This needs a new observer; the concrete detector and
+      finding ids belong to the realization.
+    - >-
+      A browser spec is a test file that qualifies by either arm of the stack's role
+      assignment: the name arm — a file matching the e2e test name pattern AND run by
+      the stack's test runner (a file matching the pattern but not run by the runner
+      does not qualify by this arm) — or the recognition arm — any test file whose
+      header comments carry any of the journey recognition markers, whatever its name or
+      runner, so a misnamed one is still judged. The recognition arm is independently
+      sufficient; the name arm requires both its conditions conjunctively. Recognition
+      assigns the e2e test role only, it does not make every recognition marker a valid
+      user/system flow binding. A unit test that merely mentions a journey URN in a
+      string is not one.
+    - Vendored and generated trees (the stack-wide exclusion list) are never scanned.
+    - >-
+      The binding is the coverage handle, not the proof: a spec that only binds the
+      user/system flow, navigates successfully, or mentions its identifier can satisfy
+      the structural check while leaving the journey behavior unproven; spec quality is
+      judged by review, not by this check.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - user/system flow with a human participant and no e2e test bound to it
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - e2e_test
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            test file carrying a user/system flow or journey binding marker in its
+            header comments
+        observability: needs_new_observer
+    fires:
+      - >-
+        A user/system flow with a human participant is added or changed in a plan
+        artifact and no e2e test carries a binding to its user/system flow id.
+      - >-
+        The only file mentioning the user/system flow is a unit test that holds the
+        journey URN in a string.
+      - >-
+        An e2e test bound to a user/system flow is deleted or its binding header is
+        removed, leaving the user/system flow uncovered.
+    doesNotFire:
+      - >-
+        A user/system flow whose participants are only product capabilities and systems
+        (no person takes part).
+      - Files inside vendored and generated trees (the stack-wide exclusion list).
+      - >-
+        A human-facing user/system flow already bound by at least one e2e test via the
+        user/system-flow-binding header, including a misnamed test file whose header
+        carries a journey binding marker.

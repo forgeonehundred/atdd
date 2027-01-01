@@ -1,0 +1,110 @@
+rule_id: planner.plan.granularity-completeness
+kind: policy
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+core:
+  title: Plan ratification reports the dangling granularity ladder
+  given: >-
+    A plan session whose decomposition did not descend every rung of the stack's
+    granularity ladder of plan artifact kinds, down to the terminal acceptance rung (the
+    rung at which the plan becomes testable end to end)
+  when: The plan session is ratified (locked)
+  then: >-
+    Ratification names the rungs of the ladder the decomposition did not descend, so the
+    operator is told the plan is not testable end to end instead of having to notice it.
+  prefer:
+    - >-
+      Compose incrementally: ratify the slice in scope
+      (planner.decomposition.local-scope) and let the report name the rungs not yet
+      descended.
+    - >-
+      Opt into strict ratification (the profile's strict plan-ratification command,
+      tooling.commands#plan_ratify_strict) when the repository wants a hard gate; it
+      unlocks before raising, so the refusal is atomic.
+  avoid:
+    - >-
+      Treating a plan that keeps only the coarsest rung of the ladder as done: it names
+      a shape but nothing testable.
+    - >-
+      Blocking non-strict ratification until lower rungs exist (e.g. refusing to lock a
+      decomposition that keeps several coarsest-rung slices); that makes the session
+      unusable.
+  unless: []
+  why: >-
+    A decomposition that keeps only the coarsest rung names a shape but nothing
+    testable. Advisory by default, deliberately, to allow incremental composition; the
+    failure closed is detection — only an operator holding the protocol in memory
+    noticed that such a plan had locked.
+  evidence:
+    - >-
+      When rungs were not descended, the ratification report identifies the plan
+      session, the plan-artifact kinds the decomposition kept, and the rungs not
+      descended.
+    - >-
+      Under strict ratification (tooling.commands#plan_ratify_strict), ratification
+      refuses and the plan session is left unlocked (atomic refusal).
+    - The realization's validator test for this rule passes.
+  verification:
+    - >-
+      Check scope: when a plan session is ratified (the profile's plan-ratification
+      command, tooling.commands#plan_ratify, or its strict variant
+      tooling.commands#plan_ratify_strict), compute the rungs of the stack's granularity
+      ladder (from the profile) that the session's decomposition did not descend, and
+      report them.
+    - >-
+      The check is a presence-style conditional requirement evaluated over the plan
+      session at confirmation; its registration tokens (family, template, variant,
+      subject-kind) are realization detail.
+    - >-
+      Disposition: advisory, severity 2, by default and deliberately — report, do not
+      block the lock; the session must stay usable for incremental composition.
+    - >-
+      Strict opt-in: the strict variant of the ratification command
+      (tooling.commands#plan_ratify_strict in the profile) turns the report into a
+      refusal; the refusal is atomic — the session is unlocked before the check raises.
+    - >-
+      Failure evidence must identify the plan session, the plan-artifact kinds kept, and
+      the dangling rungs.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - plan ratification (tooling.commands#plan_ratify)
+          - strict plan ratification (tooling.commands#plan_ratify_strict)
+        observability: observable_now
+      - fact: phase
+        values:
+          - confirm
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            dangling rungs of the granularity ladder (rungs the decomposition did not
+            descend)
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - ratify
+          - lock plan
+          - decomposition
+          - acceptance
+          - the rung names of the stack's granularity ladder
+        observability: llm_judged
+    fires:
+      - >-
+        A plan session is ratified while its decomposition keeps only the coarsest rung
+        of the ladder and nothing else.
+      - >-
+        A plan session is ratified whose decomposition did not descend one or more rungs
+        of the ladder down to the acceptance rung.
+      - >-
+        Ratification runs under the strict gate on a decomposition with rungs not
+        descended (refusal; the session is left unlocked).
+    doesNotFire:
+      - >-
+        A plan session is ratified whose decomposition descended every rung of the
+        ladder, down to the acceptance rung.
+      - The planner edits a plan session without ratifying it.
+      - Coder or tester work on code and tests outside a plan session.

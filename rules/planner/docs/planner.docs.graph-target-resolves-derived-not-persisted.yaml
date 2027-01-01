@@ -1,0 +1,61 @@
+rule_id: planner.docs.graph-target-resolves-derived-not-persisted
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: Derive the docs graph on demand and never persist it
+  given: "The docs graph: the relationship graph over the authored documents."
+  when: You plan how the graph is built or stored.
+  then: >-
+    The graph MUST be derived from the declared attributes of the authored documents and
+    rebuilt on demand; it MUST never be persisted.
+  prefer:
+    - >-
+      Rebuild the graph on demand from the declared attributes of the authored documents
+      (spec 2 §5.3).
+  avoid:
+    - A persisted graph. It would be a second registry, and a second registry drifts.
+  unless: []
+  why: >-
+    A persisted graph would be a second registry, and a second registry drifts (spec 2
+    §5.3).
+  evidence:
+    - >-
+      No persisted docs-graph artifact exists. The graph is rebuilt on demand from the
+      declared attributes of the authored documents.
+  verification:
+    - >-
+      Strict disposition, severity 1: the convention check fails on every finding of
+      this rule; there is no advisory mode.
+    - >-
+      The check verifies that no persisted docs-graph artifact exists and that the graph
+      is derived and rebuilt on demand from the declared attributes of the authored
+      documents; the authored-document file kind comes from the profile.
+    - >-
+      Detecting a persisted docs-graph artifact requires a new observer that notices
+      committed or written graph artifacts; the change fact is needs_new_observer until
+      that observer exists.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - persist graph
+          - graph cache
+          - doc registry
+          - edge registry
+          - documentation graph
+        observability: observable_now
+      - fact: change
+        values:
+          - docs_graph_artifact_persisted
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan proposes persisting the docs graph, or keeping a hand-maintained registry
+        of edges.
+    doesNotFire:
+      - Pure authoring of the documentation corpus with no graph-storage work.
+split_of: planner.docs.graph-target-resolves

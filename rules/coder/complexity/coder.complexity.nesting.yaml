@@ -1,0 +1,102 @@
+rule_id: coder.complexity.nesting
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep function control-flow nesting depth at or below 4
+  given: >-
+    Any function of 3 or more code lines in any scanned file whose suffix is one of the
+    stack's source-file suffixes (whatever its role: production, tooling, script or
+    configuration code alike), excluding only test files and vendored/build trees
+  when: it is present in scanned source
+  then: Keep its maximum control-flow nesting depth (control_depth) at or below 4.
+  prefer:
+    - >-
+      Invert conditions into early-return guard clauses when that preserves cleanup,
+      error, and ordering semantics.
+    - >-
+      Extract a cohesive inner operation into a named function with a small, meaningful
+      input.
+    - >-
+      Prepare or filter a collection before iterating when that makes the algorithm
+      clearer.
+    - >-
+      Flatten control flow by removing unnecessary conditional context: first find
+      early-reject conditions (guards), a cohesive inner block, nested iteration
+      expressible as preparation plus one clear pass.
+  avoid:
+    - >-
+      Clever boolean/conditional-expression rewrites, removal of block delimiters, or
+      re-encoding the same nesting solely to evade the depth count.
+    - >-
+      Extracting a block that needs a long parameter list or still depends on the
+      caller's hidden conditional context.
+    - Duplicating cleanup, logging, or error handling across new guard clauses.
+    - Changing evaluation order or exception behavior while flattening.
+  unless: []
+  why: >-
+    At depth five a reader must hold five simultaneous conditions to know whether a line
+    runs, beyond reliable working memory; depth is a sensor for too much conditional
+    context. A guard or extracted helper usually removes a level without changing
+    behaviour, so the threshold is enforced, not advised.
+  evidence:
+    - Existing behavior and tests remain green, including error and boundary paths.
+    - The triggering nesting violation is gone in a run of the stack's nesting check.
+    - >-
+      The flattened flow reads with fewer simultaneous preconditions (reviewer
+      judgement).
+    - Extracted functions satisfy the applicable length and complexity conventions.
+    - The refactor introduces no new violations of the stack's convention checks.
+  verification:
+    - "Threshold: violation when a function's control_depth > 4 (allowed max 4)."
+    - >-
+      control_depth = the maximum nesting depth reached on lines carrying one of the
+      stack's control keywords, measured as the stack defines nesting depth for its
+      syntax, relative to the function's own base depth.
+    - Functions with fewer than 3 code lines are not scored.
+    - Comment lines are ignored when measuring nesting.
+    - >-
+      Scan scope: every file with one of the stack's source-file suffixes, regardless of
+      role (production, tooling, scripts, configuration); the only exclusions are test
+      files (all test files, of any test kind) and vendored/build directories. The exact
+      classification of test files and vendored/build directories is owned by this
+      rule's checker, not by the profile.
+    - >-
+      The check is a mechanical validator of this rule; severity 3; strict disposition:
+      every finding fails, with no advisory mode and no ratchet baseline.
+    - >-
+      The goal is easier-to-understand execution conditions; a fix that only removes
+      block delimiters or encodes the same nesting in expressions the metric counts
+      differently is metric gaming, not compliance.
+    - >-
+      Readability of the flattened flow is not mechanically checked; it is reviewer
+      judgement.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+    fires:
+      - >-
+        Any scanned non-test function of 3+ code lines in a file with one of the stack's
+        source-file suffixes (any role, including tooling, scripts or configuration)
+        reaches control-flow nesting depth 5 (e.g. a conditional inside a loop inside an
+        error-handling block inside a branch selector inside a conditional), whether
+        newly written, edited, or pre-existing.
+      - An edit adds a nested conditional to a function already at depth 4.
+      - >-
+        Illustrative: the stack's nesting check reports a finding for a function (a
+        finding is evidence of violation, not a prerequisite for the obligation).
+    doesNotFire:
+      - A function with fewer than 3 code lines.
+      - >-
+        Code in test files or in vendored/build directories (as classified by the rule's
+        checker).
+      - >-
+        Nesting delimiters that occur only on lines without a control keyword (e.g.
+        nested data literals) or only in comments.
+      - Files without one of the stack's source-file suffixes.

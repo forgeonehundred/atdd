@@ -1,0 +1,75 @@
+rule_id: planner.component.urn-builder
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Build every new component URN with the stack's single canonical URN builder
+  given: A component URN is created, changed, or reused
+  when: you produce or declare it
+  then: >-
+    Build every new or changed component URN through the stack's single canonical
+    component-URN builder (the utility named by the profile) — never hand-typed or
+    string-concatenated — and reuse only component URNs that were produced by that
+    builder.
+  prefer: []
+  avoid:
+    - Hand-typing or string-concatenating a new component URN.
+  unless: []
+  why: A single builder gives the graph one stable URN form.
+  evidence:
+    - >-
+      For each new or changed component URN there is an actual invocation of the
+      canonical builder (in code, or recorded with its arguments in a plan artifact or
+      tooling output) whose arguments are the URN's declared segments.
+    - Each reused component URN traces to a URN that was produced by that builder.
+  verification:
+    - >-
+      The check looks for the builder invocation itself (in code, or recorded with its
+      arguments in a plan artifact or tooling output); a URN that merely matches the
+      component URN shape does not pass — output equality alone does not prove builder
+      use.
+    - >-
+      Reuse is no loophole: a referenced or copied component URN that was never produced
+      by the canonical builder fails this rule.
+    - >-
+      The builder's identity, call signature and argument order are realization details
+      supplied by the profile; the core names only 'the single canonical component-URN
+      builder'.
+    - >-
+      Scope: the rule fires wherever a component URN is created, changed or reused, in
+      any artifact, with no exemption for hand-authored declarations; a changed URN
+      counts as a new one.
+    - >-
+      Recognition never requires shape conformance first: a component URN that is
+      declared or otherwise recognizable counts even when malformed (for example missing
+      or extra segments). The profile's component URN shape is used only to identify the
+      component URN kind and to interpret a URN's segments — never to exempt a
+      nonmatching declaration from the invocation or reuse-traceability obligations.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - new component
+          - component URN
+          - declare component
+        observability: observable_now
+      - fact: change
+        values:
+          - new or changed component URN in any artifact
+          - canonical component-URN builder call added or edited
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new component URN is created in any artifact (plan artifacts, manifests,
+        acceptance and test definitions, docs, source code, tooling), including
+        hand-authored declarations and declarations that do not match the profile's
+        component URN shape.
+      - >-
+        An existing component URN is changed in any segment, which counts as creating a
+        new URN.
+      - >-
+        A component URN is referenced or copied: it must be one that was built by the
+        canonical builder.
+    doesNotFire:
+      - No component URN is involved.
+split_of: planner.component.urn

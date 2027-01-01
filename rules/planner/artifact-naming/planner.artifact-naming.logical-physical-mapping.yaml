@@ -1,0 +1,110 @@
+rule_id: planner.artifact-naming.logical-physical-mapping
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Map each logical artifact name to its contract path with the stack's deterministic
+    segmentation rule
+  given: >-
+    Any work (for example a plan artifact, an acceptance, a doc, source code, tooling or
+    config) involves a logical artifact name: a segmented logical name whose final
+    segment is an aspect, optionally carrying a variant segment.
+  when: >-
+    You derive, reference or check the contract path where that artifact's contract
+    lives.
+  then: >-
+    Derive the physical path by splitting the logical name on the stack's name
+    separators, so that each segment is a directory level under the contract root and
+    the final segment supplies the file name — the variant, which is a file name only
+    and not a directory level, when the name carries one, otherwise the aspect, which
+    then also remains the final directory level — under the stack's contract file
+    pattern, or no file at all for a directory reference.
+  prefer:
+    - >-
+      A variant becomes the contract document's file name instead of adding a directory
+      level.
+    - >-
+      A singular aspect maps to one single-object contract document named after the
+      aspect.
+    - >-
+      A plural aspect backed by a concrete collection maps to a collection contract (the
+      stack's contract-format construct for a collection of items) whose item contract
+      is a reference to the singular contract.
+    - >-
+      A plural aspect that only groups related contracts maps to a directory reference
+      with no contract document.
+  avoid:
+    - >-
+      Stating a contract path that does not follow the stack's segmentation mapping for
+      the named artifact.
+    - >-
+      Inventing a contract document for a directory reference, or naming the document
+      after the aspect when a variant exists.
+  unless: []
+  why: >-
+    A deterministic mapping lets anyone locate an artifact's contract from its name
+    alone, so names and files cannot drift.
+  evidence:
+    - >-
+      For each artifact name referenced, splitting on the stack's name separators yields
+      exactly the referenced contract directory and file name.
+    - >-
+      Physical form matches the aspect: singular -> one single-object contract document;
+      plural with a concrete collection -> a collection contract whose items reference
+      the singular contract; plural grouping -> a directory with no contract document.
+  verification:
+    - >-
+      Needs a new observer: for every logical artifact name whose contract path is
+      derived, referenced or checked, re-derive the path with the profile's mapping —
+      every name segment is a directory level under the profile's contract root; a
+      variant names only the file; without a variant the aspect is both the final
+      directory level and the file stem — and flag any stated or existing contract path
+      that differs.
+    - >-
+      The check covers only the name-to-path mapping and the physical form: it does not
+      judge how the artifact name is composed (naming pattern) or the singular vs plural
+      choice (cardinality) when no contract path is derived, referenced or checked in
+      the same work, and a contract path with no logical artifact name to map from or to
+      is out of scope.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - artifact
+          - contract
+          - schema
+          - URN
+          - produces
+          - consumes
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - contract document
+          - contract directory
+        observability: observable_now
+      - fact: finding
+        values:
+          - artifact name does not resolve to the stated contract path
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any task derives, references or checks the physical contract path for a logical
+        artifact name, e.g. a plan artifact stating where an artifact's contract lives.
+      - >-
+        An acceptance, doc, source code, tooling or config references a contract path
+        for a named artifact.
+      - >-
+        A new variant segment or plural aspect is introduced and its contract location
+        must be stated.
+      - >-
+        Naming or cardinality work that also states or derives the contract path of the
+        artifact.
+    doesNotFire:
+      - Text mentions a contract path with no logical artifact name to map from or to.
+      - >-
+        Deciding singular vs plural aspect (cardinality-from-aspect convention),
+        provided no contract path is derived, referenced or checked in the same work.
+      - >-
+        Composing the artifact name itself (naming-pattern convention), provided no
+        contract path is derived, referenced or checked in the same work.

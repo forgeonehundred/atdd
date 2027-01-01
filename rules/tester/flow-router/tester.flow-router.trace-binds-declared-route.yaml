@@ -1,0 +1,100 @@
+rule_id: tester.flow-router.trace-binds-declared-route
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: Bind flow router trace assertions to the declared route
+  given: An e2e test (a file of the e2e test role) in a flow router context
+  when: >-
+    it references or inspects the runtime trace of a flow router execution — the trace
+    recorded on the execution's result — with or without assertions
+  then: >-
+    Assert every required trace field — flowRouterId, routeId, selectedUserSystemFlowId,
+    routeCategory, guardId, resolutionStrategy, resolutionReason (the domain field
+    names; each stack recognises its own rendering of them) — binding the executed route
+    to the flow router declaration artifact the run came from (an artifact of the
+    stack's declared plan-artifact kind) and to its resolution outcome.
+  prefer:
+    - >-
+      Extend the flagged trace assertion so the captured trace is checked for all
+      required trace fields.
+    - >-
+      Assert the values against the flow router declaration artifact the run came from
+      (the stack's declared plan-artifact kind).
+  avoid:
+    - >-
+      Checking only one field (e.g. only the selected user/system flow id): a run on a
+      different route, category, or guard would still match.
+    - Naming required fields only in comments; comment content is masked by the check.
+  unless:
+    - The test never references the runtime trace object.
+    - >-
+      The test is not in a flow router context (no flow router route, user/system flow,
+      flow router, or runner reference).
+    - >-
+      The file is outside the realizing stack's scope: renderings of this convention in
+      other stacks are owned by those stacks' own realizations.
+  why: >-
+    The runtime trace of a flow router execution proves which declared route actually
+    executed; a trace test that does not bind the declared route lets execution drift
+    from declaration silently and undetected.
+  evidence:
+    - >-
+      Every e2e test in a flow router context that references the runtime trace contains
+      assertions on all required trace fields (flowRouterId, routeId,
+      selectedUserSystemFlowId, routeCategory, guardId, resolutionStrategy,
+      resolutionReason).
+    - The realizing stack's convention check reports zero violations for this rule.
+  verification:
+    - >-
+      Scope: e2e tests of the realizing stack, in the stack's declared test languages,
+      that are in a flow router context; which per-stack discovery applies (where the
+      stack's e2e tests live, and how a trace reference and the field assertions are
+      recognised) is delegated to each stack's realization.
+    - >-
+      A file is a trace-binding test when it references the runtime trace in a flow
+      router context; for such a test every required trace field must be asserted.
+    - >-
+      Comment content is masked before the field search; a required field named only in
+      a comment does not count.
+    - Any missing required field is a violation listing the gap (the missing fields).
+    - >-
+      Severity 1, disposition strict: the rule fails on every finding; no advisory mode.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - e2e_test
+        observability: observable_now
+      - fact: task_term
+        values:
+          - flow router
+          - trace
+          - route
+          - UserSystemFlowResult
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            test references the runtime trace of a flow router execution in a flow
+            router context, with or without existing assertions
+        observability: needs_new_observer
+    fires:
+      - >-
+        An e2e test in a flow router context asserts on the runtime trace but checks
+        only one field (e.g. only the selected user/system flow id).
+      - >-
+        A flow router e2e test references or inspects the runtime trace without any
+        assertions yet, omitting required fields such as the guard id or the resolution
+        reason.
+    doesNotFire:
+      - A flow router e2e test that never references the runtime trace object.
+      - >-
+        An e2e test with no flow router context, even if it uses a variable named like
+        the trace.
+      - >-
+        A rendering of a flow router trace test in another stack, owned by that stack's
+        own realization.

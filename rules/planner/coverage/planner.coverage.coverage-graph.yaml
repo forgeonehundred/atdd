@@ -1,0 +1,132 @@
+rule_id: planner.coverage.coverage-graph
+kind: family
+status: active
+metadata: {}
+core:
+  title: Keep plans traceable from user/system flow to acceptance test criteria
+  given: >-
+    You are authoring or changing plan artifacts (user/system flows, product
+    capabilities, features, DESIRED OUTCOMES, acceptances), including acceptance test
+    criteria.
+  when: >-
+    You create, edit, move or delete any artifact in the hierarchy, its containment
+    links, or an acceptance's test criteria.
+  then: >-
+    Keep the plan traceable along user/system flow -> product capability -> Feature ->
+    DESIRED OUTCOME -> Acceptance -> Test criteria, each level contained by its parent
+    and guarded by its coverage validators; from Phase 2 (PLANNER_TESTER_ENFORCEMENT)
+    those validators are strict, so their findings block the plan.
+  prefer:
+    - >-
+      Register each product capability in its user/system flow's containment list — the
+      parent kind's containment field, given by the profile's plan-containment idiom
+      (roles.plan_hierarchy#plan_containment).
+    - >-
+      List each feature in its product capability's containment list
+      (roles.plan_hierarchy#plan_containment).
+    - >-
+      List each DESIRED OUTCOME in its feature's containment list
+      (roles.plan_hierarchy#plan_containment).
+    - >-
+      Link each DESIRED OUTCOME's acceptances through the DESIRED OUTCOME's acceptance
+      list (roles.plan_hierarchy#plan_containment) and give each acceptance test
+      criteria.
+    - >-
+      Before handing off, run the coverage validators along the whole chain of every
+      artifact you changed — its ancestors up to the user/system flow and its
+      descendants down to test criteria, not only the level you edited.
+    - >-
+      Check the project's active rollout phase before deciding whether findings block;
+      if you cannot establish it, report the phase as unknown rather than assuming
+      findings are non-blocking.
+  avoid:
+    - Orphan artifacts that no parent level contains.
+    - >-
+      Fixing a validator finding by adding placeholder links or empty acceptances
+      instead of real coverage.
+  unless: []
+  why: >-
+    Coverage only means something if every acceptance traces up to a user/system flow
+    and down to test criteria; each level is guarded by validators so gaps surface
+    during planning (ATDD Hierarchy Coverage Spec v0.1, section 2), strictly from Phase
+    2.
+  evidence:
+    - >-
+      The hierarchy's coverage validators were run along the full chain of every
+      new/changed artifact; in Phase 2 (PLANNER_TESTER_ENFORCEMENT) and later they pass
+      strictly with no findings.
+    - >-
+      Reviewer can walk each new/changed artifact up to a user/system flow and down to
+      acceptance test criteria.
+  verification:
+    - >-
+      Each level of the plan hierarchy is guarded by its own coverage validators, which
+      check that the level's children are contained by their parent through the parent's
+      containment field (the per-level field names are profile data supplied by
+      roles.plan_hierarchy#plan_containment) and, at the acceptance level, that each
+      acceptance carries test criteria; the concrete validator and finding ids are
+      realization detail.
+    - >-
+      The validators' disposition is phase-gated and belongs to this rule, not to the
+      profile: before Phase 2 (PLANNER_TESTER_ENFORCEMENT) they are not strict; from
+      Phase 2 onward they are strict and their findings block the plan. Validator
+      behaviour before Phase 2 is unspecified beyond them not being strict.
+    - >-
+      This rule aggregates the per-level coverage checks of the hierarchy; how a
+      realization splits them into per-level rules is realization detail.
+    - >-
+      The change facts (containment link changed, acceptance test criteria changed) only
+      target which checks run; they do not narrow scope — the invariant applies to the
+      whole hierarchy.
+    - >-
+      The check covers only plan artifacts; it does not cover production code or tests
+      that do not touch plan artifacts.
+    - >-
+      Surfacing validator findings to the planner and determining the active rollout
+      phase need observers beyond what exists today (see activation facts).
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow
+          - product capability
+          - feature
+          - desired outcome
+          - acceptance
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - delete
+        observability: observable_now
+      - fact: change
+        values:
+          - containment link changed
+          - acceptance test criteria changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - coverage validator finding of the plan hierarchy
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - PLANNER_TESTER_ENFORCEMENT (Phase 2)
+        observability: needs_new_observer
+    fires:
+      - Planner adds a product capability that no user/system flow contains
+      - Planner adds a feature that no product capability contains
+      - >-
+        Planner adds a DESIRED OUTCOME that no feature contains, or a DESIRED OUTCOME
+        with no acceptances
+      - >-
+        Planner adds an acceptance not referenced from a DESIRED OUTCOME or without test
+        criteria
+      - Planner removes or rewrites the test criteria of an existing acceptance
+      - >-
+        Planner edits or deletes any user/system flow, product capability, feature,
+        DESIRED OUTCOME or acceptance
+    doesNotFire:
+      - >-
+        Edits to production code or tests that do not touch plan artifacts (user/system
+        flow, product capability, feature, DESIRED OUTCOME, acceptance)

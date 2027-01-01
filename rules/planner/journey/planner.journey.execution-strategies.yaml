@@ -1,0 +1,145 @@
+rule_id: planner.journey.execution-strategies
+kind: family
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Start journeys from the reference strategy; justify alternatives
+  given: >-
+    A plan defines or revises a journey's execution strategy; strategies are candidate
+    ways to meet declared behavioral obligations.
+  when: The planner selects, changes or combines strategies.
+  then: >-
+    Begin with the reference strategy, then consider alternatives or combinations only
+    when latency, throughput, cost, reliability, determinism or complexity requirements,
+    or measured workloads, justify their complexity.
+  prefer:
+    - >-
+      Treat strategies as orthogonal, combinable candidates; none is universally best.
+      The baseline is the reference strategy convention of this convention set.
+    - >-
+      Keep ownership: flow routers select guarded alternatives, journeys compose control
+      flow, user/system flows stay linear, product capabilities optimize internals.
+    - >-
+      Plan only behavior the plan and runtime actually support; preserve contracts,
+      artifacts, prerequisites, side effects, error paths and terminal outcomes.
+    - >-
+      Prove equivalence with behavioral tests; back performance claims with reproducible
+      benchmarks.
+  avoid:
+    - >-
+      Exploring alternatives without a requirement or measured workload that justifies
+      the complexity.
+    - >-
+      Using a strategy choice to bypass flow routers, user/system flows, continuations
+      or acceptances.
+    - >-
+      Assuming fork/join, stream or speculation exists; missing capability needs
+      separate implementation and accepted proof.
+    - >-
+      Slipping observable behavior changes in via a strategy; they need their own
+      accepted route.
+  unless: []
+  why: >-
+    Alternatives add complexity and risk to behavior that must stay equivalent. This is
+    advisory planner guidance owned by this stack's convention set, not a new runtime
+    mode or an independently enforced rule; existing journey, flow router and acceptance
+    validators stay authoritative.
+  evidence:
+    - >-
+      Reviewer can establish that the journey began from the reference strategy and that
+      any alternative or combination considered is justified by a latency, throughput,
+      cost, reliability, determinism or complexity requirement or by a measured
+      workload.
+    - >-
+      Behavioral tests show the alternative preserves contracts, artifacts,
+      prerequisites, side effects, error paths and terminal outcomes.
+    - Performance claims are backed by reproducible benchmarks.
+    - >-
+      Every used capability (fork/join, stream, speculation) is supported by the plan
+      and runtime or has a separate implementation with accepted proof.
+    - >-
+      Existing journey, flow router and acceptance validators still pass; they remain
+      authoritative.
+  verification:
+    - >-
+      Advisory disposition at severity 3: not independently enforced and not a new
+      runtime mode; report as guidance and defer to the existing journey, flow router
+      and acceptance validators, which remain authoritative.
+    - >-
+      A justification is checked against the requirement axes latency, throughput, cost,
+      reliability, determinism and complexity; a measured workload is also an accepted
+      justification.
+    - >-
+      Activation observability: the task-term fact is a discovery signal, not a
+      standalone firing condition; the phase fact needs an observer that knows the agent
+      is authoring a plan artifact or acceptance rather than implementing; the change
+      fact needs a diff-level observer over journey plan artifacts; the rule fires on
+      every journey strategy selection or revision.
+    - >-
+      The finding fact (non-reference strategy considered or chosen without
+      justification) is llm_judged and diagnostic only: it reports non-compliance after
+      the rule has fired and is never an activation prerequisite.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - journey
+          - execution strategy
+          - latency
+          - throughput
+          - reliability
+          - determinism
+          - fork/join
+          - stream
+          - speculation
+          - reference
+          - concurrent
+          - pipelined
+          - batched
+          - cached
+          - speculative
+          - adaptive
+          - conditional
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - journey definition added
+          - >-
+            journey execution strategy selected, changed or combined (any strategy to
+            any other)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            non-reference strategy considered or chosen without requirement or
+            measured-workload justification
+        observability: llm_judged
+    fires:
+      - >-
+        Planner authors a new journey and selects how its steps execute (reference or
+        any alternative/combination).
+      - >-
+        Planner revises an existing journey's strategy in any direction: reference to
+        alternative, alternative to another alternative, alternative back to reference,
+        or adding a combined strategy.
+      - >-
+        Strategy change is motivated by latency, throughput, cost, reliability,
+        determinism or complexity concerns.
+      - >-
+        Plan proposes fork/join, streaming or speculation that the runtime may not yet
+        support.
+    doesNotFire:
+      - >-
+        A product capability optimizes its own internals without changing journey
+        control flow.
+      - >-
+        Edits to a journey that do not touch its execution strategy (e.g. renaming, doc
+        wording).
+      - Coder implementing an already-accepted plan with no strategy decision to make.

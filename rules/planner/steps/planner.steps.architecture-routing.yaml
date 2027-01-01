@@ -1,0 +1,136 @@
+rule_id: planner.steps.architecture-routing
+kind: pattern
+status: active
+metadata: {}
+core:
+  title: Route each JTBD step to its layer(s) and canonical call sequence
+  given: >-
+    A JTBD step (define, locate, prepare, confirm, execute, monitor, modify, resolve,
+    conclude) appears in work being planned, in any artifact, with or without existing
+    routing
+  when: the step is declared, assigned or reviewed
+  then: >-
+    Declare for every JTBD step its primary architecture layer(s) and its canonical
+    ordered call sequence of layer.operation tokens across the stack's layer roles,
+    exactly as in the canonical step table.
+  prefer:
+    - >-
+      define [domain]: presentation.command → application.use_case → domain.create →
+      integration.persist
+    - >-
+      locate [application]: application.query → integration.read → application.aggregate
+      → presentation.display
+    - >-
+      prepare [application]: application.use_case → domain.validate → integration.read →
+      application.stage
+    - >-
+      confirm [application]: application.query → integration.read → domain.validate →
+      application.decide
+    - >-
+      execute [domain, application]: presentation.command → application.use_case →
+      domain.mutate → integration.persist
+    - >-
+      monitor [presentation]: presentation.query → application.query → integration.read
+      → application.aggregate → presentation.display
+    - >-
+      modify [application]: presentation.command → application.use_case → domain.mutate
+      → integration.persist
+    - >-
+      resolve [application]: application.event → application.use_case → domain.policy →
+      integration.call_external → integration.persist
+    - >-
+      conclude [integration, application]: application.use_case → domain.validate →
+      integration.persist → integration.archive
+    - >-
+      Write sequences as ordered layer.operation tokens so steps are mechanically
+      routable.
+  avoid:
+    - Leaving any step without primary layer(s) or call sequence.
+    - Reordering, dropping or inventing tokens versus the step's canonical sequence.
+    - Layer names outside the stack's canonical layer roles.
+    - >-
+      Adding extra steps to the taxonomy to fit a sequence instead of routing via the
+      table.
+  unless: []
+  why: >-
+    Binding steps to layers and call sequences keeps the JTBD taxonomy minimal yet
+    routable, so a step can be mechanically placed into the layered architecture.
+  evidence:
+    - >-
+      Every JTBD step declared in any artifact lists its primary layer(s) matching the
+      canonical layers-by-step table.
+    - >-
+      Every declared call sequence matches the canonical sequence-by-step table for that
+      step token-for-token and in order.
+    - >-
+      Worked check: define → layers [domain], sequence [presentation.command,
+      application.use_case, domain.create, integration.persist]; monitor → layers
+      [presentation], sequence [presentation.query, application.query, integration.read,
+      application.aggregate, presentation.display].
+  verification:
+    - >-
+      Layer check: every declared JTBD step's primary layer(s) must equal the canonical
+      layers-by-step value for that step (the bracketed list in each canonical routing
+      row).
+    - >-
+      Sequence check: every declared call sequence must match the canonical
+      sequence-by-step table for that step; comparison is ordered and exact per token.
+    - >-
+      No mechanical detector: compliance is reviewer/LLM-judged by checking every
+      declared JTBD step for layers and sequence against the canonical step table. A
+      step missing routing entirely is a finding, not out of scope.
+    - >-
+      Findings this check reports: a declared step without primary layer(s) or call
+      sequence; a declared sequence that is not the canonical one (ordered, per-token).
+    - >-
+      The file-kind and phase facts are discovery hints only — not scope restrictions
+      and not prerequisites: the rule applies to a JTBD step declaration in any artifact
+      and in any phase; a phase observer would only help prioritise.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - JTBD
+          - step
+          - define
+          - locate
+          - prepare
+          - confirm
+          - execute
+          - monitor
+          - modify
+          - resolve
+          - conclude
+          - architecture routing
+          - call sequence
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+          - acceptance
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+          - review
+        observability: needs_new_observer
+    fires:
+      - >-
+        A JTBD step (e.g. resolve) is declared or assigned in any artifact and no
+        primary layer or call sequence is stated for it yet.
+      - >-
+        A plan artifact lists JTBD steps but omits a step's primary layer or gives a
+        sequence that differs from the canonical one.
+      - >-
+        A reviewer checks a plan artifact containing JTBD steps to confirm each step is
+        placed in the layered architecture.
+    doesNotFire:
+      - >-
+        A coder implementing code inside one layer with no JTBD step being declared,
+        assigned or reviewed.
+      - >-
+        Text that uses words like 'monitor' or 'define' in ordinary prose, not as a JTBD
+        step.
+      - >-
+        Choosing or renaming the step taxonomy itself (governed by the JTBD taxonomy
+        convention).

@@ -1,0 +1,144 @@
+rule_id: tester.responsive.harness
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Render a responsive e2e test at every declared viewport width
+  given: >-
+    An e2e test identified as responsive: its test URN carries the stack's responsive
+    harness code (profile: urn.test_kinds#responsive), or its file base name has a
+    `responsive`/`resp` token (tokens split only on the stack's name-separator
+    characters, profile: idiom.naming#name_token_separators; never directory names or
+    arbitrary substrings).
+  when: You write or change that spec.
+  then: >-
+    Render the page at every viewport width the stack declares for responsive rendering
+    (profile: idiom.responsive#viewports), not at a single width.
+  prefer:
+    - >-
+      Iterate the declared widths and render at each one, asserting at every width that
+      the page does not overflow horizontally.
+    - >-
+      Set the viewport width for each declared width through one of the stack's
+      recognized width-setting forms (profile:
+      idiom.test_constructs#viewport_setting_forms) — a per-spec viewport option, an
+      in-test viewport switch, or by iterating the declared list of widths.
+  avoid:
+    - >-
+      Rendering at only one of the declared widths, e.g. by picking a single element of
+      the widths list.
+    - >-
+      Measuring the stack's horizontal-overflow measure (profile:
+      idiom.test_constructs#overflow_measure) without passing it — directly or through a
+      value measured from it — to the stack's test assertion (profile:
+      idiom.test_constructs#test_assertion); the spec MUST do so, so the test fails when
+      the page overflows horizontally (a separate obligation; the realization records
+      the split).
+  unless: []
+  why: >-
+    A screen that works on a desktop can be unusable on a phone; rendering at each
+    declared width and asserting the document never scrolls sideways is the least that
+    proves it fits.
+  evidence:
+    - The stack's responsive-harness check reports no finding for the spec.
+    - >-
+      A reviewer sees every declared width (profile: idiom.responsive#viewports,
+      including the stack's defaults) rendered via the stack's recognized width-setting
+      forms (profile: idiom.test_constructs#viewport_setting_forms).
+    - >-
+      A reviewer sees the stack's overflow measure (profile:
+      idiom.test_constructs#overflow_measure), directly or through a value measured from
+      it, inside the stack's test assertion (profile:
+      idiom.test_constructs#test_assertion).
+  verification:
+    - Strict disposition; severity 3.
+    - >-
+      A spec is in scope only if BOTH hold: the file is a browser-driven e2e test per
+      the profile's e2e-test kinds, AND it carries a responsive identifier — the
+      responsive harness code in its test URN (profile: urn.test_kinds#responsive), or a
+      `responsive`/`resp` token in its base name. Base-name tokens are exactly the
+      segments split on the stack's name-separator characters (profile:
+      idiom.naming#name_token_separators); directory names and arbitrary substrings
+      never count, and the token identifier only counts together with the browser-spec
+      fact.
+    - >-
+      What counts as a browser spec comes from the profile (e2e-test name pattern run by
+      the stack's browser driver, or a journey binding in the file header), so a
+      misnamed spec is still judged; a unit test that merely mentions a journey URN
+      inside a string is not one.
+    - >-
+      Declared widths come from the stack's viewport declaration (profile:
+      idiom.responsive#viewports), including the stack's defaults when none are
+      declared; the check accepts the stack's recognized width-setting forms (profile:
+      idiom.test_constructs#viewport_setting_forms) for rendering at a given width, and
+      picking one element of a widths list counts as rendering one width only.
+    - >-
+      The horizontal-overflow assertion is a second, independent obligation preserved by
+      this realization (see its split suggestion): the spec must pass the stack's
+      overflow measure (profile: idiom.test_constructs#overflow_measure) — directly or
+      through a value measured from it — to the stack's test assertion (profile:
+      idiom.test_constructs#test_assertion), so the test fails when the page overflows
+      horizontally.
+    - >-
+      Scan scope: the check never scans vendored or generated trees. This rule's checker
+      owns the exact classification of which trees are excluded (the realization states
+      its exact list); this is a scan-scope exclusion, not an agent waiver.
+    - >-
+      The detector, validator and finding ids of this rule are realization details; the
+      core names the check generically.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - browser-driven e2e test (browser spec; per profile roles.e2e_test.kinds)
+          - >-
+            misnamed test file bound to a journey by its header marker (profile:
+            urn.binding.journey)
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            file base name, split into tokens only on the stack's name-separator
+            characters (profile: idiom.naming#name_token_separators), carries a
+            `responsive` token; directory names and arbitrary substrings never count
+          - >-
+            file base name, split into tokens only on the stack's name-separator
+            characters (profile: idiom.naming#name_token_separators), carries a `resp`
+            token
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            test URN carries the stack's responsive harness code (profile:
+            urn.test_kinds#responsive)
+        observability: needs_new_observer
+    fires:
+      - >-
+        An e2e test run by the stack's browser driver whose test URN carries the
+        responsive harness code is added or edited
+      - >-
+        An e2e test whose file base name carries a `responsive` or `resp` token is added
+        or edited
+      - >-
+        A misnamed test file bound to a journey by its header marker whose test URN
+        carries the responsive harness code is added or edited
+    doesNotFire:
+      - >-
+        A browser spec with no responsive code in its URN and no `responsive`/`resp`
+        token in its file base name
+      - >-
+        A browser spec that sits in a directory named `responsive` but whose own base
+        name and URN carry no responsive identifier
+      - >-
+        A file matching the e2e-test name pattern that is neither run by the stack's
+        browser driver nor bound to a journey
+      - A unit test that merely mentions a journey URN inside a string
+      - >-
+        A task that mentions mobile or viewport behaviour but touches no responsive e2e
+        test
+      - >-
+        Files under the vendored or generated trees this rule's checker excludes (exact
+        list owned by the checker; see verification)

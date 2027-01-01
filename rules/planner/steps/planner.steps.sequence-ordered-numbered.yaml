@@ -1,0 +1,85 @@
+rule_id: planner.steps.sequence-ordered-numbered
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+  introduced_in: 1.67.0
+core:
+  title: Order and number the steps of a product capability procedure
+  given: A document contains a product capability procedure written as steps
+  when: >-
+    the step list is written, or any step is added, removed, moved, renumbered or edited
+  then: Steps are in an explicit order and each step carries a number.
+  prefer:
+    - >-
+      After any edit, including numbering-only edits, re-check that every step still has
+      a number and the order is unambiguous.
+  avoid:
+    - Unnumbered or unordered steps whose execution order a reader must guess.
+  unless: []
+  why: >-
+    Ordered, numbered steps with pre-conditions and outputs make a product capability
+    procedure reproducible and checkable.
+  evidence:
+    - Reviewer confirms the steps are in an explicit order.
+    - Reviewer confirms each step carries a number.
+  verification:
+    - >-
+      Checked by review: severity 2, disposition documentation-only; the source defines
+      no automated detector.
+    - Term 'step' means a numbered unit of a product capability procedure.
+    - >-
+      The check covers only that an explicit order and a number on each step are
+      present; it does not require consecutive numbering, positional numbering or any
+      particular numbering format.
+    - >-
+      Scope split of the source statement 'Steps are ordered and numbered, and each
+      declares its pre-conditions and its outputs': this rule covers the
+      ordered-and-numbered half and requires the sibling obligation that each step
+      declares its pre-conditions and outputs. That declaration obligation is carried by
+      the sibling rule on step input/output declarations; the sibling's concrete rule id
+      is a realization detail.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - any_document_containing_capability_procedure
+        observability: llm_judged
+      - fact: change
+        values:
+          - step_list_written
+          - step_added
+          - step_removed
+          - step_reordered
+          - step_renumbered
+          - step_number_removed
+          - step_edited
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - step
+          - steps
+          - procedure
+          - product capability
+          - number
+          - numbering
+          - order
+          - precondition
+          - pre-condition
+          - output
+        observability: observable_now
+    fires:
+      - A new product capability procedure is written as steps.
+      - A step is added, removed or moved.
+      - Step numbers are edited or deleted.
+      - A step's content, pre-conditions or outputs are edited.
+    doesNotFire:
+      - Editing text that contains no product capability procedure steps.
+      - Changing code with no change to any product capability procedure.
+split_of: planner.steps.sequence

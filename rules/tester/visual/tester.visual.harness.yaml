@@ -1,0 +1,98 @@
+rule_id: tester.visual.harness
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Make every visual spec compare a screenshot
+  given: >-
+    An e2e test — a browser-level spec assigned to the e2e-test role by the stack's
+    rules (its e2e-test file pattern together with the e2e runner, or a journey binding
+    in the file header, so a misnamed file is still judged; a unit test that merely
+    mentions a journey identifier in a string is not one) — identified as visual: it
+    carries the stack's visual harness code in its test URN, or its file basename
+    contains the stack's visual name token (a whole name segment, not an arbitrary
+    substring).
+  when: The spec is evaluated (new, changed, or existing unchanged).
+  then: >-
+    The spec MUST contain at least one of the stack's accepted screenshot-comparison
+    calls.
+  prefer:
+    - Assert the rendered state with a named screenshot comparison.
+  avoid:
+    - >-
+      Labelling a spec visual (test-URN harness code or file name) while it only asserts
+      on structure or text, so it captures nothing and performs no visual regression.
+    - >-
+      Renaming the file or dropping the visual identification merely to escape this
+      check instead of adding the screenshot comparison.
+  unless:
+    - >-
+      The file lives in a vendored or generated tree; these are never scanned (the exact
+      trees are the stack's single never-scanned list).
+  why: A visual spec that captures nothing performs no visual regression.
+  evidence:
+    - >-
+      Every e2e spec identified as visual by the stack's visual identification (visual
+      harness code in the test URN, or visual name token in the file basename) contains
+      at least one of the stack's screenshot-comparison calls.
+    - >-
+      The stack's convention check for this rule reports no findings (strict
+      disposition, severity 3).
+  verification:
+    - "Strict disposition, severity 3: every finding fails; there is no advisory mode."
+    - >-
+      Visual identification is the OR of the stack's two visual markers: the visual
+      harness code in the test URN, or the visual name token in the file basename; a
+      name token must match exactly (a whole name segment), and name or path patterns
+      serve only as prefilters for candidates.
+    - >-
+      Any of the stack's accepted screenshot-comparison calls satisfies the obligation;
+      the check is call-presence only — it does not inspect what the call captures, what
+      value it compares, or how any baseline is stored.
+    - >-
+      A file qualifies as a browser-level e2e spec per the stack's role assignment (e2e
+      file pattern plus runner, or a journey binding in the file header); a unit test
+      that merely mentions a journey identifier in a string does not qualify.
+    - >-
+      Vendored and generated trees are never scanned; the exact list is the stack's
+      single never-scanned list, owned by the stack's checker.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - e2e_test (browser-level spec)
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            e2e_test whose file basename carries the stack's visual name token (exact
+            whole-segment token match; name patterns are prefilters only)
+        observability: observable_now
+      - fact: finding
+        values:
+          - visual identification present (test-URN harness code or basename name token)
+          - screenshot-comparison call absent
+        observability: needs_new_observer
+    fires:
+      - >-
+        A browser-level e2e spec carries the stack's visual harness code in its test URN
+        but contains no screenshot-comparison call.
+      - >-
+        A spec whose file basename contains the stack's visual name token only asserts
+        on structure or text and never captures a screenshot.
+      - >-
+        An existing, unchanged visual spec without a screenshot-comparison call is
+        evaluated.
+      - >-
+        A misnamed test file with a journey binding and the visual identification lacks
+        a screenshot comparison.
+    doesNotFire:
+      - A visual spec that contains one of the stack's screenshot-comparison calls.
+      - >-
+        A browser-level e2e spec not identified as visual (no visual harness code in the
+        test URN, no visual name token in the file basename).
+      - A unit test that merely mentions a journey identifier inside a string.
+      - Files under vendored or generated trees (the stack's never-scanned list).

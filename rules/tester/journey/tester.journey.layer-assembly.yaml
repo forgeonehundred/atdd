@@ -1,0 +1,114 @@
+rule_id: tester.journey.layer-assembly
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Declare the composition-root layer in every journey spec header
+  given: >-
+    A journey spec: a test file matching the stack's e2e-test name patterns that the
+    stack's test runner actually runs, OR any test file whose header comments carry a
+    journey or user/system flow binding, outside the stack's never-scanned vendored and
+    generated trees.
+  when: >-
+    The spec exists in the scanned tree — whether newly created, already present, or
+    edited in any way (header or body).
+  then: >-
+    The spec's header block MUST carry the layer declaration naming the composition root.
+  prefer:
+    - Add the composition-root layer declaration to the spec's header block.
+    - >-
+      Treat a test file that carries journey or user/system flow header bindings under
+      another name as a journey spec and give it the composition-root layer declaration.
+  avoid:
+    - Omitting the layer declaration from a journey spec header.
+    - >-
+      Declaring a single layer role (e.g. presentation or application) on a journey spec
+      because it mainly exercises that layer.
+    - >-
+      Renaming a journey spec away from the stack's e2e-test name pattern or stripping
+      its journey bindings to escape the check.
+  unless:
+    - >-
+      Vendored and generated trees (the stack-wide never-scanned list) are never scanned.
+  why: >-
+    A journey test exercises the assembled application, not a single layer of it; a
+    missing or wrong layer declaration routes the result to the wrong layer bucket.
+  evidence:
+    - >-
+      Every in-scope spec — each runner-run e2e-test file and each test file with a
+      journey or user/system flow header binding, outside never-scanned trees — carries
+      the composition-root layer declaration in its header block.
+    - The stack's check for this rule reports no findings for any in-scope spec.
+  verification:
+    - >-
+      Scope: test files matching the stack's e2e-test name patterns that the stack's
+      test runner actually runs, plus any test file whose header comments carry a
+      journey or user/system flow binding, so misnamed journey specs are still judged.
+    - >-
+      A unit test that merely mentions a journey or user/system flow URN in a string
+      literal is not a journey spec; only header bindings count.
+    - >-
+      Vendored and generated trees (the stack-wide never-scanned list, roots.excluded)
+      are skipped entirely.
+    - >-
+      Finding when the header's layer declaration is missing or names any layer other
+      than the composition root.
+    - Disposition strict; severity 3.
+    - >-
+      The check judges every in-scope spec whenever scanned, regardless of what change
+      touched the file; the concrete detector, validator and finding ids are realization
+      details of the stack.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            e2e test file — matches the stack's e2e-test name pattern; counts only in
+            conjunction with the runner-run fact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            spec in the run set of the stack's test runner (matched by the runner's
+            test-match / run configuration) — conjoined with the e2e-test name-pattern
+            fact
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - >-
+            test file whose header comments carry a journey or user/system flow binding
+            (a binding mentioned only in the file body does not count)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            the rule's check: the header's layer declaration is missing or does not name
+            the composition root
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new e2e test spec in the runner's run set is added without a layer declaration
+        line in its header.
+      - >-
+        An existing runner-run e2e test spec lacking the composition-root layer
+        declaration is changed only in its body (or is merely scanned).
+      - >-
+        A test file not matching the e2e-test name pattern carries a journey binding in
+        its header and declares a single layer role (e.g. presentation).
+      - >-
+        A journey spec header declares a single layer role (e.g. application) instead of
+        the composition root.
+    doesNotFire:
+      - >-
+        A unit test that only mentions a journey or user/system flow URN inside a string
+        literal.
+      - Any file in the stack's never-scanned vendored or generated trees.
+      - >-
+        An e2e-named test file that the runner does not run and whose header carries no
+        journey or user/system flow binding.
+      - >-
+        A unit test with no journey or user/system flow header bindings and not matching
+        the e2e-test name pattern.

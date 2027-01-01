@@ -1,0 +1,85 @@
+rule_id: shared.topology.feature-source-coverage
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.6.0
+core:
+  title: >-
+    Every feature that owns behaviour to deliver has source beneath its feature directory
+  given: >-
+    A feature in the plan owns one or more plan artifacts that specify behaviour to
+    deliver.
+  when: The topology gate checks that feature's directory in the source tree.
+  then: >-
+    At least one source component exists beneath the feature's directory for every
+    feature that owns plan behaviour.
+  prefer:
+    - Implement the feature beneath its own feature directory.
+    - >-
+      If another feature actually delivers the behaviour, reassign the plan artifacts to
+      that feature in the plan.
+  avoid:
+    - >-
+      Leaving a feature that owns behaviour to deliver with no implementation (a gap the
+      plan already names).
+    - >-
+      Satisfying the check with source placed only in vendored or generated trees; those
+      are never scanned.
+  unless: []
+  why: >-
+    A feature with behaviour to deliver and no implementation is a gap the plan already
+    names.
+  evidence:
+    - >-
+      The topology coverage check reports no feature that owns plan behaviour without a
+      source component beneath its feature directory.
+    - >-
+      The rule's failing fixture (a feature owning plan behaviour with no source
+      component) is rejected by the stack's guard.
+  verification:
+    - >-
+      For each feature that owns at least one behaviour-specifying plan artifact,
+      require at least one source component beneath the feature's directory.
+    - >-
+      Vendored and generated trees are never scanned; the exact trees are the stack's
+      single never-scanned list from the profile, and source found only there does not
+      satisfy the check.
+    - >-
+      Resolve the topology roots from the repository's declared configuration; the rule
+      hard-codes no path.
+    - Disposition strict, severity 3; a violation fails the gate.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - any file beneath the plan root
+          - any file beneath a feature directory (any product capability's feature tree)
+        observability: observable_now
+      - fact: change
+        values:
+          - behaviour-specifying plan artifact added to or moved between features
+          - feature source removed or relocated
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - a feature owns behaviour-specifying plan artifacts but has no source
+            component
+        observability: needs_new_observer
+    fires:
+      - >-
+        A feature in the plan owns one or more behaviour-specifying plan artifacts and
+        its feature directory holds no source component.
+      - >-
+        A change deletes or moves the last source component out of a feature directory
+        whose feature still owns plan behaviour.
+      - >-
+        The only source beneath a feature that owns plan behaviour sits in vendored or
+        generated trees (the stack's never-scanned list).
+    doesNotFire:
+      - A feature that owns no plan behaviour has no source directory.
+      - >-
+        A feature that owns plan behaviour has at least one source component beneath its
+        feature directory.
+      - Changes confined to vendored or generated trees (never scanned).

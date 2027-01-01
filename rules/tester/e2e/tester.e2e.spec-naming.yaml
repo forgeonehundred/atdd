@@ -1,0 +1,117 @@
+rule_id: tester.e2e.spec-naming
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Name e2e specs with the stack's e2e-test name pattern
+  given: >-
+    A file is recognised as an end-to-end spec by content: it imports the stack's e2e
+    test framework and declares tests (how the e2e-test role is assigned comes from the
+    profile).
+  when: >-
+    The file is created, renamed or edited (including an existing arbitrarily named file
+    gaining a test declaration), or the tree is scanned.
+  then: >-
+    Name it with the stack's e2e-test name pattern (from the profile), whatever its
+    prior name or extension.
+  prefer:
+    - >-
+      Rename a misnamed e2e spec to the e2e-test pattern and point the e2e runner's file
+      selection at that pattern.
+    - >-
+      Keep the two runners apart: the unit/acceptance test runner runs unit, acceptance
+      and smoke tests; the e2e runner runs only browser specs; neither picks up the
+      other's files.
+  avoid:
+    - >-
+      Naming an e2e spec with a unit- or acceptance-test name pattern — the
+      unit/acceptance test runner collects it and runs it with the wrong runner.
+    - >-
+      Hiding a misnamed e2e spec from the unit/acceptance test runner with an ad-hoc
+      filter instead of renaming it.
+  unless:
+    - Vendored and generated trees are never scanned.
+    - >-
+      Files that are not recognised as e2e specs (no e2e-framework import and test
+      declarations) are out of scope.
+    - >-
+      The e2e runner's configuration file (its name pattern from the profile), and
+      fixture modules that only extend the test-declaration surface without declaring
+      tests, are out of scope.
+  why: >-
+    The unit/acceptance test runner collects files by its own unit- and acceptance-test
+    name patterns, so an e2e spec named that way runs under the wrong runner and fails,
+    or worse is skipped by a filter nobody remembers.
+  evidence:
+    - >-
+      Every non-excluded file recognised as an e2e spec matches the e2e-test name
+      pattern, whatever its prior name or extension.
+    - >-
+      The e2e runner's file selection targets the e2e-test pattern and the
+      unit/acceptance test runner collects no browser spec.
+  verification:
+    - Severity 3; disposition strict.
+    - >-
+      The check establishes that a file is an e2e spec from its content — e2e-framework
+      import plus test declarations, per the profile's e2e-test role assignment — and
+      inspects the content of every non-excluded file without pre-filtering by current
+      name or extension, so a misnamed input is still detected; path or extension alone
+      cannot establish the fact, and a content observer is required.
+    - >-
+      Independently of change events, a full-tree content scan also catches pre-existing
+      violations that no current change touched.
+    - >-
+      This check owns its exact exclusion classification rather than deferring to the
+      stack-wide excluded-roots list: vendored and generated trees are never scanned,
+      and the e2e runner's configuration file (per the profile's config name pattern)
+      and fixture modules that only extend the test-declaration surface without
+      declaring tests are skipped; the exclusions scope the check only and never narrow
+      which file names or extensions are otherwise inspected.
+    - >-
+      A test file bound to a user/system flow or journey artifact through the stack's
+      header binding syntax is still judged as an e2e spec when misnamed, but that
+      binding is identification context only, not an independent naming trigger — the
+      naming obligation still requires the e2e-framework import and test declarations; a
+      unit test that merely mentions such a URN inside a string is not an e2e spec.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - imports_e2e_framework+declares_tests
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - file_created
+          - file_renamed
+          - file_edited
+          - e2e_framework_import_added
+          - test_declaration_added
+        observability: needs_new_observer
+    fires:
+      - >-
+        A newly created file recognised as an e2e spec is named with a unit- or
+        acceptance-test pattern instead of the stack's e2e-test pattern.
+      - >-
+        An existing helper file that already imports the e2e framework is edited to add
+        a test declaration and keeps a name outside the e2e-test pattern.
+      - >-
+        A test file bound to a user/system flow or journey artifact that imports the e2e
+        framework and declares tests is named with a unit- or acceptance-test pattern
+        instead of the e2e-test pattern.
+      - >-
+        An e2e spec whose name matches one of the e2e-test pattern's allowed variants is
+        checked and passes.
+    doesNotFire:
+      - A file under a vendored or generated tree.
+      - >-
+        A unit or acceptance test that does not import the e2e framework, even if its
+        header carries a user/system flow or journey binding.
+      - >-
+        The e2e runner's configuration file, or a fixture module that only extends the
+        test-declaration surface and declares no tests.
+      - >-
+        A unit test that merely mentions a user/system flow or journey URN inside a
+        string.

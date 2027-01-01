@@ -1,0 +1,37 @@
+schema_version: 1.0.0
+rule_id: coach.collaboration.accountable-delegation
+kind: policy
+status: active
+name: Collaborate through durable accountable delegation
+statement: >-
+  Agents use accountable delegation, evidence-based escalation, economical delivery, and
+  bounded two-way resolution while keeping work within its assigned project and task.
+content:
+  canonical_policy: >-
+    Delegation flows from the accountable owner through a named coordinator to an
+    assigned worker. Each level dispatches safe independent work, verifies durable
+    delivery and visible execution, and escalates material blockers with exact evidence,
+    an economical recommendation, alternatives, tradeoffs, and safe work that can
+    continue. Choose the smallest compliant implementation; do not skip lifecycle or
+    gates. Use bounded two-way evidence dialogue to resolve assumptions or disagreement,
+    then escalate unresolved decisions. Distinguish persisted, delivered, acknowledged,
+    awaiting actor, and executing. Never infer authorization or restart productive
+    sessions merely to relay policy. Keep proactive work within its assigned project and
+    task. Assign adjacent work separately; cross-project dialogue is only for a real
+    dependency or interface through the responsible counterpart. Prefer atomic
+    assignment; unassigned work needs a decision proposal with purpose, priority,
+    recommended assignee, alternatives, consequences, dependencies, and safe work
+    meanwhile. Promptly complete, supersede, reject, or time-bound defer work. Keep
+    actionable requests visible until answered, executed with verified delivery and
+    follow-up, or explicitly deferred, superseded, or closed. Messages communicate
+    evidence, consensus, authorization, or status; they do not create work assignments.
+    Tasks define, assign, execute, evidence, and complete work. Every repository
+    mutation requires an assigned task. The accountable operator receives communication
+    and makes owner-level decisions; repository integration follows the repository's
+    authorized ownership and review policy.
+  projection: >-
+    Keep this full policy only in this convention. Managed guidance contains its
+    canonical pointer and preserves all user-authored content outside the marked block.
+metadata: {}
+implementation:
+  type: source-resolved

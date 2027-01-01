@@ -1,0 +1,116 @@
+rule_id: planner.user-system-flow.linearity
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: >-
+    Keep user/system flow sequences strictly linear; model new paths as new user/system
+    flows
+  given: You are planning a user/system flow
+  when: >-
+    you author or change any user/system flow sequence (e.g. adding steps, or when the
+    flow seems to need a loop, a route, a branch or an alternative path)
+  then: >-
+    Keep the user/system flow's sequence strictly linear (steps only, no loops, routes
+    or branching) and express every new path as a new user/system flow.
+  prefer:
+    - >-
+      Model each new or alternative path as its own new linear user/system flow instead
+      of a loop, route or branch inside the existing sequence
+    - Number steps sequentially with no gaps (1, 2, 3, …)
+    - Give every step exactly one from and exactly one to
+  avoid:
+    - Adding loop or route sequence elements to a user/system flow
+    - Encoding branching through a step with multiple from/to targets
+    - Leaving gaps in step numbering after inserting or removing steps
+  unless: []
+  why: >-
+    Linearity is the no-loops/no-routes/no-branching rule for user/system flow
+    sequences: sequences contain steps only, and new paths MUST become new user/system
+    flows rather than variations inside one sequence.
+  evidence:
+    - >-
+      The user/system flow sequence contains only step elements — no loop or route
+      elements
+    - Step numbers are contiguous with no gaps
+    - Each step has exactly one from and exactly one to
+    - >-
+      Any new or alternative path introduced by the plan exists as its own new
+      user/system flow
+  verification:
+    - >-
+      The check enforces three constraints on every user/system flow sequence: loop and
+      route sequence elements are forbidden; sequential step numbering must have no
+      gaps; each step has exactly one from and one to.
+    - >-
+      User/system flow specification files are identifiable as plan artifacts of the
+      user/system-flow-specification kind in the plan tree, which is why the file-kind
+      fact is observable now; the rule fixes no recognition mechanism of its own.
+    - >-
+      Observing the 'change' facts (a user/system flow sequence added or modified, a
+      sequence element other than a step added, step numbering changed, a step's from/to
+      changed) requires a diff-level parser of the user/system flow sequence; without
+      such an observer, only the file-kind, operation and task-term facts are
+      observable.
+    - >-
+      What the check does not decide on its own: whether a planned flow introduces a
+      loop/route construct, branching, or a new/alternative path that must become a new
+      user/system flow is a design judgement; steps written out explicitly one after
+      another in a linear sequence are not by themselves a finding.
+    - >-
+      Scope of the check: user/system flow specifications only. Edits to user/system
+      flow metadata outside the sequence (title, description) without touching steps,
+      and plan artifacts that are not user/system flows, are out of scope.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow specification
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: task_term
+        values:
+          - user/system flow
+          - sequence
+          - step
+          - loop
+          - route
+          - branch
+          - alternative path
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow sequence added or modified
+          - sequence element other than a step added
+          - step numbering changed
+          - step from/to changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - non-linear user/system flow flow
+        observability: llm_judged
+    fires:
+      - >-
+        Planner authors a new user/system flow, including an ordinary linear step
+        sequence (numbering and from/to cardinality still apply)
+      - >-
+        Planner creates a new user/system flow to carry an alternative path split out of
+        another user/system flow
+      - Planner inserts, removes or reorders steps in an existing user/system flow
+      - Planner adds a loop or route element to a user/system flow sequence
+      - >-
+        Planner models an alternative/error path inside an existing user/system flow
+        instead of a new user/system flow
+      - User/system flow steps are renumbered leaving a gap (e.g. step 1, 2, 4)
+      - A step declares more than one from or more than one to, or omits one
+    doesNotFire:
+      - >-
+        Editing user/system flow metadata outside the sequence (title, description)
+        without touching steps
+      - >-
+        Planning artifacts that are not user/system flows (e.g. product capabilities,
+        DESIRED OUTCOMES, acceptances) with no user/system flow sequence change

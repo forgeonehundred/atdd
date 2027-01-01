@@ -1,0 +1,99 @@
+rule_id: planner.feature.artifact-seeded-naming
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Seed feature names from the product capability's produce/consume artifact as
+    {verb}-{object}
+  given: >-
+    A planner is authoring or renaming a feature in a product capability that has
+    produce/consume artifacts
+  when: Choosing the feature's name
+  then: >-
+    Derive the name from a produce/consume artifact (the feature seed) as kebab-case
+    {verb}-{object}, where the verb comes from the artifact type's verb list and the
+    object from the artifact's domain or resource.
+  prefer:
+    - >-
+      Step 1: identify the seed artifact from the product capability's produce/consume
+      entries (the seed is the produce/consume artifact the feature name is derived
+      from)
+    - "Step 2: classify the artifact type as event, state, data or config"
+    - >-
+      Step 3: select the verb from that type's verb list (the lists are defined by
+      convention planner.feature.verb-selection-by-artifact-type)
+    - >-
+      Step 4: choose the object from the artifact's domain OR its resource (either is
+      allowed)
+    - "Step 5: combine as {verb}-{object} in kebab-case"
+  avoid:
+    - Inventing feature names not traceable to any produce/consume artifact
+    - Using a verb outside the list for the artifact's type
+    - Names not in {verb}-{object} kebab-case form
+  unless: []
+  why: >-
+    Seeding names from produce/consume artifacts keeps features traceable to the product
+    capability's contract and gives consistent, predictable verb-object names (also used
+    as the feature URN segment).
+  evidence:
+    - >-
+      Each feature name maps to an artifact in its product capability's produce/consume
+      list
+    - >-
+      The verb belongs to the verb list for that artifact's type
+      (event/state/data/config) and the object matches the artifact's domain or resource
+    - Name is kebab-case {verb}-{object}
+  verification:
+    - >-
+      A check of this rule validates feature names within the activation scope — the
+      names of features being introduced or renamed in a plan artifact. It does not
+      check unchanged existing feature names (implementing an already-named feature, or
+      editing a feature's acceptances or description without touching its name, is out
+      of scope). For each in-scope name it confirms: (1) the name maps to an artifact in
+      its product capability's produce/consume list; (2) the verb belongs to the verb
+      list for that artifact's type (event/state/data/config) and the object matches the
+      artifact's domain or resource; (3) the name is kebab-case {verb}-{object}.
+    - >-
+      The verb lists themselves are owned by the companion verb-selection convention
+      (planner.feature.verb-selection-by-artifact-type); this rule's check consumes
+      those lists and does not re-derive or re-check them.
+    - >-
+      The rule gives no criterion for choosing among several produce/consume artifacts
+      as the seed, or between the artifact's domain and its resource as the object; a
+      check must accept any choice that satisfies the five steps and must not fail an
+      arbitrary but step-compliant choice.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - feature
+          - feature name
+          - product capability
+          - produce
+          - consume
+          - artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability plan
+          - feature definition
+        observability: observable_now
+      - fact: change
+        values:
+          - feature added
+          - feature renamed
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+        observability: llm_judged
+    fires:
+      - >-
+        Planner adds a new feature to a product capability whose produce/consume lists
+        artifacts
+      - Planner renames an existing feature in a product capability plan
+    doesNotFire:
+      - Coder implements an already-named feature without changing its name
+      - Editing a feature's acceptances or description without touching its name
+      - Naming artifacts themselves (covered by artifact naming conventions)

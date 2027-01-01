@@ -1,0 +1,93 @@
+rule_id: shared.topology.plan-location
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.6.0
+core:
+  title: Keep plan artifacts at their canonical paths under the plan root
+  given: >-
+    A declaration of a plan artifact (any kind the stack treats as a plan artifact)
+    exists or is being written anywhere in the repository outside the vendored and
+    generated trees this check excludes, with any filename suffix
+  when: its location is checked or the document is written
+  then: >-
+    Every such declaration must sit at the canonical path for its kind under the
+    configured plan root.
+  prefer:
+    - On a finding, move the document to the canonical path the finding names.
+    - >-
+      Resolve the plan root from the repository's root configuration rather than
+      hard-coding a directory.
+  avoid:
+    - Keeping a second plan layout alongside the canonical one in the same repository.
+    - >-
+      Placing plan documents at ad-hoc paths and relying on identity lookup alone to
+      find them.
+  unless:
+    - Vendored and generated trees are never scanned.
+  why: >-
+    The plan is navigated by path as much as by identity. A document at a non-canonical
+    path is found by nothing that walks the layout, and two layouts in one repository
+    make every tool guess.
+  evidence:
+    - The stack's plan-location check reports no finding for any plan declaration.
+    - >-
+      Every plan declaration resolves to the canonical path for its kind under the
+      configured plan root.
+  verification:
+    - >-
+      Strict disposition, severity 3: every finding fails; there is no advisory mode and
+      no ratchet baseline.
+    - >-
+      The check discovers plan declarations by content — a classifier recognising a
+      document as a plan declaration whatever its path or filename suffix, including
+      existing documents that were never moved — across the whole repository except the
+      vendored and generated trees it itself excludes; a declaration with a noncanonical
+      suffix or at a noncanonical path is a finding.
+    - >-
+      The check applies to every declaration, existing or new, wherever found; discovery
+      is not narrowed by a path or suffix filter.
+    - >-
+      Findings must name the canonical target path; the fix is to move the document to
+      the path the finding names.
+    - >-
+      The check does not scan vendored and generated trees; this check itself owns the
+      exact exclusion list for them, kept in the realization. It neither restates that
+      list as, nor inherits additional trees from, the stack-wide exclusion union.
+    - >-
+      The check does not cover production source or test files; the stack's
+      source-location and test-location rules cover those roots.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - plan-location finding naming the canonical target path
+        observability: needs_new_observer
+    fires:
+      - >-
+        An existing plan declaration sits somewhere other than the canonical path for
+        its kind.
+      - A plan declaration is stored under a noncanonical filename suffix.
+      - >-
+        A new or relocated plan declaration is written somewhere other than the
+        canonical path for its kind.
+      - >-
+        A declaration sits outside the plan root, outside its owning unit's directory
+        under it, or nested deeper than its canonical path.
+      - A plan item document is at a path other than the canonical pattern for its kind.
+      - The plan-location check reports a finding.
+    doesNotFire:
+      - >-
+        Plan-shaped documents inside the vendored and generated trees this check
+        excludes.
+      - A plan declaration already at its canonical path with the canonical suffix.
+      - Files whose content is not a plan declaration, whatever their path or suffix.
+      - >-
+        Production source and test files, which the stack's source-location and
+        test-location rules cover.

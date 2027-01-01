@@ -1,0 +1,70 @@
+rule_id: planner.journey.strategy-cached-reuse-tests
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: "Cached or incremental results: plan reuse acceptances and hit-rate measurement"
+  given: >-
+    Work reuses or incrementally recomputes an expensive, repeatable read or derivation
+    with stable identities and tractable dependencies
+  when: writing its acceptance tests or tests
+  then: >-
+    Include tests for cold and warm paths, staleness, invalidation races, tenant
+    isolation and equivalence with the accepted result, and measure hit rate.
+  prefer:
+    - >-
+      Equivalence acceptances that compare cached/incremental output with the accepted
+      (uncached) result.
+  avoid:
+    - >-
+      Treating hit rate as proof of correctness without equivalence and staleness tests.
+  unless: []
+  why: >-
+    Reuse is only trustworthy if tests show warm results equal accepted results, stay
+    fresh and stay isolated.
+  evidence:
+    - >-
+      Acceptance tests/tests exist for cold/warm paths, staleness, invalidation races,
+      isolation and accepted-result equivalence; hit rate is measured.
+  verification:
+    - >-
+      Advisory pattern guidance: severity 3, disposition advisory; this rule is not
+      independent enforcement and has no dedicated check of its own.
+    - The stack's existing plan-artifact and source validators still apply.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - >-
+            expensive repeatable read or derivation with stable identity and tractable
+            dependencies, planned for reuse or incremental recompute
+        observability: llm_judged
+        note: >-
+          REQUIRED applicability gate: the rule applies only when this finding holds.
+          Same applicability criteria as the reuse-contracts rule. No phase restriction.
+      - fact: task_term
+        values:
+          - cache
+          - cached
+          - incremental
+          - memoize
+          - recompute
+          - reuse
+          - hit rate
+        observability: observable_now
+        note: "OPTIONAL hint only: the presence of these terms does not gate applicability."
+    fires:
+      - >-
+        Writing acceptance tests or acceptance-carrying plan artifacts, i.e. only the
+        plan-artifact kinds listed in the profile (keys roles.acceptance_test.name and
+        roles.plan_artifact.kinds), for a bounded slice of the product that reuses or
+        incrementally recomputes an expensive, repeatable, stably identified result.
+    doesNotFire:
+      - Results that are not reused or incrementally recomputed.
+      - >-
+        Work outside the applicability criteria (one-off, cheap, no stable identity,
+        intractable dependencies).
+split_of: planner.journey.strategy-cached

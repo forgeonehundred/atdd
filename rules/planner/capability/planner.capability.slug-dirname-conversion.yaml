@@ -1,0 +1,102 @@
+rule_id: planner.capability.slug-dirname-conversion
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Convert slugs and filesystem names by swapping hyphens and underscores
+  given: >-
+    A plan artifact needs a product capability or feature slug or its filesystem
+    counterpart (product capability directory name or feature file name).
+  when: >-
+    Deriving a slug from a name, or converting between a slug and its directory/file
+    name in either direction.
+  then: >-
+    Use only the canonical conversions: derive slug = lowercase the name and replace
+    spaces/underscores with hyphens; slug to directory name = replace hyphens with
+    underscores; directory name to slug = replace underscores with hyphens; feature slug
+    to file name = replace hyphens with underscores and append the plan-artifact file
+    suffix; feature file name to slug = strip that suffix and replace underscores with
+    hyphens.
+  prefer:
+    - Verb-object phrasing for slugs (preferred, not required).
+  avoid:
+    - >-
+      Any other slug to/from filesystem-name transformation (abbreviating, reordering,
+      dropping words).
+    - >-
+      Hyphens in product capability directory or feature file names; spaces, underscores
+      or capitals in slugs.
+    - Omitting or doubling the feature file suffix.
+  unless: []
+  why: >-
+    Logical slugs are kebab-case and filesystem names snake_case; the conversions are
+    pure hyphen/underscore swaps between them.
+  evidence:
+    - >-
+      For every product capability, replacing underscores with hyphens in its directory
+      name equals its declared slug, and replacing hyphens with underscores in its slug
+      equals its directory name.
+    - >-
+      For every feature, replacing hyphens with underscores in its slug and appending
+      the plan-artifact file suffix equals its file name, and stripping that suffix and
+      replacing underscores with hyphens equals its slug.
+    - Every slug is lowercase with hyphens only (no spaces or underscores).
+  verification:
+    - >-
+      Slug derivation enforcement split: lowercasing and replacing spaces/underscores
+      with hyphens are mandatory; verb-object phrasing is advisory only — do not raise a
+      finding on non-verb-object phrasing alone.
+    - >-
+      The check round-trips each product capability's slug with its directory name and
+      each feature's slug with its file name (file suffix from the profile), and
+      validates that every slug is lowercase with hyphens only; it does not cover the
+      naming of files or directories that are not product capability directories or
+      feature files.
+    - >-
+      Slug/dirname/filename pairing needs a diff-level observer that pairs a declared or
+      referenced slug with its directory or feature file name and checks the mapping; no
+      path restriction is applied — capability/feature artifacts may live anywhere in
+      the repository.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - slug
+          - product capability
+          - feature
+          - dirname
+          - directory name
+          - feature file
+          - filename
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - rename
+          - read
+          - derive
+          - reference
+        observability: observable_now
+      - fact: change
+        values:
+          - slug/dirname/filename pair added or changed
+          - slug referenced alongside a directory or feature filename
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new product capability is created whose kebab-case slug must become a
+        snake_case directory name.
+      - A feature is added whose slug must become a snake_case feature file name.
+      - >-
+        A slug is derived from a human capability/feature name containing spaces,
+        capitals or underscores, with or without creating any file.
+      - >-
+        An existing product capability directory or feature file name is read and its
+        logical slug is referenced in a plan, URN or doc.
+    doesNotFire:
+      - >-
+        Editing the content of an existing product capability or feature without
+        touching, deriving or referencing its slug, directory or file name.
+      - >-
+        Naming files or directories that are not product capability directories or
+        feature files (e.g. files of other roles such as source files).

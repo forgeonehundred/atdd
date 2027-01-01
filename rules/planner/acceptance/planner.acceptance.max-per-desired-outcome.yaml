@@ -1,0 +1,118 @@
+rule_id: planner.acceptance.max-per-desired-outcome
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: >-
+    Cap acceptances at 5 per DESIRED OUTCOME; split the DESIRED OUTCOME when more are
+    needed
+  given: A DESIRED OUTCOME and its acceptances in a plan.
+  when: >-
+    The planner authors, revises or reviews the DESIRED OUTCOME or any of its
+    acceptances.
+  then: >-
+    Keep at most 5 acceptances per DESIRED OUTCOME; if more are needed, split the
+    DESIRED OUTCOME into clearer outcomes instead of exceeding the cap.
+  prefer:
+    - >-
+      Split an over-full DESIRED OUTCOME into several DESIRED OUTCOMES with clearer
+      outcomes, each with <=5 acceptances.
+    - >-
+      Map each acceptance to exactly one test (acceptance_to_test 1:1); several tests
+      may target one component (test_to_component N:1).
+    - Give each acceptance exactly one metric_id.
+    - >-
+      Keep each DESIRED OUTCOME to one dimension and one lens_ref; acceptances inherit
+      context from the parent DESIRED OUTCOME.
+  avoid:
+    - >-
+      Exceeding 5 acceptances on a DESIRED OUTCOME, or gaming the cap by merging
+      independent checks into one compound acceptance.
+    - Acceptances with mixed measures (more than one metric_id).
+    - >-
+      One acceptance spread across several tests, or several acceptances sharing one
+      test.
+    - Mixing dimensions or lens_refs within one DESIRED OUTCOME.
+  unless: []
+  why: >-
+    A DESIRED OUTCOME needing more than five acceptances usually hides several outcomes;
+    the cap keeps each DESIRED OUTCOME one clear outcome with one measure and one test
+    per acceptance.
+  evidence:
+    - >-
+      Count acceptances per parent DESIRED OUTCOME in the plan: every DESIRED OUTCOME
+      has <=5.
+    - Each acceptance references exactly one metric_id.
+    - Each acceptance maps to exactly one test; tests may share a component (N:1).
+    - >-
+      Each DESIRED OUTCOME declares one dimension and one lens_ref; acceptances inherit
+      context from it.
+  verification:
+    - >-
+      Threshold: the per-WMBT ceiling on acceptances is 5; a count of acceptances
+      grouped by parent DESIRED OUTCOME greater than 5 is a violation.
+    - >-
+      Ratios: acceptance_to_test 1:1 (one acceptance -> one test); test_to_component N:1.
+    - Each acceptance maps to exactly one metric_id (no mixed measures).
+    - >-
+      DESIRED OUTCOME rules: one dimension and one lens_ref per DESIRED OUTCOME;
+      acceptances inherit context from the parent DESIRED OUTCOME.
+    - >-
+      Scope: the over-cap count signals only the cap violation; the ratio, metric_id and
+      dimension/lens/context checks apply to every DESIRED OUTCOME and acceptance
+      regardless of count.
+    - >-
+      The cap signal needs a new observer: a counter of acceptances grouped by parent
+      DESIRED OUTCOME over the changed plan artifacts; it is a violation signal, not an
+      activation prerequisite.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - desired outcome
+          - acceptance
+        observability: observable_now
+        note: >-
+          DESIRED OUTCOME and acceptance plan artifacts are identified by file kind and
+          location; the profile supplies the concrete file kinds that play these
+          plan-artifact kinds.
+      - fact: operation
+        values:
+          - create
+          - edit
+          - review
+        observability: observable_now
+        note: >-
+          Fires on authoring, revising or reviewing any DESIRED OUTCOME or acceptance,
+          including lists of five or fewer and edits to test mappings, metric_id,
+          dimension, lens_ref or parent context.
+      - fact: task_term
+        values:
+          - acceptance
+          - DESIRED OUTCOME
+          - plan
+          - product capability
+        observability: observable_now
+        note: Planning task terms.
+      - fact: finding
+        values:
+          - acceptance count per DESIRED OUTCOME exceeds the cap
+        observability: needs_new_observer
+        note: >-
+          Violation signal for the cap only, not an activation prerequisite; needs a
+          counter of acceptances grouped by parent DESIRED OUTCOME in the changed plan
+          artifacts.
+    fires:
+      - A planner adds a sixth acceptance to an existing DESIRED OUTCOME.
+      - >-
+        A planner drafts a new DESIRED OUTCOME whose outcome seems to require more than
+        five acceptances.
+      - >-
+        A planner reviews or revises a DESIRED OUTCOME's acceptance list, even one with
+        five or fewer acceptances.
+      - >-
+        A planner edits an existing acceptance's test mapping, metric_id, or the DESIRED
+        OUTCOME's dimension, lens_ref or inherited context.
+    doesNotFire:
+      - Implementation or test-code changes that do not touch planning artifacts.
+      - Editing documentation unrelated to DESIRED OUTCOMES or acceptances.

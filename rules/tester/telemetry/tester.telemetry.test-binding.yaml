@@ -1,0 +1,123 @@
+rule_id: tester.telemetry.test-binding
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.7.0
+core:
+  title: Bind every telemetry test to the item and the acceptance that requires it
+  given: >-
+    A test file contains a real telemetry binding construct (a telemetry test; a real
+    one is not inside a string literal) in a repository that has adopted the telemetry
+    rule family
+  when: >-
+    the test is validated or its bindings are written or changed, including unchanged
+    tests re-judged after tracking-plan changes
+  then: >-
+    Each telemetry binding must be a well-formed concrete URN resolving to a
+    tracking-plan item, and the test must carry acceptance bindings naming acceptances
+    declared in the plan, at least one of which has a telemetry decision that requires
+    that item.
+  prefer:
+    - >-
+      Bind both ends of the proof: the test's own identifier, the acceptance it covers,
+      and the telemetry item it exercises.
+    - >-
+      In a test covering many acceptances, ensure at least one bound acceptance's
+      decision lists the item.
+  avoid:
+    - Binding an item with no acceptance — it proves something nobody required.
+    - >-
+      Binding an acceptance whose decision does not list the item — a test proves a
+      requirement, not an acquaintance.
+    - >-
+      Non-concrete or unresolvable telemetry bindings; acceptance bindings absent from
+      the plan.
+  unless:
+    - >-
+      A test counts as a telemetry test only by a telemetry kind segment in its own
+      identifier (the segments the profile supplies, urn.test_kinds#telemetry) or by the
+      telemetry-test colocation name pattern the profile supplies
+      (suffix.telemetry_test), with no telemetry binding construct: the captured-sink
+      and identity rules judge it instead.
+    - >-
+      The repository has not adopted this rule family (inert until adoption, like every
+      rule in it).
+  why: >-
+    This is the covers edge of the telemetry graph (acceptance → item → test); without
+    both bindings a test proves nothing required or a relationship the plan never
+    declared.
+  evidence:
+    - >-
+      The telemetry-test check reports no finding for any telemetry binding in the test
+      file.
+    - >-
+      For each binding: the URN parses, resolves in the tracking-plan registry,
+      acceptance bindings are present and exist in the plan, and at least one bound
+      acceptance's telemetry decision lists the item.
+  verification:
+    - >-
+      Scope: a telemetry test is a test file with a telemetry binding construct, a
+      telemetry kind segment in its own identifier (urn.test_kinds#telemetry), or a name
+      matching the telemetry-test colocation pattern (suffix.telemetry_test); this check
+      judges only test files that contain a real telemetry binding construct — the
+      others are out of its scope and are judged by the captured-sink and identity
+      rules.
+    - >-
+      A bound acceptance is the acceptance named by the test's acceptance binding; its
+      telemetry decision must list the bound item — a test proves a requirement, not an
+      acquaintance.
+    - >-
+      Every telemetry binding is judged on its own line, in order: concrete-URN grammar,
+      registry resolution, presence of acceptance bindings, the bindings' existence in
+      the plan, and at least one bound acceptance's decision actually requiring the
+      bound item.
+    - >-
+      A test may legitimately cover many acceptances (the two-level covers model); the
+      requiring one may be any of them, so the judgement runs over the whole bound set —
+      none requiring is the finding.
+    - >-
+      A binding construct that appears only inside a string literal is not a binding —
+      ignore it.
+    - >-
+      Severity 2; disposition strict: the check fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            a real telemetry binding construct present in a test file (not inside a
+            string literal), whether or not the test was edited
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - adopted
+        observability: needs_new_observer
+    fires:
+      - >-
+        A test file contains a telemetry binding whose URN is malformed or does not
+        resolve to a tracking-plan item.
+      - A test file has a telemetry binding but no acceptance binding.
+      - A test's acceptance binding names an acceptance not declared in the plan.
+      - >-
+        A test binds a telemetry item and one or more acceptances, but none of the bound
+        acceptances' telemetry decisions lists that item.
+      - >-
+        An unchanged test's existing telemetry binding becomes invalid after the
+        tracking plan changes (item removed, acceptance removed, or decision no longer
+        lists the item) and is found during validation.
+    doesNotFire:
+      - >-
+        A test is a telemetry test only by a telemetry kind segment in its own
+        identifier (urn.test_kinds#telemetry) or by the telemetry-test colocation name
+        pattern (suffix.telemetry_test), with no telemetry binding construct (the
+        captured-sink and identity rules judge it).
+      - The telemetry binding syntax appears only inside a string literal.
+      - A test binds many acceptances and at least one of them requires the bound item.
+      - The repository has not adopted the telemetry rule family.

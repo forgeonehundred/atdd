@@ -1,0 +1,43 @@
+schema_version: 1.1.0
+rule_id: reviewer.inspectability.owner
+kind: policy
+status: active
+name: Review evidence is read-only and bound to the exact candidate
+statement: >-
+  Before acceptance, reviewers verify that submitted evidence applies to the exact
+  candidate, that evidence digests still match tracked bytes, and that claims are
+  supported by observed behavior. Review evidence uses synthetic data and non-production
+  targets unless explicit authorization says otherwise.
+terms:
+  - term_id: findings
+    text: >-
+      Reviewers report findings when evidence belongs to a different candidate, tracked
+      evidence bytes do not match recorded digests, a target is unauthorized, data is
+      not synthetic where required, teardown evidence is missing, or a claimed check
+      cannot be independently verified.
+content:
+  summary: >-
+    A read-only review of evidence against the exact candidate. Evidence that cannot be
+    independently checked yields COULD_NOT_CHECK, never PASS.
+  normative_text: |
+    Review evidence against the exact candidate commit and verify every tracked evidence reference against
+    its bytes. A mismatch or unsupported claim is a finding. Evidence unavailable for independent inspection
+    yields COULD_NOT_CHECK and is never promoted to PASS.
+
+    A decorative journey is not machine-checkable from a record alone: whether a journey or its health and
+    smoke evidence genuinely proves the stated scenario remains a matter for the checklist and independent
+    semantic review.
+
+    Do not infer a production target, deploy, implicit preview, or fabricated URL. Use synthetic data for
+    local verification and make target authorization explicit.
+  fix_hint: |
+    Regenerate evidence when the candidate or a tracked evidence file changes. Use synthetic data and an
+    authorized target, record teardown evidence, and state precisely what could not be independently verified.
+  exceptions:
+    - >-
+      A repository with no served surface may state N/A with an exact rationale and
+      direct evidence; never invent a URL.
+metadata: {}
+severity: 3
+implementation:
+  type: none

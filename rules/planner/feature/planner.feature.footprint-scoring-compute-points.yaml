@@ -1,0 +1,107 @@
+rule_id: planner.feature.footprint-scoring-compute-points
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Compute a feature's footprint points as the ceiling of summed component weights
+  given: >-
+    A feature's components are known, each with a product side, a layer (presentation,
+    application, domain, integration), a granular component type from the coder
+    conventions, and a count; side, layer and type together select one weight in the
+    component-type weight table.
+  when: The planner computes or revises the feature's architectural footprint.
+  then: >-
+    Footprint points = the sum over the feature's components of count x weight(side,
+    layer, type) read from the component-type weight table, rounded UP (ceiling).
+  prefer:
+    - >-
+      Weights are listed per product side x layer x component type, verbatim, in the
+      component-type weight table; the same component type can weigh differently by side
+      and layer.
+    - >-
+      Every weight instantiates the universal 0-3 complexity scale: 0 = pure
+      configuration/declaration; 0.5 = simple transformation/validation; 1 =
+      single-responsibility business logic; 2 = complex orchestration, state or
+      persistence; 3 = very complex algorithms or integrations. The profile's table
+      instantiates this scale for the stack's component types.
+  avoid:
+    - Rounding down, rounding to nearest, or leaving fractions (3.5 must become 4).
+    - Estimating points by feel instead of summing the weights.
+    - Retyping or omitting weighted components to lower the score.
+  unless: []
+  why: >-
+    Summing type weights makes a feature's size reproducible from its component
+    inventory.
+  evidence:
+    - >-
+      Recomputing ceil(sum(count x weight)) from the feature's component inventory gives
+      the stated points.
+    - >-
+      Source worked examples (verbatim; the arithmetic and ceiling are authoritative
+      here): '2 controllers(2x1) + 1 repository(1x2) + 1 view(1x1) = 5 -> S' and '3
+      serializers(1.5) + 2 controllers(2) = 3.5 -> ceil 4 -> S'.
+  verification:
+    - >-
+      The check recomputes footprint = sum(component.count x weight[component side,
+      layer, type]) and rounds UP (ceiling). It is component-based and uses the granular
+      component types from the coder conventions.
+    - >-
+      Zero-weight components contribute 0, so whether they are listed does not affect
+      the score and is not checked.
+    - >-
+      The check reads the component-type weight table verbatim (product side x layer x
+      component type -> weight) from the structure profile; weights are not re-derived
+      from the universal complexity rubric.
+    - >-
+      This check covers only the point arithmetic (sum and ceiling); mapping the
+      resulting points to a size bracket is a separate sibling rule, not this one.
+  activation:
+    facts:
+      - fact: change
+        values:
+          - feature component inventory (side/layer/type/count) added or edited
+          - feature footprint points added or edited
+        observability: needs_new_observer
+        note: >-
+          Branch A: a diff-level observer sees the footprint inputs or points change.
+          Either branch A or branch B is sufficient.
+      - fact: task_term
+        values:
+          - footprint
+          - component weight
+          - component footprint
+          - size this feature
+          - estimate feature size
+        observability: llm_judged
+        note: >-
+          Branch B: an LLM judges that the planner is computing or revising a feature's
+          component-weight footprint, with or without a plan-file edit. Literal terms
+          only raise the prior. Generic size letters and 'split' are not triggers on
+          their own.
+      - fact: file_kind
+        values:
+          - feature plan
+          - product capability plan listing features with components
+        observability: observable_now
+        note: Hint only, not a gate.
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+        note: "Combination: (branch A OR branch B) AND phase=planning."
+    fires:
+      - >-
+        Planner computes footprint points for a feature from its component inventory,
+        including initial sizing from a supplied inventory during a sizing discussion.
+      - >-
+        Planner adds, removes or retypes components in a feature's inventory, which
+        changes its footprint.
+    doesNotFire:
+      - >-
+        Coder implements an already-sized feature without changing its component
+        inventory.
+      - Prose or doc edits that do not touch a feature's components or footprint.
+      - >-
+        Scoring product capability interconnection complexity (a separate axis, covered
+        by the product capability complexity model).
+split_of: planner.feature.footprint-scoring

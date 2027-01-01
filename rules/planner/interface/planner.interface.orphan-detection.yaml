@@ -1,0 +1,106 @@
+rule_id: planner.interface.orphan-detection
+kind: constraint
+status: active
+metadata: {}
+core:
+  title: Resolve every artifact URN to a registered contract
+  given: >-
+    A bounded product slice declares artifact URNs that reference contracts (shape per
+    urn.contract), whether new or already existing, and a contract registry exists.
+  when: >-
+    You check, validate, plan or change bounded product slices, their artifact
+    declarations or the contract registry.
+  then: >-
+    Ensure every artifact URN resolves to a matching contract in the registry (per
+    urn.grammar#contract_id); any unresolved URN is an orphan and a violation.
+  prefer:
+    - >-
+      Validate that all artifact URNs resolve to registry contracts first (migration
+      phase2), then generate the missing contracts for any orphaned URNs (migration
+      phase3).
+    - >-
+      Treat orphan detection output as a work list of contracts to create, so each
+      artifact gets a defined schema, version and API.
+    - >-
+      Check every artifact URN, not only those of the stack's documented
+      contract-reference shape; if you cannot establish how a URN form maps to a
+      registry id, report it as unresolved rather than skipping it.
+  avoid:
+    - >-
+      Leaving any artifact URN that names no contract in the registry, including
+      pre-existing ones.
+    - >-
+      Removing or renaming a registry contract when it leaves an artifact URN with no
+      remaining matching contract.
+  unless: []
+  why: >-
+    Artifact URNs are the bidirectional link between a product slice's artifacts and its
+    contracts; a URN that resolves to no contract breaks that link and leaves the
+    artifact's schema, version and API undefined.
+  evidence:
+    - >-
+      Every artifact URN maps to a registry contract (for URNs of the stack's
+      contract-reference shape, a registry entry at some version).
+    - >-
+      Migration phase2 validation reports zero unresolved URNs; any orphans found were
+      remediated by generating contracts (phase3).
+  verification:
+    - >-
+      State-based check: every artifact URN declared anywhere in scope must resolve to a
+      matching registry contract; each unresolved URN is one violation, regardless of
+      whether its declaration changed in the current edit (pre-existing orphans
+      included).
+    - >-
+      The check resolves each artifact URN against registry contract ids using the
+      stack's resolution rule (urn.contract, urn.grammar#contract_id); it must check all
+      artifact URNs, not only those of the documented shape — a URN whose resolution
+      cannot be established is reported as unresolved, never skipped.
+    - >-
+      Enforcing this rule requires an observer/resolver that matches artifact URNs to
+      registry contract ids; the reference realization has none established yet
+      (needs_new_observer, carried by tooling.urn_resolver).
+    - >-
+      Migration phases only order remediation (phase2 = validate all URNs resolve;
+      phase3 = generate missing contracts for orphaned URNs); a phase2 run reporting
+      zero unresolved URNs is compliant and is not a firing; phase alone never makes the
+      rule fire and does not limit when the constraint applies.
+    - >-
+      The exact identification of artifact-declaration files and contract-registry
+      entries (by path/kind) is owned by this rule's checker in each realization.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - product-slice artifact declaration (e.g. a manifest declaring artifact URNs)
+          - contract registry entry
+        observability: observable_now
+      - fact: finding
+        values:
+          - orphaned URN (artifact URN with no matching contract in the registry)
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - migration phase2 (validate URNs resolve)
+          - migration phase3 (generate missing contracts)
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any artifact URN, new or already existing and unchanged, has no matching
+        contract in the registry.
+      - >-
+        A plan artifact, product slice or registry is inspected or validated (inside or
+        outside a migration) and at least one unresolved artifact URN exists.
+      - >-
+        A registry contract is removed or renamed and no remaining registry contract
+        matches an artifact URN that referenced it.
+      - >-
+        A migration phase2 validation finds at least one artifact URN that does not
+        resolve to a registry contract.
+    doesNotFire:
+      - >-
+        Every artifact URN resolves to an existing registry contract at some version,
+        including when a migration phase2 validation runs and reports zero unresolved
+        URNs.
+      - >-
+        A registry contract is removed or renamed but every artifact URN still resolves
+        to a remaining matching contract (e.g. another version).

@@ -1,0 +1,131 @@
+rule_id: planner.component.derivation
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Derive components from the feature's ioSeeds and DESIRED OUTCOME verbs
+  given: >-
+    A feature's components are being planned, whatever ioSeeds (consume/produce) or
+    DESIRED OUTCOMES the feature currently has, including none
+  when: the planner generates, adds or re-derives that feature's components
+  then: >-
+    Derive each component from a concrete ioSeed trigger or DESIRED OUTCOME verb in the
+    feature, with the business capability and layer the derivation map gives that
+    trigger.
+  prefer:
+    - >-
+      Steps: analyze ioSeeds/DESIRED_OUTCOMES → identify needed capabilities → assign
+      layers → generate up to 8 components with complete structure → confirm all feature
+      needs are covered.
+    - >-
+      ioSeeds map: produce event:*/notification:* → event publishing
+      (application|integration); consume event:*/notification:* → event handling
+      (application|integration); consume command:* → command processing (application);
+      produce query:* → query handling (application|domain).
+    - >-
+      DESIRED OUTCOME verbs map: validate/verify/check → validator (domain);
+      process/compute/calculate → processor (application|domain); display/show/render →
+      display (presentation); store/save/persist → persister (integration);
+      coordinate/orchestrate/manage → coordinator (application).
+    - >-
+      Where the map allows two layers (a|b), either listed layer complies; no
+      tie-breaker is prescribed, so record which trigger justified the chosen layer.
+    - >-
+      If the feature has neither ioSeeds nor DESIRED OUTCOMES, or covering every trigger
+      would need more than 8 components, report that conflict instead of inventing
+      components, exceeding the cap or silently dropping coverage.
+  avoid:
+    - Inventing a component with no ioSeed or DESIRED OUTCOME trigger behind it.
+    - More than 8 components for one feature.
+    - Leaving an ioSeed trigger or DESIRED OUTCOME need uncovered.
+  unless: []
+  why: >-
+    Deriving components from ioSeeds and DESIRED OUTCOMES keeps generation systematic
+    and traceable: every component exists because a concrete trigger in the feature
+    called for it.
+  evidence:
+    - >-
+      Each planned component can be traced to an ioSeed entry or DESIRED OUTCOME verb of
+      the feature.
+    - >-
+      Each component's business capability and layer match the derivation map entry for
+      its trigger.
+    - The feature has at most 8 components.
+    - >-
+      Every ioSeed trigger and DESIRED OUTCOME need of the feature is covered by at
+      least one component.
+    - >-
+      A feature with neither ioSeeds nor DESIRED OUTCOMES has no derived components; any
+      component listed for it is a finding.
+  verification:
+    - >-
+      Check scope: read one feature's plan — its ioSeeds (consume/produce), its DESIRED
+      OUTCOMES and its component list — and verify each component traces to a concrete
+      ioSeed entry or DESIRED OUTCOME verb, and that its business capability and layer
+      match the derivation-map entry for that trigger.
+    - >-
+      The same check verifies the per-feature cap (at most 8 components, each with
+      complete structure) and full coverage (every ioSeed trigger and DESIRED OUTCOME
+      need covered by at least one component); when covering every trigger would exceed
+      the cap, the expected outcome is a reported conflict, not silent truncation or
+      invention.
+    - >-
+      Applicability does not depend on triggers being present: for a feature with
+      neither ioSeeds nor DESIRED OUTCOMES, every listed component is untriggered and
+      therefore a finding.
+    - >-
+      Where the derivation map allows two layers, either listed layer complies; the
+      check enforces only that the justifying trigger is recorded, with no tie-breaker
+      between the two layers.
+    - >-
+      Enforcement is review-based: the reference realization prescribes no automated
+      detector for this rule (implementation type 'none'); the scope above is what a
+      reviewer — or a future validator — checks.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component
+          - components
+          - ioSeeds
+          - DESIRED OUTCOME
+          - feature
+          - product capability
+        observability: observable_now
+      - fact: operation
+        values:
+          - plan
+          - author_components
+          - rederive_components
+        observability: llm_judged
+      - fact: change
+        values:
+          - component_added_to_plan
+          - component_changed_in_plan
+          - feature_ioSeeds_or_desired_outcomes_changed
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+    fires:
+      - >-
+        Planner generates the component list for a feature that has ioSeeds, DESIRED
+        OUTCOMES, or both.
+      - >-
+        Planner generates components for a feature that has only DESIRED OUTCOMES (no
+        ioSeeds), or only ioSeeds (no DESIRED OUTCOMES).
+      - >-
+        Planner is asked to generate or add components for a feature that has neither
+        ioSeeds nor DESIRED OUTCOMES: the rule fires and any component without a trigger
+        is rejected as invented.
+      - Planner adds a new component to an existing feature plan.
+      - >-
+        Planner revises a feature's DESIRED OUTCOMES or ioSeeds and re-derives its
+        existing components.
+    doesNotFire:
+      - >-
+        Planner edits a feature's description or acceptance wording without touching
+        components, ioSeeds or DESIRED OUTCOMES.
+      - Coder implements an already-planned component in code.
+      - Planner authors wagon-level docs that list no components.

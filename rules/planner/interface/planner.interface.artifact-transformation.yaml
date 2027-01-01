@@ -1,0 +1,117 @@
+rule_id: planner.interface.artifact-transformation
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Derive feature names from produce/consume artifacts as {verb}-{domain|resource}
+  given: >-
+    A feature produces/consumes artifacts (WHAT: entities, states, events); features are
+    HOW (actions, capabilities).
+  when: You derive, add, rename or review the feature's name.
+  then: >-
+    Name it {verb}-{domain} if it acts on the entire domain, {verb}-{resource} if on a
+    specific resource within the domain; choose the verb by artifact type (event, state,
+    data, config).
+  prefer:
+    - >-
+      Typical verbs (not closed lists): events (past tense: ended, started, closed) →
+      publish, emit, start, close, trigger; states (adjectives: remaining, active,
+      current) → track, monitor, maintain, update; data (nouns: choice, identity,
+      profile) → create, manage, process, handle, make; configs (config, settings,
+      agreement) → configure, setup, initialize, define.
+    - >-
+      Another verb that fits better is fine, e.g. the verb form of the artifact
+      (identity → identify-<domain>).
+    - >-
+      Identify domain and resource from the artifact's meaning; in a nested name the
+      domain is not necessarily the part before the colon.
+  avoid:
+    - Naming the feature after the artifact (WHAT) instead of an action (HOW) on it.
+    - A verb that does not fit the artifact's type and meaning.
+    - >-
+      Resource as object when the feature acts on the whole domain, or domain when it
+      targets one resource.
+  unless: []
+  why: >-
+    A consistent WHAT→HOW transformation makes feature names derivable from artifacts so
+    the plan stays coherent.
+  evidence:
+    - >-
+      Each feature name is {verb}-{noun}, where the noun is the domain or the resource
+      of one of its produce/consume artifacts.
+    - >-
+      The verb fits the artifact type (event/state/data/config) and meaning — a typical
+      verb from that family or another appropriate verb.
+    - >-
+      The domain-vs-resource choice matches the feature's focus (whole domain vs
+      specific resource), with domain/resource identified as the artifact's meaning
+      indicates (not assumed to be the colon prefix).
+  verification:
+    - >-
+      A check applies the two object rules: '{verb}-{domain}' when the domain is the
+      primary focus of the feature (it acts on the entire domain), and
+      '{verb}-{resource}' when the resource is the primary focus (it acts on a specific
+      resource within the domain).
+    - >-
+      Verb lists are typical, not exhaustive: a check does not flag a verb solely for
+      being outside the family list; a verb that fits the artifact's type and meaning
+      (e.g. the artifact's own verb form) passes.
+    - >-
+      Domain and resource are identified from the artifact's meaning, not by position in
+      a nested name; the per-family worked examples are reference examples, not a
+      general parsing rule for nested names.
+    - >-
+      Verb selection depends on the event/state/data/config classification defined by
+      the sibling naming-patterns convention for artifacts.
+    - >-
+      The reference realization ships no automated detector for this rule; artifact
+      typing, domain-vs-resource focus and verb fit are semantic (llm_judged) findings
+      established by review of the plan artifact.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - feature
+          - feature name
+          - artifact
+          - produce
+          - consume
+          - interface
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan
+          - plan artifact
+          - interface/artifact contract
+          - planning doc
+        observability: observable_now
+      - fact: change
+        values:
+          - feature name added
+          - feature renamed
+          - produce/consume artifact added
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - artifact type classification (event/state/data/config)
+          - domain-vs-resource decomposition and focus
+          - verb fit
+        observability: llm_judged
+    fires:
+      - >-
+        A feature is being named for an artifact it produces or consumes (event, state,
+        data or config) in a plan artifact, planning doc or acceptance.
+      - >-
+        A feature is renamed or its name is reviewed against the artifacts it
+        produces/consumes.
+      - >-
+        A new produce/consume artifact is introduced and the feature that works with it
+        must be seeded.
+    doesNotFire:
+      - >-
+        Naming the artifact itself (its domain:resource name) — governed by the
+        naming-patterns convention.
+      - Coder-side naming of functions, files or variables inside an implementation.
+      - >-
+        Editing a feature's acceptances or description without touching its name or
+        artifacts.

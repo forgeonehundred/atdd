@@ -1,0 +1,112 @@
+rule_id: coder.responsive.no-fixed-width
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.5.0
+core:
+  title: Keep fixed and minimum widths within the smallest viewport
+  given: >-
+    A styling declaration context named by the profile (such as a standalone stylesheet,
+    a style block, an inline style attribute, or a style object in code), in any file
+    that contains one, outside vendored and generated trees
+  when: >-
+    it contains a width or minimum-width declaration (spelled per the profile's
+    width-declaration idioms)
+  then: >-
+    The value, with relative units converted per the profile's unit base, MUST NOT
+    exceed the smallest width among the profile's configured viewports (its default when
+    unset).
+  prefer:
+    - >-
+      Make content fluid at small viewports, usually a fluid full width plus an
+      appropriate maximum width, not an oversized fixed width or minimum width.
+    - Express wide layouts with maximum widths, percentages, or wrapping layouts.
+    - >-
+      During GREEN: fix only the element responsible for the current overflow; reuse
+      existing layout containers and responsive primitives.
+    - >-
+      During GREEN: keep the intended large-screen cap while letting the element shrink.
+    - >-
+      Configuration (the profile's frontend settings): the viewports entry lists the
+      widths responsive specs render at (its smallest bounds fixed widths); the
+      breakpoints entry lists the widths media queries may use.
+  avoid:
+    - Hiding overflow to mask an oversized element.
+    - Removing useful maximum-width constraints merely to pass the check.
+    - Redesigning unrelated layout.
+  unless:
+    - A maximum-width declaration is not judged; it is how wide layouts are bounded.
+    - >-
+      Custom property (style token) definitions are not judged; they define tokens, not
+      element sizes.
+    - >-
+      Vendored and generated trees are never scanned (the profile's single exclusion
+      list).
+  why: An element wider than the screen forces horizontal scrolling on every phone.
+  evidence:
+    - The current responsive acceptance passes at the smallest governed viewport.
+    - >-
+      The affected declaration no longer forces horizontal overflow (established on its
+      own, not inferred from the checker's silence).
+    - The stack's responsive-width check reports no finding for the declaration.
+  verification:
+    - >-
+      Repository-wide check of every width or minimum-width styling declaration
+      (spellings per the profile) in every styling context the profile names, in any
+      file containing such a context; candidacy is governed by declaration context, not
+      a closed extension list, and extensions only narrow candidates. Applies to all
+      present declarations, existing or new, not only changed ones.
+    - >-
+      Relative units are converted to absolute units per the profile's unit base before
+      comparison; a finding is raised when the value exceeds the smallest configured
+      viewport width (the profile's default when unset).
+    - >-
+      The check does not judge maximum-width declarations or custom property (token)
+      definitions, and never scans vendored or generated trees; the exact exclusion
+      classification is owned by the stack's checker, per the profile's single exclusion
+      list.
+    - >-
+      Enforced with strict disposition (source severity 3); per-rule severity and
+      disposition belong to the rule, not the profile. Detector and validator ids of
+      this rule are realization details; the core names the check generically.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            any file that can contain a governed styling context (per the profile's
+            styling contexts); candidacy is governed by declaration context, not a
+            closed extension list - extensions only narrow candidates, any file
+            containing a governed context is in scope, and candidacy alone does not show
+            a width declaration exists
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - >-
+            files under scanned trees only; vendored and generated trees (the profile's
+            exclusion list) are never scanned
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            a width or minimum-width declaration (spellings per the profile), existing
+            or new, in any governed styling context, whose value with relative units
+            converted per the profile exceeds the smallest configured viewport width
+        observability: needs_new_observer
+    fires:
+      - >-
+        A styling declaration sets a fixed width on a page container that exceeds the
+        smallest configured viewport width.
+      - >-
+        A style object in code sets a minimum width whose converted value exceeds the
+        smallest configured viewport.
+      - >-
+        A pre-existing inline style or style block sets a minimum width wider than the
+        smallest configured viewport.
+    doesNotFire:
+      - A maximum-width declaration caps a wide layout.
+      - A custom property (style token) definition carries a large value.
+      - An oversized width appears only in vendored or generated trees.
+      - A width at or below the smallest configured viewport.

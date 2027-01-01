@@ -1,0 +1,53 @@
+rule_id: planner.docs.graph-target-resolves-extension-local
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: The documentation-graph resolver lives in the owning extension
+  given: The documentation-graph resolver.
+  when: You plan where the resolver code lives.
+  then: The resolver MUST live in the extension that owns the documentation graph.
+  prefer: []
+  avoid:
+    - Placing the resolver in a shared utility module outside the owning extension.
+  unless: []
+  why: Spec 2 §5.4 places the resolver in the owning extension.
+  evidence:
+    - The resolver's code is located inside the owning extension's module.
+  verification:
+    - >-
+      Strict disposition at severity 1: every finding fails the run; there is no
+      advisory mode and no ratchet baseline.
+    - >-
+      A validator checks that the resolver's code is located inside the owning
+      extension's module (the placement required by spec 2 §5.4), matching the
+      resolver's code paths against the owning extension's location from the profile;
+      the validator and finding ids of this rule are realization details.
+    - >-
+      Observing the change facts (resolver source changed / resolver moved) needs a new
+      observer whose path mapping is the owning extension's location from the profile: a
+      change to the resolver source inside that location raises
+      docs_resolver_source_changed, and a move of the resolver out of it raises
+      docs_resolver_moved.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - docs resolver
+          - documentation graph
+          - shared graph utility
+        observability: observable_now
+      - fact: change
+        values:
+          - docs_resolver_source_changed
+          - docs_resolver_moved
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan puts the resolver in a shared utility module outside the owning extension.
+    doesNotFire:
+      - Pure markup authoring with no resolver work.
+split_of: planner.docs.graph-target-resolves

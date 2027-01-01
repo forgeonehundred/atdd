@@ -1,0 +1,88 @@
+rule_id: coder.green-urn.name-matches
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: Make the URN name segment match the file's basename
+  given: >-
+    A file carries a URN of the stack's component URN shape and its basename is not one
+    of the stack's structural-role names
+  when: the file's URN and basename are compared
+  then: >-
+    The URN's component-name segment (the segment that names the component, per the
+    stack's component URN shape) MUST identify the component the file implements and
+    match the file's basename, compared case- and separator-insensitively.
+  prefer:
+    - "During GREEN: derive the name from the actual file/component being implemented."
+    - >-
+      During GREEN: correct a copied or stale URN declaration before considering a file
+      rename.
+    - >-
+      During GREEN: keep structural-role filenames as structural roles when that is
+      their real responsibility.
+  avoid:
+    - Copy-pasting a URN declaration without updating its name segment.
+    - Renaming a correctly named component merely to preserve a wrong URN.
+    - Using an exempt structural name to evade component identity.
+    - Changing unrelated identity segments.
+  unless:
+    - >-
+      The basename names a structural role rather than a component (the stack's exempt
+      structural names, from the profile): the file assembles rather than implements.
+    - "The URN is not of the stack's component URN shape: skipped."
+  why: >-
+    A URN naming a different component than its file is worse than a missing one: it
+    binds the file's evidence to somebody else's component, so both are wrong and
+    neither is obviously wrong.
+  evidence:
+    - The stack's convention check for this rule reports no finding.
+    - The URN name and implementation identity agree.
+    - The current behavioral acceptance passes.
+  verification:
+    - >-
+      A repository-wide static check parses in-scope files for a URN of the stack's
+      component URN shape and compares its name segment with the file basename; it
+      applies to existing files regardless of the current change, and files carrying no
+      such URN are not covered.
+    - >-
+      Both the name segment and the file basename are normalised to lowercase
+      alphanumerics (ignoring case and all non-alphanumerics) before comparison, so a
+      name differing only by case or separators matches.
+    - >-
+      The name segment is the component-name segment defined by the stack's component
+      URN shape.
+    - >-
+      Basenames that name a structural role rather than a component are exempt; the
+      exempt set is stack data (naming exceptions) taken from the profile.
+    - >-
+      A URN that does not have the stack's component URN shape is skipped, not reported.
+    - >-
+      Severity 2; disposition strict: the check fails on every finding, with no advisory
+      mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - file carrying a URN of the stack's component URN shape
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - file whose basename is not one of the stack's structural-role names
+        observability: observable_now
+    fires:
+      - >-
+        A file carries a component URN whose name segment names a different component
+        than the file's basename (e.g. a URN declaration copied from a sibling file).
+      - >-
+        An existing file, not touched in the current change, carries a component URN
+        whose name segment does not match its non-exempt basename after normalisation.
+    doesNotFire:
+      - >-
+        The name segment differs from the basename only by case or non-alphanumerics
+        (e.g. a separator-cased basename with a differently-cased name segment).
+      - The file's basename is an exempt structural-role name.
+      - The URN is not of the stack's component URN shape (the check is skipped).
+      - The file carries no URN.

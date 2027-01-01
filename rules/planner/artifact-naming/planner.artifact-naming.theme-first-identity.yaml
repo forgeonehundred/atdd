@@ -1,0 +1,80 @@
+rule_id: planner.artifact-naming.theme-first-identity
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Name every produced or consumed artifact theme-first
+  given: >-
+    A produced or consumed artifact/contract identity exists (new, renamed or
+    pre-existing)
+  when: Identities are validated at the CONFIRM phase
+  then: >-
+    The identity must be theme-first: it parses as
+    {theme}(:{category})*:{aspect}(.{variant})? — at least one separator is required
+    (theme plus aspect), categories are repeatable, the variant is optional and
+    dot-separated — every colon- or dot-separated token is lowercase kebab-case, and the
+    leading theme is declared in the canonical theme map.
+  prefer:
+    - >-
+      Start the identity with a theme declared in the canonical theme map, then optional
+      categories, then the aspect, then an optional .variant
+    - Use lowercase kebab-case for every token between colons and dots
+    - >-
+      If no fitting theme exists, declare it in the canonical theme map first rather
+      than inventing it inline
+  avoid:
+    - Using a leading theme that is not declared in the canonical theme map
+    - Uppercase or non-kebab tokens
+    - >-
+      Names without a theme:aspect colon structure, such as dot-only names with no theme
+      segment
+  unless: []
+  why: >-
+    Artifact identities are the join keys between producers and consumers and contract
+    paths mirror them; a fixed theme-first grammar anchored to a canonical theme map
+    keeps them parseable, unambiguous and consistently located.
+  evidence:
+    - >-
+      The artifact-identity naming check reports no finding for any produced or consumed
+      artifact at the CONFIRM phase (confirm-blocking)
+    - On failure, the finding names the offending artifact name and the reason
+  verification:
+    - >-
+      Checked at the CONFIRM phase with confirm-blocking enforcement; disposition
+      strict, severity 3
+    - >-
+      Applies to every produced or consumed artifact/contract identity — new, renamed or
+      pre-existing — not only changed ones; no path or change gate is implied
+    - >-
+      The check covers grammar parsing, token casing, and theme declaration against the
+      canonical theme map; the validator family/template/variant and finding ids are
+      realization details named by each stack's own check
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - produced_or_consumed_artifact_identity
+        observability: needs_new_observer
+    fires:
+      - >-
+        At CONFIRM, a produced or consumed artifact identity does not parse under the
+        theme-first grammar
+      - >-
+        At CONFIRM, an artifact identity's leading theme is not declared in the
+        canonical theme map
+      - At CONFIRM, a contract identity uses uppercase or non-kebab tokens
+      - >-
+        At CONFIRM, an existing, unchanged artifact identity is dot-only with no theme
+        segment
+    doesNotFire:
+      - >-
+        Every produced and consumed artifact/contract identity parses under the grammar,
+        uses kebab-case tokens, and starts with a theme declared in the canonical theme
+        map
+      - The name being checked is not a produced or consumed artifact/contract identity

@@ -1,0 +1,100 @@
+rule_id: tester.telemetry.required-item-coverage
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.7.0
+core:
+  title: Bind every required telemetry item to a test via a telemetry binding
+  given: >-
+    An acceptance with required telemetry lists a concrete telemetry item identifier
+    that the tracking plan contains (a required item)
+  when: >-
+    Required items, the tracking plan, or test files' telemetry bindings are added,
+    changed or removed
+  then: >-
+    Ensure at least one test file binds each required item via its telemetry binding.
+  prefer:
+    - >-
+      Add a telemetry test whose bindings name both the acceptance and the required
+      telemetry item (binding syntax from the profile), and whose body proves the item
+      is emitted.
+  avoid:
+    - Leaving a required item planned and implemented but untested.
+    - >-
+      Adding a telemetry binding to a test that does not exercise the item just to close
+      the gap.
+  unless:
+    - >-
+      Diagnostic logs and internal spans an acceptance does not require need no
+      dedicated test — only required items are covered by this closure.
+    - Inert until the repository adopts this rule family.
+  why: >-
+    Evidence leg of the traceability tripod (planned, implemented, tested): the coder
+    rule binds the implementation, this binds the proof. A required item no test covers
+    is a plan nobody can rely on.
+  evidence:
+    - >-
+      For every required item (acceptance-required identifier present in the tracking
+      plan) at least one test file carries a telemetry binding naming it.
+    - The convention check for this rule reports no uncovered required items.
+  verification:
+    - >-
+      Compute required items as the intersection of acceptance-required telemetry
+      identifiers with tracking-plan items; collect test bindings from every telemetry
+      binding in any test file (no filename pattern or task reference required); the set
+      difference — required items without a binding — is the finding set.
+    - Report each uncovered required item at the tracking-plan item's own file.
+    - >-
+      A required identifier that cannot be resolved in the tracking plan belongs to the
+      acceptance-decision rule and is not double-reported here.
+    - >-
+      The check runs only where the repository has adopted this rule family; the rule is
+      inert before adoption.
+    - >-
+      Severity 2; disposition strict: the check fails on every finding (no advisory
+      mode, no ratchet baseline).
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance_decision
+          - tracking_plan
+          - test
+        observability: observable_now
+      - fact: change
+        values:
+          - required_telemetry_item_added_or_changed
+          - telemetry_binding_removed
+          - test_file_deleted
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - required_telemetry_item_without_test_binding
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - telemetry_adopted
+        observability: needs_new_observer
+    fires:
+      - >-
+        An acceptance with required telemetry lists an item that exists in the tracking
+        plan, and no test file anywhere carries a telemetry binding naming it.
+      - >-
+        An acceptance newly requires a tracking-plan item (or the item is added to the
+        plan) and no test binds it.
+      - >-
+        After a test is deleted or its telemetry binding removed, an adopted,
+        still-required, resolvable item has no remaining test binding.
+    doesNotFire:
+      - >-
+        A diagnostic log or internal span that no acceptance requires has no dedicated
+        test.
+      - >-
+        A required item cannot be resolved in the tracking plan (reported by the
+        acceptance-decision rule instead).
+      - >-
+        A telemetry binding is removed but another test file still binds the same
+        required item.
+      - The repository has not adopted the telemetry rule family.

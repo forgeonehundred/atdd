@@ -1,0 +1,130 @@
+rule_id: planner.appendix.llm-guidelines
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Read every provided appendix before planning from it
+  given: >-
+    The user's input includes an appendix (file path, file URL, or 'appendix:' mention).
+  when: >-
+    You are about to create a planning output (one of the stack's plan artifact kinds,
+    profile: roles.plan_artifact.kinds) or to ask what the user wants to create.
+  then: >-
+    Read the appendix with the designated file-reading tool (profile:
+    idiom.collaboration#file_read_tool) and grasp what it shows (multi-screen flow,
+    single component, architecture, etc.) before producing the output or the question.
+  prefer:
+    - >-
+      Read an appendix in a format the designated file-reading tool consumes directly as
+      multimodal input (exactly the formats listed in profile:
+      tooling.appendix_formats#readable_formats) as multimodal input rather than
+      treating it as an opaque attachment.
+    - >-
+      Analyze by type: mockup → UI components, layouts, flows, states, interactions,
+      responsive variants; spreadsheet → business rules, calculations, data models,
+      validation constraints; document → requirements, constraints, specifications,
+      acceptance criteria; diagram → architecture, entities, sequences, state
+      transitions, relationships; audio → transcribe, extract user pain points,
+      requirements, context, clarifications; video → workflows, interactions, pain
+      points, existing behavior patterns.
+    - >-
+      When creating, enrich the output with the appendix's type-specific content
+      appropriate to that output's kind: apply the entries of the kind-keyed enrichment
+      map for the kind being created (the concrete map is realization data; the kinds
+      come from the profile's plan artifact kinds) — e.g. more accurate description and
+      a domain model from diagrams/documents; behavioral step statements from
+      flows/interactions; an acceptance harness matched to the appendix type (mockup →
+      visual, diagram → integration); component clustering from mockup sections;
+      component props/state/behavior from mockups and diagrams — not the entire list for
+      every output.
+    - >-
+      Grounded question shape: state what the appendix shows (e.g. 'I see your mockup
+      shows a login form'), then ask what the user wants to create.
+  avoid:
+    - Planning from the text request alone, ignoring a provided appendix.
+    - >-
+      When creating: producing an output not enriched with the appendix's type-specific
+      content appropriate to that output's kind (prefer[1], prefer[2]). Required.
+    - >-
+      When creating: leaving the appendix unreferenced in the output's manifest.
+      Required step; manifest structure is defined by the artifact schema, not this
+      convention.
+    - >-
+      When intent is unclear (the request names no plannable artifact kind): asking an
+      abstract question that ignores the appendix, e.g. 'What do you want to build?'.
+      The question must cite what the appendix shows.
+  unless: []
+  why: >-
+    Appendices only reduce ambiguity if consumed — to enrich generated artifacts and to
+    ground routing questions in concrete content, cutting confusion and back-and-forth.
+  evidence:
+    - >-
+      The planner transcript shows the appendix was read (a call of the designated
+      file-reading tool, profile: idiom.collaboration#file_read_tool, on the referenced
+      path/URL) before the output or question was produced.
+    - >-
+      Created artifacts contain details traceable to the appendix's type-specific
+      content (e.g. components/flows from a mockup, entities from a diagram, rules from
+      a spreadsheet), and acceptance harnesses match the appendix type (mockup → visual,
+      diagram → integration).
+    - >-
+      When an output was created, its manifest references the appendix (in the
+      schema-defined manifest structure).
+    - >-
+      Clarification questions asked after an appendix was provided without clear intent
+      name concrete content from it (e.g. screens, entities, components) rather than
+      being abstract.
+  verification:
+    - >-
+      No automated detector exists for this rule (implementation type none); compliance
+      is judged by an LLM or reviewer from the planner transcript and the created
+      artifacts.
+    - >-
+      Appendix detection is pattern-based: a file path in the user input, the literal
+      'appendix:', or a file URL.
+    - >-
+      Disambiguation flow to check: the planner reads the appendix with the designated
+      file-reading tool, grasps what it shows (multi-screen flow, single component,
+      architecture, etc.), then asks a clarification question grounded in that content;
+      both an open follow-up and an options list are acceptable — what matters is the
+      grounding statement.
+    - >-
+      Creation workflow order to check: detect → read multimodally (the directly
+      consumable formats per the profile) → analyze by type → enrich the output with the
+      kind-appropriate type-specific content → reference the appendix in the manifest;
+      the manifest structure itself is defined by the artifact schema, not by this
+      convention.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - "appendix:"
+          - file path in user input
+          - file URL in user input
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - mockup
+          - spreadsheet
+          - document
+          - diagram
+          - audio
+          - video
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - creation
+          - disambiguation
+        observability: llm_judged
+    fires:
+      - >-
+        User asks the planner to create a planning output (one of the stack's plan
+        artifact kinds) and attaches a mockup, diagram, spreadsheet, document, audio or
+        video file.
+      - User message contains 'appendix:' followed by a file path or URL.
+      - >-
+        User provides an appendix without an intent keyword naming a plannable artifact
+        kind, so the planner must ask a clarifying question.
+    doesNotFire:
+      - Planner request with no file path, file URL or 'appendix:' mention.
+      - Coder or tester work that does not author planner artifacts.

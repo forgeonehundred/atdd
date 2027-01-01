@@ -1,0 +1,134 @@
+rule_id: planner.capability.telemetry-filesystem
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Map each telemetry URN to its directory of signal files
+  given: >-
+    A plan artifact, product capability or acceptance declares telemetry URNs, or work
+    touches, validates or generates from files anywhere under the telemetry root.
+  when: >-
+    You author, edit, rename or validate a telemetry URN, its signal files, or the
+    manifest built from them.
+  then: >-
+    Keep each telemetry URN's signals in the signal directory derived from that URN, as
+    signal files matching the profile's signal-file name pattern, with the measure
+    present on metric signals and absent on event signals.
+  prefer:
+    - >-
+      Derive the signal directory's path segments from the URN's theme and segment
+      separators.
+    - >-
+      Name metric signal files with their measure component and event signal files
+      without one.
+    - >-
+      Planes: ui, ux, be, nw, db, st, tm, sc, au, fn, if. Measures: count, duration,
+      latency, size, rate, percentage.
+  avoid:
+    - Metric signal files without a measure component.
+    - Event signal files with a measure component.
+    - Planes or measures outside the controlled lists.
+    - >-
+      Hand-editing the telemetry manifest; it is generated from the profile's manifest
+      input.
+  unless: []
+  why: >-
+    A deterministic URN-to-directory mapping lets tooling resolve URNs to signal files
+    and generate the manifest from the filesystem; the signal type (metric vs event, per
+    the profile's telemetry idiom for the two signal types) decides whether a measure is
+    needed.
+  evidence:
+    - >-
+      Every declared telemetry URN resolves to an existing signal directory derived from
+      it.
+    - >-
+      Each file in that directory matches the signal-file name pattern, with the measure
+      present if and only if the signal type is metric.
+    - Plane and measure tokens are members of the controlled lists.
+    - >-
+      The telemetry manifest is generated from the profile's manifest input (not
+      hand-authored).
+  verification:
+    - >-
+      Resolve every declared telemetry URN to its signal directory using the profile's
+      telemetry URN shape and signal-directory pattern, treating the URN's theme and
+      segment separators (including the separator inside segments) as directory levels;
+      a declared URN with no existing matching directory is a finding.
+    - >-
+      Check every file in each signal directory against the profile's signal-file name
+      pattern, whose complete spelling (including the file suffix) comes from the
+      profile; the measure component must be present exactly when the signal type is
+      metric (metric signals require it, event signals must not carry it), where the
+      concrete interpretation of which signals count as metric and which as event is
+      supplied by the profile's telemetry idiom for the two signal types.
+    - >-
+      Check plane and measure tokens for membership in the controlled axes: planes ui,
+      ux, be, nw, db, st, tm, sc, au, fn, if; measures (metric signals only) count,
+      duration, latency, size, rate, percentage.
+    - >-
+      Check that the telemetry manifest is generated from the profile's manifest input
+      rather than hand-authored; the rule does not require a committed manifest or a
+      freshness check.
+    - >-
+      Recognize the telemetry tree by location: any file anywhere under the telemetry
+      root supplied by the profile, at any depth, is an activation signal by itself,
+      regardless of whether it is a recognized signal file; the detector also reports
+      pre-existing noncompliance, not only changes introduced by the current task.
+    - >-
+      Task terms are candidate signals only; they confirm and activate the rule when a
+      telemetry URN, a path anywhere under the telemetry root, or telemetry manifest
+      generation is in scope.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - any file anywhere under the telemetry root (by location, not by kind)
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - product capability manifest
+          - acceptance
+          - telemetry signal file
+          - telemetry manifest
+        observability: observable_now
+      - fact: task_term
+        values:
+          - telemetry
+          - telemetry URN
+          - signal
+          - metric
+          - event
+          - telemetry manifest
+        observability: observable_now
+      - fact: change
+        values:
+          - telemetry URN declared, edited or renamed
+          - signal file added, renamed or removed
+          - telemetry manifest generation changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - telemetry URN without matching signal directory
+          - signal filename not matching the pattern
+          - plane or measure outside the controlled list
+          - metric without measure or event with measure
+        observability: needs_new_observer
+    fires:
+      - A product capability or acceptance declares, edits or renames a telemetry URN
+      - A signal file is added, renamed or removed anywhere under the telemetry root
+      - >-
+        A task validates or reviews existing telemetry URNs, their signal directories or
+        signal filenames
+      - An existing telemetry URN has no matching signal directory
+      - >-
+        An existing signal file uses a plane or measure outside the controlled lists, a
+        metric lacks a measure, or an event carries one
+      - The telemetry manifest is generated or its generation input is changed
+    doesNotFire:
+      - >-
+        Plan edits that declare no telemetry URNs, touch nothing under the telemetry
+        root and do not involve the telemetry manifest
+      - Non-telemetry artifact URNs (covered by the general artifact-naming grammar)
+      - >-
+        A task merely mentioning the words 'event' or 'metric' with no telemetry URN,
+        telemetry-tree path or manifest in scope

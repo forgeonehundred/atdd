@@ -1,0 +1,103 @@
+rule_id: planner.capability.complexity-model-enforcement-posture
+kind: principle
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+core:
+  title: >-
+    The consume-cycle acyclicity check is the exact invariant; separability and
+    granularity signals stay advisory until calibrated
+  given: >-
+    A capability-coupling finding is being handled, or capability-coupling enforcement
+    is being designed, implemented or promoted.
+  when: Deciding how binding a capability-coupling check is.
+  then: >-
+    The consume-cycle acyclicity check is the first enforcement and the exact invariant;
+    separability and granularity signals remain advisory and are calibrated on the
+    corpus before any promotion to strict, which remains possible after calibration.
+  prefer:
+    - >-
+      Conservative graph proxies: cross-wagon fan-in/fan-out, shared-artifact adjacency,
+      strongly connected components (SCCs), community-cut signals.
+  avoid:
+    - >-
+      Promoting separability or granularity signals to strict without calibrating them
+      first.
+    - >-
+      Requiring Henry-Kafura (fan_in x fan_out)^2 or treewidth computations as day-one
+      enforcement. They are rationale only.
+  unless: []
+  why: >-
+    Henry-Kafura and treewidth back the super-linear model conceptually. Enforcement
+    uses conservative proxies so that validators do not become noisy before corpus
+    calibration.
+  evidence:
+    - >-
+      Nonbinding illustration (the source is documentation-only; this is not an
+      acceptance requirement): any separability or granularity check marked strict has
+      been calibrated first.
+  verification:
+    - >-
+      Documentation-only disposition, severity 2: this principle has no detector of its
+      own and raises no finding of its own; it constrains how the other
+      capability-coupling checks are bound.
+    - >-
+      The exact acyclicity invariant (no consume cycle between product capabilities) is
+      owned and enforced by the consume-cycle rule, not by this rule.
+    - >-
+      The separability and granularity checks are advisory until calibrated; any strict
+      disposition belongs to those checks after calibration, not to this rule.
+    - >-
+      Verifier scope: implementations use conservative graph proxies — cross-wagon
+      fan-in/fan-out, shared-artifact adjacency, strongly connected components (SCCs),
+      community-cut signals. Henry-Kafura (fan_in x fan_out)^2 and treewidth are
+      rationale, not day-one enforcement.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - separability signal
+          - granularity signal
+          - coupling-complexity report
+          - consume cycle
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - validator
+          - strict
+          - advisory
+          - promote
+          - calibration
+          - consume cycle
+          - fan-in
+          - fan-out
+          - Henry-Kafura
+          - treewidth
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - validator
+          - validator config
+          - plan
+          - doc
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+          - implementation
+          - validator design
+          - validator promotion
+        observability: llm_judged
+    fires:
+      - Someone handles a coupling, separability, granularity or consume-cycle finding.
+      - >-
+        Someone treats a separability/granularity signal or a MERGE/SPLIT pattern as a
+        blocking gate before calibration.
+      - >-
+        Someone designs or implements a capability-coupling validator, or proposes
+        enforcing Henry-Kafura or treewidth metrics.
+      - Someone proposes promoting an advisory capability-coupling check to strict.
+    doesNotFire:
+      - Pure footprint scoring with no coupling findings and no validator decisions.
+split_of: planner.capability.complexity-model

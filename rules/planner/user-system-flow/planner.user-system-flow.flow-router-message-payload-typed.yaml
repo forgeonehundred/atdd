@@ -1,0 +1,72 @@
+rule_id: planner.user-system-flow.flow-router-message-payload-typed
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Type every flow router message payload
+  given: >-
+    A flow router in a plan artifact contains messages (newly authored or pre-existing)
+  when: The flow router is taken to CONFIRM
+  then: >-
+    Every flow router message declares either payload.contract or an explicit
+    payload.no_payload_reason.
+  prefer:
+    - Set payload.contract to the contract that types the data the message carries
+    - When the message carries no data, set payload.no_payload_reason stating why
+  avoid:
+    - >-
+      Leaving any message (including unchanged, pre-existing ones) with neither
+      payload.contract nor payload.no_payload_reason
+    - >-
+      Empty or placeholder no_payload_reason used only to satisfy the check while the
+      message actually carries data
+  unless: []
+  why: >-
+    Flow router messages are integration points between participants; an untyped payload
+    leaves the handoff ambiguous, and downstream payload checks (contract body, registry
+    membership) presuppose a typed payload.
+  evidence:
+    - The realization's validator for this rule passes
+    - >-
+      For each flow router message, payload.contract or payload.no_payload_reason is
+      present
+  verification:
+    - >-
+      Checked when the plan reaches the CONFIRM phase; enforcement is confirm-blocking:
+      the plan cannot be confirmed while any flow router message lacks both
+      payload.contract and payload.no_payload_reason.
+    - >-
+      The check evaluates every message of the flow router, including unchanged,
+      pre-existing messages.
+    - >-
+      The check is a presence check: it verifies only that each message declares
+      payload.contract or payload.no_payload_reason; it does not validate the contract's
+      body or its registry membership (separate rules presuppose this one).
+    - >-
+      The check's subject is the flow router as a whole (subject kind: flow router), not
+      individual changed files.
+    - >-
+      A finding reports the offending flow router, the offending message, its payload,
+      and the reason.
+    - "Severity 3; disposition: strict."
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - flow router
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+    fires:
+      - >-
+        CONFIRM is reached for a plan containing a flow router that has at least one
+        message, including messages that were not added or edited in the current change
+        (the check then evaluates each message for payload.contract or
+        payload.no_payload_reason)
+    doesNotFire:
+      - >-
+        The subject being validated is not a flow router (no flow router subject present)

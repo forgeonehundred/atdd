@@ -1,0 +1,101 @@
+rule_id: planner.user-system-flow.route-category-assessment
+kind: constraint
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+core:
+  title: Assess every route category of a flow router
+  given: >-
+    A flow router in the plan; its route space is the closed category set nominal,
+    alternate, error, exception
+  when: The plan is assessed at CONFIRM (every flow router, changed or not)
+  then: >-
+    Assess every category explicitly: nominal carries one or more routes, and alternate,
+    error and exception each carry routes or a typed not-applicable basis from the
+    closed vocabulary.
+  prefer:
+    - >-
+      For alternate, error and exception, state what happens: write the routes or pick
+      the matching closed-vocabulary basis
+    - >-
+      Ensure that, as assessed at CONFIRM, no category carries both routes and a
+      not-applicable basis
+  avoid:
+    - Silently omitting any category
+    - One token alternate route while error and exception stay unwritten
+    - Declaring nominal not-applicable (it is the executed path)
+    - Free-prose or copy-pasted not-applicable justification
+    - A not-applicable basis on a category that carries routes (stale contradiction)
+  unless: []
+  why: >-
+    'At least one non-nominal route' is gamed by a token alternate; assessing each
+    category forces stating what happens on each, and a typed not-applicable stops the
+    escape eroding into copy-pasted prose.
+  evidence:
+    - The route-category assessment check passes in CONFIRM
+    - >-
+      For each flow router, every category of {nominal, alternate, error, exception} has
+      an assessment status; nominal has >=1 route; each other category has routes or a
+      closed-vocabulary not-applicable basis, never both
+  verification:
+    - >-
+      A presence-style check over the plan model: the category space is closed (nominal,
+      alternate, error, exception); a missing category is a finding
+    - >-
+      nominal requires at least one route; nominal is the executed path, so any
+      not-applicable basis on nominal is a finding
+    - >-
+      alternate/error/exception each pass iff routes are present XOR a not-applicable
+      basis is present; the basis must be a member of the closed vocabulary (free prose
+      is a finding); routes and basis together is a contradiction finding (prevents
+      stale assessments)
+    - >-
+      Runs at CONFIRM and is confirm-blocking; it assesses every flow router in the plan
+      regardless of whether it changed
+    - "Dispositions: strict; severity 4"
+    - >-
+      A finding reports the flow router, the affected category, its routes, any
+      not-applicable basis, and the assessment status
+    - >-
+      The members of the closed not-applicable vocabulary are not enumerated in this
+      rule; the checker's accepted basis list is authoritative
+    - >-
+      The check enumerates its flow router subjects from the plan model; no file-level
+      identification of subjects is established, so an observer must derive subjects
+      from the plan
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - flow router (validation subject)
+        observability: needs_new_observer
+    fires:
+      - >-
+        At CONFIRM, a flow router has only nominal routes and leaves alternate, error
+        and exception unaddressed
+      - >-
+        At CONFIRM, an existing flow router that was not edited in this change still
+        lacks an assessment for error or exception
+      - >-
+        A flow router has a nominal route plus one token alternate route while error and
+        exception have neither routes nor a typed not-applicable basis
+      - >-
+        A flow router marks error as not-applicable using free prose instead of a basis
+        from the closed vocabulary
+      - >-
+        A flow router marks a category not-applicable while that category already
+        carries routes
+      - A flow router declares nominal as not-applicable
+    doesNotFire:
+      - >-
+        At CONFIRM, every flow router has nominal routes and alternate, error and
+        exception each have routes or a typed not-applicable basis, with no category
+        both routed and marked not-applicable
+      - >-
+        Phases other than CONFIRM, e.g. drafting unrelated plan documents — but any
+        invalid flow router, edited or not, still fails once the plan reaches CONFIRM

@@ -1,0 +1,86 @@
+rule_id: planner.capability.complexity-model-two-axis
+kind: principle
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+core:
+  title: "Size a product capability on two axes: footprint and separability"
+  given: A product capability is being designed, sized or recomposed.
+  when: The planner decides the product capability's size and boundary.
+  then: >-
+    Size the product capability on two orthogonal axes: SIZE (intrinsic footprint: how
+    much work is inside) and SEPARABILITY (is the product capability a well-separated
+    unit in the produce/consume graph, i.e. is the cut correct?), and treat complexity
+    as super-linear in cross-wagon coupling, not additive in component count.
+  prefer:
+    - >-
+      Size axis: the additive footprint, sum(count x weight), from the footprint-scoring
+      convention (planner.feature.footprint-scoring).
+    - >-
+      Separability axis: a product capability is separable when its cohesion
+      (shared-artifact / object-of-control density of its own DESIRED OUTCOMES) is at
+      least its tightest coupling (shared produce/consume artifact-name weight) to any
+      single neighbor product capability.
+  avoid:
+    - Sizing a product capability on footprint alone.
+    - Treating complexity as additive in component count.
+  unless: []
+  why: >-
+    Complexity is super-linear in cross-wagon coupling, so footprint alone cannot tell
+    you whether a cut is correct.
+  evidence:
+    - >-
+      Nonbinding illustration (the source is documentation-only; this is not an
+      acceptance requirement): product capability sizing reasoning, where it exists,
+      does not treat a small footprint as proof of a correct cut.
+  verification:
+    - >-
+      Documentation-only disposition, severity 2: this rule has no detector of its own
+      and imposes no acceptance evidence.
+    - >-
+      Terms for any future check: size_axis = intrinsic footprint, the additive volume
+      of components (per the footprint-scoring convention,
+      planner.feature.footprint-scoring). separability_axis = coupling complexity, i.e.
+      whether the product capability is a well-separated unit in the produce/consume
+      graph. cohesion = intra-wagon shared-artifact / object-of-control density of a
+      product capability's own DESIRED OUTCOMES. coupling = shared produce/consume
+      artifact-name weight between a product capability and a neighbor product
+      capability. separable = internal cohesion is at least the tightest coupling to any
+      single neighbor.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - product capability
+          - product capability sizing
+          - product capability boundary
+          - recompose
+          - split product capability
+          - merge product capability
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan artifact
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: llm_judged
+    fires:
+      - The planner designs or sizes a new product capability.
+      - The planner sizes a product capability and has considered only its footprint.
+    doesNotFire:
+      - >-
+        Pure footprint scoring of a feature where no product capability boundary is
+        being decided (the footprint-scoring convention,
+        planner.feature.footprint-scoring, alone applies).
+      - >-
+        Code edits inside a product capability that change neither its DESIRED OUTCOMES,
+        its boundary, nor its produce/consume declarations.
+split_of: planner.capability.complexity-model

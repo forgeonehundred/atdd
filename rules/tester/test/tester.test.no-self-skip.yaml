@@ -1,0 +1,90 @@
+rule_id: tester.test.no-self-skip
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Do not let a test disable itself; exclude it at the runner level instead
+  given: A test case exists in a test suite.
+  when: >-
+    the test is disabled from inside its own source — a skip-, todo- or
+    expected-failure-style modifier, or an early return guarded on an environment check
+  then: >-
+    Remove the self-disabling so the test actually runs (or delete the test); if it must
+    not run somewhere, exclude it in the runner's configuration instead.
+  prefer:
+    - Remove the modifier and let the test run, or delete the test.
+    - >-
+      Exclude via a runner config filter: visible in configuration, not invisible in a
+      green suite.
+  avoid:
+    - A skip- or todo-style modifier on a test case.
+    - >-
+      An early return guarded on an environment value inside a test body: same fault in
+      disguise, more common, silent exactly where nobody watches.
+    - >-
+      An expected-failure marker used as a disabler. Unresolved source conflict: one
+      clause forbids it, another treats expected-failure markers as accepted RED-phase
+      markers. Escalate, don't decide.
+  unless:
+    - Skip in a fixture/helper that is not itself a test case.
+    - Runner-level exclusion (config filter), the supported way not to run a test.
+  why: >-
+    A skipped test reports GREEN: the suite passes, the gate sees no failure, and the
+    acceptance is recorded as covered by a test that did not run.
+  evidence:
+    - >-
+      The convention check reports no finding of a self-disabled test or a guarded early
+      return for the test files in scope.
+    - >-
+      Any environment-specific non-execution is expressed as a runner configuration
+      filter visible in config, not inside the test body.
+  verification:
+    - >-
+      Strict disposition: the check fails on every finding; it has no advisory mode and
+      no ratchet baseline. Severity 3.
+    - >-
+      Scope: only test cases. Self-disabling constructs inside fixtures or helpers that
+      are not themselves test cases are out of scope, and runner-level configuration
+      exclusions are not findings.
+    - >-
+      The check detects, structurally, self-disabling modifiers on test cases and
+      environment-guarded early returns inside test bodies; a stack realization detects
+      its own constructs for its own test-framework idioms. Stack scope and any
+      changed-file filtering are implementation scope of the check, not limits on the
+      obligation, which applies to any test case in any test file, whatever the language
+      or test framework, changed or not, whether or not the file carries an assigned
+      test-role.
+    - >-
+      An expected-failure marker used as a disabler is an unresolved source conflict
+      (one clause forbids it, another accepts such markers as RED-phase markers): the
+      check must surface those cases for authoritative resolution rather than silently
+      pass or fail them.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test
+        observability: observable_now
+      - fact: finding
+        values:
+          - self_disabled_test
+          - guarded_early_return
+        observability: needs_new_observer
+    fires:
+      - A test case carries a skip-style modifier (the test is marked skipped).
+      - A test case is marked todo / not-yet-implemented.
+      - An expected-failure marker is used as a disabler.
+      - >-
+        A live test (for example a smoke test) begins with an early return guarded on an
+        environment value, so it silently passes when the value is absent.
+      - >-
+        An existing, unchanged test file already contains a self-disabling construct or
+        a guarded early return.
+    doesNotFire:
+      - >-
+        A skip-style construct or guarded early return inside a fixture or helper that
+        is not itself a test case.
+      - A test excluded from a run via the runner's configuration filter.

@@ -1,0 +1,98 @@
+rule_id: planner.issue-body.dependency-entries-must-be-classified
+kind: rule
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+  introduced_in: 3.81.0
+core:
+  title: Tag every issue-body dependency entry as prereq, merged, sibling, or parallel
+  given: >-
+    An issue body has a Dependencies section containing '#N' references to other issues
+    (dependency entries), whether new or already present
+  when: That issue body is authored, edited, reviewed, or validated
+  then: >-
+    Every '#N' dependency entry must carry a trailing classification tag that is exactly
+    one of: prereq, merged, sibling, or parallel.
+  prefer:
+    - Put the classification as a trailing marker on each '#N' entry
+    - >-
+      Use prereq for work that must merge before this issue can proceed, and merged for
+      a prereq that has already landed. Use sibling or parallel for related work that
+      runs alongside this issue and is not waited on; the convention does not
+      distinguish sibling from parallel, so either tag satisfies the rule for such work.
+    - >-
+      When an existing issue body has untagged or wrongly tagged entries, fix the tags
+      on those entries
+  avoid:
+    - >-
+      Leaving any '#N' entry untagged, or using a tag other than
+      prereq/merged/sibling/parallel
+    - >-
+      Dropping or moving real dependencies out of the Dependencies section just to avoid
+      having to classify them
+  unless: []
+  why: >-
+    Classifying each dependency prevents the session-template merge-wait loop from
+    hanging on sibling or parallel work.
+  evidence:
+    - The stack's issue-body dependency-classification check passes for the issue body
+    - >-
+      Each '#N' reference in the Dependencies section carries a trailing marker that is
+      exactly one of prereq, merged, sibling, or parallel
+  verification:
+    - >-
+      Scope: the unit checked is the dependency entry — an '#N' reference in the
+      Dependencies section of an issue body. '#N' references outside the Dependencies
+      section are not in scope for this rule.
+    - >-
+      classification_tag: a trailing marker on the entry. The allowed set is closed —
+      {prereq, merged, sibling, parallel} — and the check reports both missing and
+      invalid tags.
+    - >-
+      Disposition: advisory, severity 2 — findings are reported but are not blocking.
+      Suppressions are allowed only until this rule's suppression deadline (2026-12-31).
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - issue_body
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - edit
+          - review
+          - validate
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - issue
+          - dependencies
+          - depends on
+          - blocked by
+        observability: observable_now
+      - fact: finding
+        values:
+          - issue-body dependency entry with a missing or invalid classification tag
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new issue body has a Dependencies section that lists one or more '#N'
+        references
+      - >-
+        A '#N' entry is added to, or changed in, the Dependencies section of an existing
+        issue body
+      - >-
+        An existing issue body is reviewed or validated and its Dependencies section has
+        '#N' entries, even when nobody edits it
+      - A '#N' entry in a Dependencies section has no trailing tag
+      - >-
+        A '#N' entry in a Dependencies section has a trailing marker that is not exactly
+        one of prereq, merged, sibling, or parallel
+    doesNotFire:
+      - >-
+        '#N' references that appear outside the Dependencies section, e.g. in the
+        narrative or graph-context sections
+      - An issue body that has no Dependencies section or no '#N' entries in it
+      - Code, tests, or docs that are not issue bodies

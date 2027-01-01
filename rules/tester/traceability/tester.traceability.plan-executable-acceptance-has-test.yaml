@@ -1,0 +1,50 @@
+rule_id: tester.traceability.plan-executable-acceptance-has-test
+metadata:
+  disposition: strict
+core:
+  title: Bind every declared acceptance to at least one test
+  given: A plan artifact declares one or more acceptances
+  when: >-
+    the planner declares, edits or keeps an acceptance in the plan artifact (at any
+    phase; the check is evaluated whenever it runs)
+  then: >-
+    Every acceptance declared in a plan artifact is bound by at least one test of the
+    stack.
+  prefer: []
+  avoid: []
+  unless: []
+  why: >-
+    An acceptance with no bound test cannot be executed or checked, so the plan claims
+    behaviour that nothing proves.
+  evidence:
+    - >-
+      The traceability closure check reports zero declared acceptances lacking a bound
+      test.
+  verification:
+    - >-
+      Checked by a traceability closure check that joins acceptances declared in plan
+      artifacts against test bindings; it applies in every phase and is evaluated
+      whenever it runs.
+    - >-
+      Strict disposition: every declared acceptance without at least one bound test is a
+      finding; no advisory mode, no ratchet baseline.
+    - >-
+      The concrete representation of an acceptance-to-test binding is whatever the
+      stack's traceability closure check recognises; this rule defines no new binding
+      format.
+  activation:
+    facts:
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+    fires:
+      - >-
+        A plan artifact declares an acceptance and no test is bound to it, whatever
+        phase the work is in.
+      - >-
+        A previously bound test is removed or its binding changed so a declared
+        acceptance is left without any test.
+    doesNotFire:
+      - Every declared acceptance is bound by at least one test.
+      - The task declares no acceptances.

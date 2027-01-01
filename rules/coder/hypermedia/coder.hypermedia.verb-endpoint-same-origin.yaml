@@ -1,0 +1,95 @@
+rule_id: coder.hypermedia.verb-endpoint-same-origin
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: Point hypermedia request constructs at same-origin paths, never absolute URLs
+  given: >-
+    Scanned markup (a markup template, or source that can emit markup) contains a
+    request-issuing markup construct — the stack's declarative construct that makes an
+    element issue an HTTP request (from the profile).
+  when: >-
+    The agent works in that code; every such request construct present is in scope,
+    including existing unchanged ones.
+  then: >-
+    Every request-issuing markup construct MUST address a same-origin path
+    (root-relative, e.g. /api/orders, resolved against the document's origin) and MUST
+    NOT carry an absolute (http://, https://) or protocol-relative (//host/…) URL.
+  prefer:
+    - >-
+      Replace the absolute URL in the request construct's endpoint value with the
+      same-origin path.
+    - >-
+      If the upstream is genuinely remote, expose a same-origin boundary route whose
+      handler calls the upstream, so the origin decision lives in one auditable place.
+    - Use the same-origin path form for every hypermedia control in the app.
+  avoid:
+    - >-
+      Baking a foreign, staging or third-party host into a request-issuing markup
+      construct.
+    - >-
+      Scattering cross-origin decisions across markup instead of one server-side
+      boundary route.
+    - Suppressing a foreign-origin endpoint finding — it is not suppressible.
+  unless:
+    - Path-only values (/orders, ./orders, orders) are same-origin and never flagged.
+    - >-
+      Markup attributes that do not issue requests (they carry selectors and modifiers,
+      not endpoints) are out of scope.
+  why: >-
+    A hypermedia client swaps the response markup straight into the live DOM with no
+    parse step, so the endpoint origin is a trust boundary: a foreign origin fails three
+    ways — the cross-origin call breaks once the other origin stops sending permissive
+    headers, it is an untrusted-HTML injection point, and a baked-in staging host
+    reaches production invisible to env vars and config review.
+  evidence:
+    - >-
+      The check reports no request construct whose endpoint value begins http://,
+      https:// or // anywhere in the scanned markup and source (existing and new).
+    - >-
+      Any genuinely required cross-origin call is reachable only via a same-origin
+      boundary route whose handler performs the upstream call.
+  verification:
+    - >-
+      Scope: the check scans the whole set of markup artifacts and source files that can
+      carry request constructs — the profile's markup kinds and file suffixes — existing
+      and new, not only the current diff; findings on unchanged existing constructs
+      count and must be surfaced to activation.
+    - >-
+      Flag a request-issuing markup construct (the profile's request constructs) whose
+      endpoint value begins http://, https:// or //; never flag path-only values, and
+      ignore markup attributes that do not issue requests.
+    - >-
+      Out of check scope: server-side handler code calling a remote upstream from behind
+      a same-origin boundary route.
+    - >-
+      Disposition strict, severity 2: a foreign-origin endpoint finding is not
+      suppressible.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - markup
+          - source
+        observability: observable_now
+      - fact: finding
+        values:
+          - request-construct endpoint value begins http://, https:// or //
+        observability: needs_new_observer
+    fires:
+      - >-
+        Markup (or source that emits markup) contains a request construct whose endpoint
+        is an absolute URL, whether newly added or already present and unchanged.
+      - A request construct carries a protocol-relative endpoint value (//host/path).
+      - A request construct points at a staging or third-party host.
+    doesNotFire:
+      - A request construct carries a path-only endpoint (/orders, ./orders, orders).
+      - >-
+        Only markup attributes that do not issue requests are involved (selectors,
+        modifiers).
+      - >-
+        Server-side handler code calls a remote upstream from behind a same-origin
+        boundary route.

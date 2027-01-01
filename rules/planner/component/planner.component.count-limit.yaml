@@ -1,0 +1,93 @@
+rule_id: planner.component.count-limit
+kind: constraint
+status: active
+metadata:
+  disposition: advisory
+  severity: 2
+  introduced_in: 4.28.0
+core:
+  title: Keep each feature at 8 components or fewer; split it otherwise
+  given: >-
+    A planner is defining or extending a feature and its list of components in the plan
+    artifacts.
+  when: The feature's component count would reach more than 8.
+  then: >-
+    Keep the feature at ≤ 8 components; if more components are needed, split the feature
+    into smaller features instead of exceeding 8.
+  prefer:
+    - >-
+      Use the typical 8-component budget as a guide: about 2 frontend-side components, 3
+      backend-side components and 3 shared cross-cutting components; the layer roles
+      each side's components live in come from the profile's side-to-layer mapping.
+    - >-
+      When a 9th component is needed, split the feature along a cohesive boundary into
+      separate features, each within the limit.
+  avoid:
+    - >-
+      Planning a feature with more than 8 components (e.g. 12) and letting it sprawl
+      instead of splitting.
+    - >-
+      Gaming the count by merging unrelated responsibilities into one component or
+      hiding components outside the feature just to stay at 8.
+  unless: []
+  why: >-
+    A hard ceiling of 8 components keeps features cohesive and bounded, mirroring the
+    acceptance limits of the plan artifacts; more than 8 signals the feature is too
+    large and should be split.
+  evidence:
+    - >-
+      Count the components declared for each feature in the plan artifacts; every
+      feature has ≤ 8.
+    - The stack's component-count check passes for the planned features.
+    - >-
+      Any feature that needed more than 8 components appears as multiple split features.
+  verification:
+    - >-
+      A count check scans the plan artifacts and counts the components declared per
+      feature; every feature must declare at most 8. The threshold is inclusive: 8
+      passes, 9 or more is reported as a finding.
+    - >-
+      The typical distribution (about 2 frontend-side, 3 backend-side, 3 shared
+      components) is guidance only; the check does not enforce any particular
+      distribution.
+    - >-
+      Layers per side: frontend-side components live in the layer roles the profile
+      assigns to the frontend side, backend-side components in the layer roles the
+      profile assigns to the backend side, and shared components are cross-cutting
+      concerns.
+    - >-
+      The check only counts declared components; it cannot detect count-gaming
+      (unrelated responsibilities merged into one component, or components hidden
+      outside the feature), which stays planner judgment, nor does it judge whether a
+      split boundary is cohesive.
+    - >-
+      Disposition advisory, severity 2: the check reports findings, it does not
+      hard-fail.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - feature
+          - component
+          - product capability
+          - plan
+        observability: observable_now
+      - fact: change
+        values:
+          - component added to feature
+          - feature component list edited
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - component_count > 8
+        observability: needs_new_observer
+    fires:
+      - Planner writes a feature plan that lists 9 or more components
+      - Planner adds a component to a feature that already has 8 components
+      - Feature with 12 components is proposed
+    doesNotFire:
+      - Feature with exactly 8 components (e.g. 2 frontend + 3 backend + 3 shared)
+      - Feature with fewer than 8 components
+      - >-
+        Editing component internals without changing the number of components in a
+        feature

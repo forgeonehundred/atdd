@@ -1,0 +1,129 @@
+rule_id: planner.appendix.storage
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Store appendices in the appendix subdirectory of the artifact they describe
+  given: >-
+    An appendix (a mockup, diagram or supplementary file) describes an artifact of the
+    plan structure, wherever it is currently stored.
+  when: You plan, add, move, rename, edit or review it, or come across it.
+  then: >-
+    Store the appendix in the appendix subdirectory of the artifact it describes, at the
+    level-specific location the profile defines for that artifact's level.
+  prefer:
+    - >-
+      Use the most specific artifact level the appendix describes, and create that
+      level's appendix subdirectory if it is missing.
+    - >-
+      Move any misplaced appendix you find to that location, including ones in shared or
+      central folders.
+  avoid:
+    - >-
+      Placing an appendix directly in the described artifact's own directory instead of
+      its appendix subdirectory.
+    - Storing an appendix at another artifact level or in a shared central folder.
+  unless: []
+  why: >-
+    Co-located appendices keep artifacts self-contained and make supplementary content
+    discoverable relative to the artifact.
+  evidence:
+    - >-
+      Every appendix file has as its parent directory the appendix subdirectory of the
+      artifact it describes, at the level-specific location the profile defines for that
+      artifact kind. This holds for existing, edited and newly added files, wherever
+      they were found.
+  verification:
+    - >-
+      For every appendix file, verify that its parent directory is the appendix
+      subdirectory of the artifact it describes, at the level-specific location the
+      profile defines (layout.locations#appendix_dir).
+    - >-
+      The check is repository-wide: it scans the scope the profile designates for
+      repository-wide checks (roots.scan), not only changed files or the plan tree, so
+      pre-existing misplaced appendices are reported too, including those in shared
+      directories outside the plan tree.
+    - >-
+      An edit of an appendix already stored in the correct appendix subdirectory is an
+      applicable, passing case, not an out-of-scope one.
+    - >-
+      Deciding that a file is an appendix, and which artifact it describes, is a
+      semantic step: path-based discovery hints are hints only, not scope gates.
+      Appendix files and the artifact each one describes are identified by the profile's
+      appendix filename pattern (suffix.appendix), whose leading segment carries the
+      artifact identifier. This rule's check then requires that that identifier match
+      the artifact that owns the appendix directory the file sits in; this
+      ownership-consistency requirement is part of this rule's verification, not data of
+      the filename pattern. When the identifier is missing or ambiguous, which artifact
+      the appendix describes is a matter of review judgment (the llm_judged activation
+      fact).
+    - >-
+      Applicability depends only on which artifact an appendix describes, not on where
+      it currently sits: the change fact identifies violations only, and the rule still
+      applies (and is satisfied) when none is present.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - move
+          - rename
+          - edit
+          - review
+        observability: observable_now
+      - fact: task_term
+        values:
+          - appendix
+          - appendices
+          - mockup
+          - diagram
+          - supplementary
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            appendix file present outside the appendix subdirectory of the artifact it
+            describes
+          - >-
+            appendix file in the appendix subdirectory of a different artifact level
+            than the one it describes
+          - >-
+            appendix file stored outside the plan tree (e.g. in a shared or central
+            directory)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            an appendix describes a plan-structure artifact that does not match its
+            storage location
+        observability: llm_judged
+    fires:
+      - >-
+        A mockup, diagram or supplementary file is added for an artifact of the plan
+        structure.
+      - >-
+        An appendix file sits directly in the described artifact's directory instead of
+        in its appendix subdirectory, whether it was just added or already existed.
+      - >-
+        An appendix is stored in the appendix subdirectory of a different artifact level
+        than the one it describes.
+      - >-
+        An existing appendix describing an artifact of the plan structure is found in an
+        external shared directory outside the plan tree, even if no one moved it in this
+        change.
+      - >-
+        A reviewer or planner finds an existing misplaced appendix while reviewing or
+        editing, even if it was not touched in this change.
+      - An appendix is moved or renamed.
+      - >-
+        The content of an appendix that is already stored in the correct appendix
+        subdirectory is edited. The rule applies and is satisfied as long as the file
+        stays there.
+    doesNotFire:
+      - >-
+        Non-appendix plan artifacts (manifests, workplans, acceptance files) are added
+        or edited in their normal locations.
+      - >-
+        Unrelated non-appendix code changes are made outside the plan tree, and no
+        appendix describing a plan-structure artifact is added, moved, edited or
+        inspected.

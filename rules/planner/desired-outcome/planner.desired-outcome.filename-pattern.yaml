@@ -1,0 +1,85 @@
+rule_id: planner.desired-outcome.filename-pattern
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Name DESIRED OUTCOME files {STEP_CODE}{NNN}, with no prefix
+  given: A DESIRED OUTCOME file exists or is being created, renamed, moved, or reviewed.
+  when: You choose, change, or check its file name.
+  then: >-
+    Ensure the file name matches the plan-artifact name pattern from the profile: the
+    step code followed by the sequence number, with no prefix.
+  prefer:
+    - >-
+      Step-coded names: the step code followed by the sequence number, in the profile's
+      plan-artifact name pattern.
+    - >-
+      When you find an existing DESIRED OUTCOME file with a non-conforming name, rename
+      it to the conforming pattern.
+  avoid:
+    - >-
+      Any prefix before the step code (for example an artifact-kind or owning-unit
+      prefix) — the name must be step-coded with no prefix.
+  unless: []
+  why: >-
+    The filename is the DESIRED OUTCOME URN's step-coded sequence segment, so a
+    predictable {STEP_CODE}{NNN} name keeps file and URN aligned.
+  evidence:
+    - >-
+      Every DESIRED OUTCOME file name matches the plan-artifact name pattern from the
+      profile (step code then sequence number) with no prefix.
+  verification:
+    - >-
+      DESIRED OUTCOME files are identified by artifact kind, location in the plan tree,
+      or content shape, as the profile's role-assignment policy specifies; the filename
+      check runs over that set.
+    - >-
+      A filename check pattern-matches every DESIRED OUTCOME file present against the
+      plan-artifact name pattern from the profile; it applies to all DESIRED OUTCOME
+      files present, not only those changed in the diff.
+    - >-
+      STEP_CODE comes from the step-code vocabulary defined by the companion convention;
+      the sequence number is serialized as that pattern prescribes. No prefix before the
+      step code is allowed.
+    - >-
+      Detecting already-present, misnamed DESIRED OUTCOME files that the current task
+      did not touch needs a new observer: the repository-wide filename check above
+      reporting a filename-mismatch finding.
+    - >-
+      No exceptions: the rule's unless is empty, so the check has no carve-outs.
+      Detector, validator and finding ids are realization details; the core describes
+      the check generically.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - desired outcome
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - rename
+          - move
+          - review
+          - validate
+        observability: observable_now
+      - fact: finding
+        values:
+          - desired outcome filename mismatch
+        observability: needs_new_observer
+    fires:
+      - A new DESIRED OUTCOME file is created for a product capability.
+      - An existing DESIRED OUTCOME file is renamed.
+      - A DESIRED OUTCOME file is moved to another location in the plan tree.
+      - >-
+        A plan is reviewed or validated and an existing DESIRED OUTCOME file is
+        encountered whose name does not match the conforming pattern (e.g. carries a
+        prefix), and must be corrected.
+      - >-
+        A task touches DESIRED OUTCOME files without mentioning the term 'DESIRED
+        OUTCOME' (e.g. 'add the next step for this product capability').
+    doesNotFire:
+      - >-
+        Editing the contents of an already correctly named DESIRED OUTCOME file without
+        changing its name.
+      - Naming acceptance, product capability, or other non-desired-outcome plan files.

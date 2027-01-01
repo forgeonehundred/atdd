@@ -1,0 +1,119 @@
+rule_id: coder.runtime.executes-the-declaration
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Make the runtime load and resolve from the declared route space, not transcribe it
+  given: A consumer declares a route space in its plan artifacts
+  when: >-
+    The consumer's runtime surface is written, changed or assessed — including when no
+    runtime exists yet
+  then: >-
+    The consumer MUST have a runtime that reads the declaration it is given and resolves
+    from what it read: a component constructed with a declaration loads that declaration
+    and resolves from the loaded data, and element order comes from the declared
+    sequence definition when one is declared.
+  prefer:
+    - >-
+      Load the declaration and resolve from the loaded data; loading may live in a
+      sibling module within the runtime surface.
+    - >-
+      Resolve through a by-key accessor over the loaded declaration rather than an
+      inline filter.
+  avoid:
+    - >-
+      Transcription: storing the declaration reference and returning hardcoded
+      resolution results, or a literal key-to-elements map, that match the declaration
+      today.
+    - >-
+      Treating passing text-level correspondence checks as proof that the plan is
+      executed.
+  unless:
+    - The consumer declares no route space.
+    - A runtime that loads the declaration is never checked for declaration literals.
+  why: >-
+    A transcribing runtime matches the plan when written, then diverges silently as the
+    plan is edited while every literal-correspondence check still passes; an absent
+    runtime at least fails loudly. Reading the declaration makes the plan the runtime's
+    source of truth.
+  evidence:
+    - >-
+      Some module within the runtime surface loads the declaration file (a read/parse
+      construct the profile recognizes) and the runtime resolves from that data.
+    - >-
+      Divergence probe: introducing a declared route the runtime cannot resolve, an
+      element sequence that contradicts the runtime, or deleting the plan artifacts
+      entirely must be detected or break execution, rather than letting the application
+      keep running.
+  verification:
+    - >-
+      Severity 2; disposition strict — the convention run fails on every finding, with
+      no advisory mode and no ratchet baseline.
+    - >-
+      The loading check is evaluated over the whole runtime surface rather than per
+      module, because a correct implementation may delegate loading to a sibling module
+      within that surface; a declared route space with no runtime surface at all
+      violates the obligation to have a reading runtime.
+    - >-
+      Transcription, the failure the check flags: resolution results and element order
+      are literals that happen to match the declaration today; the runtime agrees with
+      the plan when written and cannot disagree detectably afterwards, because nothing
+      compares them at runtime.
+    - >-
+      The unreachable-route check is only ever evaluated against a transcribing
+      (non-loading) runtime; a runtime that loads the declaration is never checked for
+      declaration literals — it serves every declared route by construction, and
+      flagging the absent literal would punish the correct implementation for being
+      correct.
+    - >-
+      Literal correspondence does not prove declaration execution: a transcribing
+      runtime can satisfy every check that compares literals in code with literals in
+      the plan while the code never reads it.
+    - >-
+      The check must be wired into the gated repository-wide scan for enforcement to
+      run; a check that exists but is not called by the gate enforces nothing.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - route-space declaration (plan artifact)
+          - element-sequence definition (plan artifact)
+        observability: observable_now
+      - fact: role
+        values:
+          - runtime
+        observability: observable_now
+      - fact: operation
+        values:
+          - create, modify or review the runtime that executes the declared plan
+          - assess an existing consumer that declares a route space
+        observability: llm_judged
+      - fact: finding
+        values:
+          - runtime does not load the declaration
+          - declared route appears nowhere in a runtime that does not load the
+            declaration
+        observability: needs_new_observer
+    fires:
+      - A consumer declares a route space in its plan but has no runtime that reads it.
+      - >-
+        A runtime component is constructed with a declaration reference, stores it, and
+        returns hardcoded resolution results.
+      - >-
+        A runtime keeps a literal key-to-elements map instead of reading the declared
+        definitions.
+      - >-
+        Assessing an existing, unchanged consumer whose runtime transcribes the
+        declaration.
+      - >-
+        A declared route identifier appears nowhere in a runtime that does not load the
+        declaration (unreachable route).
+    doesNotFire:
+      - The consumer declares no route space.
+      - >-
+        The runtime loads the declaration (possibly via a sibling loader module within
+        the runtime surface) and resolves from it; it is not checked for route literals.

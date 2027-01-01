@@ -1,0 +1,143 @@
+rule_id: coder.duplication.intra-layer
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: Own each duplicated fragment once within its layer
+  given: >-
+    two non-test production-source files of the same architectural layer share a run of
+    7 or more non-trivial lines that match after normalization (comments stripped;
+    identifiers, strings and numbers folded, so renames don't hide it)
+  when: >-
+    the repository-wide duplication scan reports the pair, whether the duplicate is
+    newly introduced or pre-existing
+  then: >-
+    Resolve it semantically: own one shared concept once within that layer, or make the
+    real differences of two distinct responsibilities explicit.
+  prefer:
+    - >-
+      Before extracting, check both share a responsibility and change reason, find the
+      smallest stable shared behavior, and confirm it belongs in that layer.
+    - For one concept, extract a focused function/module within the layer.
+    - Name shared behavior by its domain or responsibility.
+    - >-
+      For different responsibilities, keep them independent and express real differences
+      directly.
+  avoid:
+    - >-
+      Renaming identifiers, changing literals, reordering harmless statements or other
+      cosmetic edits to defeat normalization.
+    - Cross-layer abstractions made just because layers hold similar-shaped code.
+    - Highly parameterized generic helpers that obscure callers' intent.
+    - Forcing distinct responsibilities into one abstraction to remove the finding.
+    - >-
+      A refactor that removes this finding but introduces new violations of the stack's
+      conventions.
+  unless:
+    - >-
+      Test artifacts, declaration-only files and re-export barrel files are excluded
+      from the scan: the identifying patterns come from the stack's profile, and the
+      exclusion itself is this rule's scan policy.
+    - Files with no determinable layer are not judged.
+  why: >-
+    A duplicate fingerprint is only a sensor that two sites MAY share one responsibility
+    or change reason, so diagnose before extracting. The intra-layer limit is
+    deliberate: twice in one layer is the shape that genuinely wants extracting; across
+    layers it is usually two obligations, and merging couples layers that should move
+    independently.
+  evidence:
+    - The duplication finding for the pair is gone after the change.
+    - >-
+      The duplicate was removed because ownership became clearer or because genuine
+      semantic differences are now explicit — not via renames, literal changes or
+      reordering.
+    - >-
+      Dependency direction and layer boundaries remain valid (no cross-layer abstraction
+      introduced).
+    - Any extracted abstraction has one coherent reason to change.
+    - Existing behavior and tests remain green.
+    - >-
+      The refactor introduces no new violations of the stack's conventions (the stack's
+      convention run after the change reports no new findings).
+  verification:
+    - >-
+      Threshold: a run of 7 or more non-trivial normalized lines appearing in two
+      different production-source files of the SAME architectural layer is a finding;
+      comparison happens only within a layer.
+    - >-
+      Normalization per line: strip comments, fold string literals, numbers and
+      non-keyword identifiers to placeholders, so renaming a variable cannot hide a
+      duplicate and the fingerprint tracks STRUCTURE rather than text.
+    - >-
+      Trivial lines (bare braces, closing punctuation) are dropped and not counted
+      toward the 7; every sliding window of 7 lines is fingerprinted and compared only
+      within a layer.
+    - >-
+      Import and re-export declarations are not counted: two files importing the same
+      names from one shared module match because the logic was shared, which is the fix
+      this rule asks for.
+    - >-
+      Purely declarative shape-member signatures are not counted: unrelated records with
+      the same number of same-typed fields match once identifiers are folded, and
+      neither coupling them nor a cosmetic edit is a fix. The concrete grammar that
+      recognizes these declarative member signatures in the stack's source comes from
+      the profile entry idiom.source_syntax#declarative_member_signatures; the exclusion
+      policy itself is this rule's.
+    - >-
+      Executable statements, object literals, class fields, enum bodies and method
+      bodies still count.
+    - >-
+      Scope: a repository-wide cross-file scan over every qualifying same-layer pair,
+      whether newly introduced or pre-existing (strict, no baseline); it is not gated on
+      which files the current diff touched. The scan excludes the file kinds identified
+      positively by the stack's profile as test kinds, declaration-only files and
+      re-export barrels (the exclusion itself is this rule's scan policy, not the
+      profile's); files with undeterminable layer are not judged — with no established
+      layer there is no intra-layer comparison, and unclassified paths are never
+      compared with each other.
+    - >-
+      Enforcement: severity 2; disposition strict — every reported finding fails,
+      including pre-existing ones; there is no advisory mode and no ratchet baseline.
+      The check only reports structural duplication; the semantic diagnosis (one concept
+      vs two responsibilities) is the agent's obligation, not the checker's.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - production source
+        observability: observable_now
+      - fact: role
+        values:
+          - any classified layer
+        observability: observable_now
+      - fact: finding
+        values:
+          - intra-layer structural duplication
+        observability: needs_new_observer
+    fires:
+      - >-
+        A run of 7+ non-trivial normalized lines in one domain-layer file also appears
+        in another domain-layer file, even if variables were renamed and literals
+        differ.
+      - >-
+        Two application-layer handlers share a run of 7+ non-trivial normalized
+        executable lines differing only in identifiers and string literals.
+      - >-
+        A qualifying same-layer duplicate already existed before the current task and is
+        untouched by the diff; the repository-wide scan still reports it.
+    doesNotFire:
+      - >-
+        The same shape appears once in the domain layer and once in the presentation
+        layer.
+      - >-
+        The match is in test artifacts, declaration-only files, or re-export barrel
+        files.
+      - >-
+        The only matching lines are import/re-export declarations, bare braces/closing
+        punctuation, or declarative shape-member signatures (the concrete recognition
+        grammar is the profile entry idiom.source_syntax#declarative_member_signatures).
+      - One or both files cannot be assigned to a layer.
+      - The duplicated run is shorter than 7 non-trivial normalized lines.

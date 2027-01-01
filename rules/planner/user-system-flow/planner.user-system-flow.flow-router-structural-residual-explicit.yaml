@@ -1,0 +1,114 @@
+rule_id: planner.user-system-flow.flow-router-structural-residual-explicit
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: >-
+    Make every flow router structural residual explicit, narrow, and bound to an
+    acceptance and validator
+  given: >-
+    A flow router subject (standalone or embedded in another planning artifact) that has
+    one or more structural residuals, whether declared or relied on without being
+    written down.
+  when: >-
+    The planner authors or edits the flow router, or the flow router is validated at the
+    CONFIRM phase.
+  then: >-
+    Make each structural residual explicit and narrow, and bind it to both an acceptance
+    reference and a validator reference.
+  prefer:
+    - >-
+      Write each residual down as a declared residual with its own identifier, stating
+      the one structural gap it covers.
+    - >-
+      Bind each residual to a concrete acceptance reference and validator reference that
+      resolve to an existing acceptance and validator.
+  avoid:
+    - >-
+      Leaving a structural residual implicit: relying on it without writing it down as a
+      residual.
+    - Broad residuals that cover several unrelated gaps.
+    - >-
+      Missing, placeholder, or dangling acceptance or validator references added just to
+      satisfy the presence check.
+  unless: []
+  why: >-
+    A structural residual is the escape hatch from surfacing something directly; it
+    stays safe only if it is explicit, narrow, and still covered by an acceptance and a
+    validator.
+  evidence:
+    - >-
+      The check that validates flow router structural residuals passes at the CONFIRM
+      phase.
+    - >-
+      Each residual of the flow router has an identifier, an acceptance reference and a
+      validator reference; on failure, the check reports the flow router, the residual,
+      both references, and the reason.
+  verification:
+    - >-
+      Conditional presence check over the flow router subject: it applies only when a
+      structural residual is present in the flow router; it then requires that the
+      residual is explicit and narrow and has both an acceptance reference and a
+      validator reference.
+    - >-
+      Runs at phase CONFIRM with confirm-blocking enforcement; the subject is the flow
+      router, tracked at subject level and not tied to any file kind; it applies to all
+      residuals of the flow router, changed or not.
+    - Severity 3; disposition strict.
+    - >-
+      On failure, report the flow router, the residual, its acceptance reference, its
+      validator reference, and the reason.
+    - >-
+      What the check does not cover: the mechanical scan reads only declared residuals.
+      Residuals relied on but not written down, and flow routers embedded in other
+      planning artifacts, cannot be read from a declaration list (an empty residual
+      declaration alone does not establish absence of residuals) and remain
+      judgment-dependent.
+    - >-
+      Validator, validation template/variant, and finding ids of this rule are
+      realization details; each stack names its own check for the same obligation.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - flow router
+          - structural residual
+          - residual
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            a flow router subject is authored, edited, or validated and has a structural
+            residual (declared, or relied on but not declared)
+        observability: llm_judged
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            a finding of this rule's check failing: a structural residual of a flow
+            router is not explicit, not narrow, or not bound to an acceptance and a
+            validator
+        observability: needs_new_observer
+    fires:
+      - >-
+        CONFIRM validates a flow router subject (standalone or embedded in another
+        planning artifact) that has structural residuals, including residuals not
+        changed in this work.
+      - >-
+        A planner authors or edits a flow router that relies on a structural residual
+        which is not written down as a residual.
+      - >-
+        A structural residual in a flow router lacks an acceptance reference or a
+        validator reference.
+      - A structural residual is vague or broad rather than narrow.
+    doesNotFire:
+      - >-
+        A flow router that has no structural residual at all, neither declared nor
+        relied on implicitly (an empty residual declaration alone does not establish
+        this).
+      - Planning artifacts that contain no flow router subject.

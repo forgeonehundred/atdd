@@ -1,0 +1,102 @@
+rule_id: coder.journey-router.flow-router-routing-runner-delegation
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Flow router routes go through the flow router runner, and every route ends in the
+    user/system flow runner
+  given: >-
+    The composition root (the journey router) has a journey map that declares at least
+    one flow router route object (a route of the form {flowRouterId, path})
+  when: you write or change the composition root
+  then: >-
+    The composition root MUST resolve each flow router route through the flow router
+    runner, and the user/system flow runner MUST perform the final user/system flow
+    execution for every route: both the user/system flow the flow router runner selects
+    and each directly named user/system flow id.
+  prefer:
+    - >-
+      Delegation chain: the composition root asks the flow router runner to resolve the
+      action to a selected user/system flow (with the action's inputs and the current
+      state) and hands the selected user/system flow id to the user/system flow runner
+      for execution
+    - >-
+      Use the runner API that actually exists in this stack rather than copying a call
+      model or a fix hint verbatim
+  avoid:
+    - Declaring a flow router route without routing it through the flow router runner
+    - >-
+      Never reaching the user/system flow runner for the flow-router-selected
+      user/system flow
+    - >-
+      Executing directly named train-id routes through any executor other than the
+      user/system flow runner
+  unless:
+    - >-
+      The journey map declares no flow router route object: a purely direct-train
+      composition root carries no flow router obligation
+  why: >-
+    In both cases, direct and flow router, the user/system flow runner performs the
+    final user/system flow execution. A composition root that declares a flow router
+    route but never routes through the flow router runner, or never reaches the
+    user/system flow runner, breaks the contract.
+  evidence:
+    - >-
+      The stack's check for this obligation reports no finding for the composition root:
+      neither an unlinked flow router route nor missing delegation to the user/system
+      flow runner
+    - >-
+      The composition root references the flow router runner and the user/system flow
+      runner whenever the journey map holds a flow router route object
+    - >-
+      Both directly named train-id entries and flow-router-selected user/system flows
+      reach the user/system flow runner for final execution
+  verification:
+    - >-
+      The check scans the composition root and triggers only when the journey map
+      declares at least one flow router route object; activation depends only on that
+      presence, not on other detector findings, and the check does not fire for a purely
+      direct-train composition root or for files outside the composition root
+    - >-
+      When triggered, a missing reference to the flow router runner is reported as an
+      unlinked flow router route, and a missing reference to the user/system flow runner
+      as missing delegation; the concrete finding identifiers are the realization's
+    - >-
+      Which entrypoint is inspected, and how the journey map, its route forms and the
+      runner references are recognized, is up to the per-stack detector
+    - >-
+      Disposition strict, severity 4: an unlinked or non-delegating composition root
+      cannot be suppressed and fails CI — a failing check run must fail the
+      continuous-integration build, not merely report the finding
+    - >-
+      The automated check verifies only that the user/system-flow-runner reference is
+      present; that directly named train-id entries are actually executed by the
+      user/system flow runner must be confirmed by reviewing the dispatch
+  activation:
+    facts:
+      - fact: role
+        values:
+          - composition_root
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            the journey map of the composition root contains at least one flow router
+            route object {flowRouterId, path}
+        observability: needs_new_observer
+    fires:
+      - A task adds a flow router route object to the composition root's journey map
+      - >-
+        An agent edits a composition root whose journey map already holds flow router
+        route objects, including its direct-route dispatch
+      - >-
+        The composition root declares a flow router route but does not reference the
+        flow router runner or the user/system flow runner
+    doesNotFire:
+      - The journey map holds only directly named train-id entries
+      - Files other than the composition root
+split_of: coder.journey-router.flow-router-routing

@@ -1,0 +1,99 @@
+rule_id: planner.user-system-flow.sequence
+kind: family
+status: active
+metadata: {}
+core:
+  title: >-
+    Write each user/system flow sequence step with step, intent, from, to and one
+    artifact
+  given: >-
+    A user/system flow sequence (ordered workflow steps) exists or is being written,
+    whether you are authoring, editing, inspecting or validating it.
+  when: >-
+    You author, edit, inspect or validate that user/system flow, including an unchanged
+    sequence.
+  then: >-
+    Make sure every element of the sequence is a step that transfers exactly one
+    artifact and declares all required fields: step, intent, from, to, artifact.
+  prefer:
+    - >-
+      Write the sequence as a flat ordered list of step elements, one artifact handoff
+      per step (from one participant to another).
+    - "Fill all five step fields explicitly: step, intent, from, to, artifact."
+  avoid:
+    - >-
+      Loop elements (name, condition, steps): documented but FORBIDDEN by the linearity
+      rule (planner.user-system-flow.linearity).
+    - >-
+      Route elements (name, branches): documented but FORBIDDEN by the linearity rule
+      (planner.user-system-flow.linearity).
+    - >-
+      A step missing any of step, intent, from, to, artifact, or a step transferring
+      more than one artifact.
+  unless: []
+  why: >-
+    A sequence is ordered workflow steps; each step transfers one artifact between
+    participants, so the user/system flow stays a single linear journey whose artifact
+    flow can be checked.
+  evidence:
+    - >-
+      Every element in the user/system flow's sequence (changed or not) is a step with
+      non-empty step, intent, from, to and artifact fields.
+    - No loop or route element appears in the sequence.
+  verification:
+    - >-
+      The check inspects every user/system flow in scope and every element of its
+      sequence: each element must be a step with non-empty step, intent, from, to and
+      artifact fields, transferring exactly one artifact.
+    - >-
+      Loop elements (recognized by fields name, condition, steps) and route elements
+      (recognized by fields name, branches) do not satisfy the step shape; their
+      prohibition is owned and enforced by the linearity rule
+      (planner.user-system-flow.linearity), and this rule's check defers that finding to
+      it.
+    - >-
+      The check covers the whole sequence of every user/system flow in scope, not only
+      elements touched in the diff.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - user/system flow
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - read
+          - validate
+        observability: observable_now
+      - fact: task_term
+        values:
+          - user/system flow
+          - sequence
+          - step
+          - loop
+          - route
+        observability: observable_now
+    fires:
+      - >-
+        Planner writes a new user/system flow and lists its ordered workflow steps in
+        the sequence.
+      - >-
+        Planner adds, reorders or edits a step in an existing user/system flow's
+        sequence.
+      - Planner adds a loop or route element to a user/system flow sequence.
+      - >-
+        Planner edits only user/system flow metadata (e.g. its description), and the
+        existing unchanged sequence has to be checked against the invariant.
+      - >-
+        Planner or verifier inspects or validates an existing user/system flow whose
+        sequence was not changed in this task.
+    doesNotFire:
+      - >-
+        Planner edits source files, a non-user/system-flow plan artifact or an
+        acceptance artifact, and no user/system flow or user/system flow sequence is
+        involved.
+      - >-
+        Planner edits documentation that mentions user/system flows but contains no
+        user/system flow sequence definition.

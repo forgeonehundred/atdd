@@ -1,0 +1,122 @@
+rule_id: planner.capability.refinement-extraction
+kind: family
+status: active
+metadata: {}
+core:
+  title: >-
+    Extract all refinement fields when refining ambiguous input into a product capability
+  given: >-
+    A planner holds ambiguous input (possibly free-form) that must become a structured
+    product capability definition (the plan artifact defining one bounded slice of the
+    product).
+  when: Refining that input into a product capability definition.
+  then: >-
+    Extract subject, action, goal, context, outcome, produce, consume and theme into the
+    product capability definition.
+  prefer:
+    - "subject: WHO/WHAT performs the action (actor:role or entity:state)."
+    - "action: core present-tense verb phrase."
+    - "goal: WHY/motivation, single intent statement."
+    - "context: WHEN/WHERE, comma-separated conditions."
+    - "outcome: measurable progress/result statement."
+    - >-
+      produce: owned output artifacts; consume: input artifacts owned by other product
+      capabilities.
+    - >-
+      theme: one of mechanic, scenario, match, sensory, player, league, audience,
+      monetization, partnership, commons — pick the one whose scope matches: mechanic =
+      Core game rules, decision systems, and immediate feedback loops; scenario =
+      Content ingestion, entity extraction, and narrative structure processing; match =
+      Session orchestration, state management, and lifecycle control, Multi-player
+      coordination, turn management; sensory = UI rendering, audio mixing, gesture
+      capture, and player interaction; player = Individual lifecycle, onboarding,
+      progression, and session management; league = Competitive organization, bracket
+      management, and tournament operations; audience = Spectator engagement, streaming
+      infrastructure, and viewer participation; monetization = Token economy, wallet
+      operations, and transaction processing; partnership = Sponsor/partner onboarding,
+      delegation, and commercial integration; commons = Shared infrastructure,
+      cross-cutting utilities, and platform services.
+    - "description: at least 10 characters."
+  avoid:
+    - Leaving a refinement field unextracted.
+    - Non-present-tense actions; goals with several intents; unmeasurable outcomes.
+    - >-
+      Other product capabilities' artifacts under produce, or own artifacts under
+      consume.
+    - Themes outside the taxonomy; descriptions under 10 characters.
+  unless: []
+  why: >-
+    Structured fields make the product capability's intent, scope, ownership and success
+    checkable; later coherence checks validate exactly these fields.
+  evidence:
+    - >-
+      Product capability definition contains subject, action, goal, context, outcome,
+      produce, consume and theme fields.
+    - description length >= 10 characters.
+    - >-
+      subject matches actor:role or entity:state; context is comma-separated conditions;
+      theme is a member of the canonical theme taxonomy.
+    - >-
+      Every produce artifact is owned by this product capability; every consume artifact
+      is owned by another product capability.
+  verification:
+    - >-
+      Check the refined product capability definition against the full field map:
+      subject = WHO/WHAT performs the action (actor:role or entity:state); action = core
+      present-tense verb phrase; goal = WHY/motivation, single intent statement; context
+      = WHEN/WHERE, comma-separated conditions; outcome = measurable progress/result
+      statement; produce = owned output artifacts; consume = input artifacts owned by
+      other product capabilities.
+    - "description minimum length threshold: >= 10 characters."
+    - >-
+      Validate theme against the canonical theme taxonomy and its scope definitions
+      (allowed values and scopes: mechanic = Core game rules, decision systems, and
+      immediate feedback loops; scenario = Content ingestion, entity extraction, and
+      narrative structure processing; match = Session orchestration, state management,
+      and lifecycle control, Multi-player coordination, turn management; sensory = UI
+      rendering, audio mixing, gesture capture, and player interaction; player =
+      Individual lifecycle, onboarding, progression, and session management; league =
+      Competitive organization, bracket management, and tournament operations; audience
+      = Spectator engagement, streaming infrastructure, and viewer participation;
+      monetization = Token economy, wallet operations, and transaction processing;
+      partnership = Sponsor/partner onboarding, delegation, and commercial integration;
+      commons = Shared infrastructure, cross-cutting utilities, and platform services).
+    - >-
+      Activation is keyed on the task term and fires only for refinement of genuinely
+      ambiguous input (unclear subject, intent, scope, ownership or success): free-form
+      or unstructured format is only one possible form of ambiguous input and never
+      qualifies on its own; presence or absence of acceptance criteria does not decide
+      ambiguity; bare terms like 'product capability' are not sufficient; the file-kind
+      and change facts are candidate signals only and never establish refinement of
+      ambiguous input by themselves.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - refine into product capability
+          - refinement
+          - structure request as product capability
+        observability: llm_judged
+      - fact: file_kind
+        values:
+          - product capability manifest
+        observability: observable_now
+      - fact: change
+        values:
+          - product capability added from ambiguous input
+        observability: needs_new_observer
+    fires:
+      - >-
+        Planner turns an ambiguous feature request or idea (unclear who acts, why, or
+        what counts as done) into a new structured product capability definition
+      - >-
+        Planner is asked to refine a vague product capability draft whose intent, scope
+        or artifact ownership is ambiguous into its structured fields
+    doesNotFire:
+      - Input is already clear and unambiguous, even if written as free-form prose
+      - >-
+        Planner edits a single field (e.g. theme only) of an already-refined product
+        capability without refining new ambiguous input
+      - Coder implements code inside an already-refined product capability
+      - Planner edits only DESIRED_OUTCOME/acceptance files
+      - Documentation-only edits that do not refine input into a product capability

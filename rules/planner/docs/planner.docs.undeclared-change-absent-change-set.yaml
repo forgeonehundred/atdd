@@ -1,0 +1,81 @@
+rule_id: planner.docs.undeclared-change-absent-change-set
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: An absent change set is COULD_NOT_CHECK (blocks), never 'nothing undeclared'
+  given: A plan's work has a recorded documentation declaration.
+  when: core supplies no change set at all, as opposed to an empty one.
+  then: >-
+    The documentation check returns COULD_NOT_CHECK, which blocks. It never reports
+    'nothing undeclared'.
+  prefer:
+    - >-
+      Read an empty change set as 'nothing changed' (permits), and an absent change set
+      as COULD_NOT_CHECK (blocks).
+  avoid:
+    - >-
+      Treating an absent change set as an empty one, or reporting 'nothing undeclared'
+      when no change set was supplied.
+  unless:
+    - No declaration is recorded at all. That case belongs to core, not to this rule.
+  why: >-
+    An ABSENT change set is not an empty one. Without a change set, the check is in no
+    position to claim that nothing is undeclared. An empty change set is core saying
+    that nothing changed, which is actionable. The two stay distinct for the same reason
+    NOT_APPLICABLE and COULD_NOT_CHECK do (spec 2 §3).
+  evidence:
+    - With an absent change set, the result is COULD_NOT_CHECK and it blocks.
+    - With an empty change set, the result permits.
+    - The two results are never conflated.
+  verification:
+    - >-
+      The change set is handed to the check by core; the check reads it and never
+      computes it, so a missing change set cannot be filled in locally.
+    - >-
+      Absent: return COULD_NOT_CHECK, which blocks; never report 'nothing undeclared',
+      because the check is in no position to make that claim. Empty: nothing changed,
+      which is actionable and permits.
+    - >-
+      Keep absent and empty distinct for the same reason NOT_APPLICABLE and
+      COULD_NOT_CHECK must stay distinct (spec 2 §3).
+    - >-
+      If no documentation declaration is recorded, this check does not fire; defer to
+      core's declaration check (companion §4, check 1).
+    - >-
+      Severity 2, strict disposition: the check fails on every finding; no advisory
+      mode, no ratchet baseline.
+    - >-
+      The observer must tell apart a change set that core did not supply at all (absent)
+      from one that core supplied with no paths (empty); the rule fires on the absent
+      case even when no changed paths are observable.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - documentation_declaration
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - change_set_absent
+          - change_set_empty
+        observability: needs_new_observer
+    fires:
+      - >-
+        A documentation declaration is recorded for the work, but core supplies no
+        change set at all. The rule cannot be evaluated, so the check returns
+        COULD_NOT_CHECK, which blocks.
+    doesNotFire:
+      - >-
+        Core supplies an empty change set. That means nothing changed: the result is
+        actionable and permits.
+      - >-
+        Core supplies a non-empty change set. The sibling rule that evaluates
+        declaration coverage of the changed paths owns that case.
+      - >-
+        No documentation declaration is recorded at all. That is core's concern
+        (companion §4, check 1).
+split_of: planner.docs.undeclared-change

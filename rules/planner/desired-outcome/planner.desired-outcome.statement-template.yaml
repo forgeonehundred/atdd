@@ -1,0 +1,89 @@
+rule_id: planner.desired-outcome.statement-template
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Compose DESIRED OUTCOME statements from the template
+  given: >-
+    A DESIRED OUTCOME plan artifact has a chosen direction, dimension, object of
+    control, and an optional context clarifier.
+  when: The planner writes or revises the DESIRED OUTCOME statement.
+  then: >-
+    Compose the statement exactly as `{direction} {dimension} of {object_of_control}
+    [context_clarifier]`: the direction, then a single space, the dimension, a single
+    space, the literal word `of`, a single space, the object of control, then — if and
+    only if a context clarifier is set — a single space followed by the clarifier, and
+    nothing else.
+  prefer:
+    - >-
+      Derive the statement from the DESIRED OUTCOME's direction, dimension and
+      object-of-control values so the text and the parts stay consistent.
+    - >-
+      Append the context clarifier after a single space only when one exists; otherwise
+      end at the object of control.
+  avoid:
+    - >-
+      Free-form statements that skip, reorder or rephrase the template parts (e.g.
+      omitting the literal `of`).
+    - Trailing spaces or placeholder text when no context clarifier is set.
+  unless: []
+  why: >-
+    A fixed composition makes every DESIRED OUTCOME statement reproducible from its
+    direction, dimension, object of control and clarifier, so statements stay comparable
+    and machine-checkable.
+  evidence:
+    - >-
+      Recomputing the pattern from the DESIRED OUTCOME's direction, dimension,
+      object_of_control and context_clarifier yields exactly the stored statement.
+  verification:
+    - >-
+      The check recomputes the statement from the artifact's direction, dimension,
+      object of control and context clarifier and requires an exact match with the
+      stored statement: single-space separators, the literal word `of`, and the
+      clarifier joined with one space only when present.
+    - >-
+      Scope: the check covers only how the statement is composed. It does not judge the
+      content of the composing parts, and it does not cover the artifact's other fields
+      (acceptances and the like).
+    - >-
+      In-scope artifacts are those the profile assigns to the plan-artifact role —
+      standalone DESIRED OUTCOME definition files and DESIRED OUTCOME entries embedded
+      in plan or product capability artifacts (roles.assignment), with the concrete
+      DESIRED OUTCOME kind from roles.plan_artifact.kinds. The file-kind activation fact
+      resolves to concrete artifacts through this assignment.
+    - >-
+      The change-based activation fact needs a diff-level observer that detects the
+      statement field changed; until such an observer exists, activation relies on the
+      operation, file-kind and task-term facts.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - desired outcome
+        observability: observable_now
+      - fact: task_term
+        values:
+          - DESIRED OUTCOME
+          - statement
+        observability: observable_now
+      - fact: change
+        values:
+          - desired outcome statement field added or modified
+        observability: needs_new_observer
+    fires:
+      - The planner writes a new DESIRED OUTCOME and must fill in its statement.
+      - >-
+        The planner rewords an existing DESIRED OUTCOME statement or changes its
+        direction, dimension, object of control or context clarifier.
+    doesNotFire:
+      - >-
+        A DESIRED OUTCOME's acceptances or other fields are edited without touching the
+        statement or its composing parts.
+      - >-
+        Implementation code or tests are written that do not author DESIRED OUTCOME
+        statements.

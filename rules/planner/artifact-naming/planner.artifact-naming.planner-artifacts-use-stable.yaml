@@ -1,0 +1,75 @@
+rule_id: planner.artifact-naming.planner-artifacts-use-stable
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 2
+  introduced_in: 1.67.0
+core:
+  title: Give plan artifacts stable URN-based names matching the registered grammar
+  given: >-
+    A plan artifact (the concrete kinds that play the plan-artifact role come from the
+    stack's structure profile; the list of kinds is not exhaustive)
+  when: you author, name, review or change it — or it simply exists in the repository
+  then: >-
+    The artifact carries a stable URN-based name that matches the registered grammar and
+    stays constant across renames/refactors.
+  prefer:
+    - >-
+      Look up the repository's registered naming grammar before naming, build the name
+      as a URN from it (a stable_name), and check the name parses against that grammar.
+    - Keep the same URN when the artifact is renamed, moved or refactored.
+  avoid:
+    - Free-form or ad-hoc names that do not match the registered grammar.
+    - Changing an artifact's URN as part of a rename or refactor.
+  unless: []
+  why: >-
+    The convention defines a stable_name as URN-based, constant across renames/refactors
+    and conforming to the registered grammar; plan artifacts must carry such a name.
+  evidence:
+    - >-
+      Each plan artifact's name is URN-based and parses against the registered naming
+      grammar.
+    - Plan artifact URNs are unchanged across rename/refactor diffs.
+  verification:
+    - "Disposition: documentation-only (not machine-enforced); severity: 2."
+    - >-
+      Term stable_name: a URN-based artifact name that stays constant across
+      renames/refactors and matches the registered grammar.
+    - >-
+      Applicability is gated solely by the plan-artifact role: being a plan artifact is
+      sufficient (new or existing, compliant or not), independent of any operation
+      event, author or phase. Recognizing a file or record as a plan artifact requires
+      an observer that does not exist yet (needs_new_observer); violation findings are
+      verifier outputs, not activation prerequisites.
+    - >-
+      A review of an in-scope plan artifact can report three violation classes: the name
+      is not URN-based; the name does not match the registered grammar; the artifact's
+      URN changed across a rename/refactor (this comparison requires the prior URN). The
+      name is parsed against the repository's registered naming grammar; neither the
+      rule nor its core defines that grammar's concrete shapes or the syntax by which an
+      artifact declares its URN — those are whatever the repository's own registry
+      declares. Absence of findings means the rule is satisfied, not that it does not
+      apply.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: needs_new_observer
+    fires:
+      - >-
+        A new plan artifact is created with a correctly formed URN-based name (rule
+        applies; it is satisfied).
+      - A new plan artifact is created with a free-form name.
+      - >-
+        An existing plan artifact is renamed, moved or refactored and its URN stays
+        unchanged (rule applies; it is satisfied).
+      - An existing plan artifact is renamed or refactored and its URN changes.
+      - >-
+        An existing plan artifact is evaluated (e.g. a repository-wide review) without
+        any current edit, and its name is checked against the registered grammar.
+    doesNotFire:
+      - >-
+        Files or records that do not play the plan-artifact role (e.g. application
+        source code).

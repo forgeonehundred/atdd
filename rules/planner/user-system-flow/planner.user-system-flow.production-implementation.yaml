@@ -1,0 +1,106 @@
+rule_id: planner.user-system-flow.production-implementation
+kind: principle
+status: active
+metadata: {}
+core:
+  title: Plan user/system flows as production orchestration, not test infrastructure
+  given: >-
+    A user/system flow is involved in any planner artifact (plan, product capability,
+    DESIRED OUTCOME, acceptance or doc)
+  when: the planner specifies, references or describes that user/system flow
+  then: >-
+    Treat the user/system flow as production orchestration, not test infrastructure:
+    located in the stack's production user/system flow directory and executed by the
+    stack's production executor of a user/system flow.
+  prefer:
+    - Name the stack's production executor of a user/system flow as the executor.
+    - >-
+      Reference the stack's user/system flow implementation-patterns documentation as
+      the place where user/system flow implementation patterns are described.
+  avoid:
+    - >-
+      Planning user/system flows as test infrastructure (fixtures, harnesses, test-only
+      helpers) or placing them under test directories.
+    - >-
+      Stating an executor or location for user/system flows other than the stack's
+      production executor in the production user/system flow directory.
+  unless: []
+  why: >-
+    User/system flows are production orchestration executed by the stack's production
+    executor in the production user/system flow directory; classifying them as test
+    infrastructure misstates what they are and where they live.
+  evidence:
+    - >-
+      Planner artifacts involving a user/system flow treat it as production code in the
+      production user/system flow directory, executed by the production executor of a
+      user/system flow.
+    - >-
+      No planner artifact describes a user/system flow as test infrastructure or locates
+      it under a test path.
+  verification:
+    - >-
+      The check verifies location and executor: the expected location is the production
+      user/system flow directory and the expected executor is the production executor of
+      a user/system flow (with its entry-point module); the concrete directory, executor
+      name and entry point are supplied by the profile when the core is realized.
+    - >-
+      The expected user/system-flow-patterns reference is the stack's designated
+      user/system flow implementation-patterns document (a profile location); lineage
+      annotations carried on the reference (e.g. a session marker) are realization
+      metadata, not part of the obligation.
+    - >-
+      Activation requires train-specific context (a user/system flow term, the
+      executor's name, or a user/system flow artifact/location); generic orchestration
+      terms or plan-path signals alone are supporting signals only and never activate
+      the rule on their own.
+    - >-
+      The planning-phase fact scopes the audience (planner authoring artifacts) only; it
+      is not a narrowing condition on the obligation.
+    - >-
+      Whether an artifact frames or places a user/system flow as test infrastructure
+      rather than production code requires judgement; it is not decided from paths
+      alone.
+    - >-
+      A term alias binding the executor's local name to the concept 'the production
+      executor of a user/system flow' is realization data; the core refers only to the
+      concept, whose concrete name is a profile value.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - user/system flow
+          - user/system flows
+          - user/system flow runner
+          - user_system_flow_runner
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - user/system flow artifact
+          - file under the production user/system flow directory
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - user/system flow framed or placed as test infrastructure
+        observability: llm_judged
+    fires:
+      - >-
+        Any planner artifact (plan, product capability, DESIRED OUTCOME, acceptance,
+        doc) that involves a user/system flow, whether or not it explicitly discusses
+        placement or executor.
+      - >-
+        A plan proposes putting user/system flow orchestration under a test directory or
+        describes it as test fixtures/harness.
+      - >-
+        Docs for a user/system flow name an executor or location other than the stack's
+        production executor in the production user/system flow directory.
+    doesNotFire:
+      - >-
+        Planner artifacts with no user/system flow involved, even if they use generic
+        words like 'orchestration' or live under a plan path.
+      - >-
+        Acceptance tests that exercise a user/system flow are themselves test code; the
+        rule still applies to how the user/system flow they exercise is classified.

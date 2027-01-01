@@ -1,0 +1,95 @@
+rule_id: planner.integrity.parse
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep every plan artifact parseable
+  given: >-
+    The repository has plan artifacts under the plan root, outside vendored or generated
+    trees.
+  when: >-
+    The plan tree is in scope for planning work or validation; this covers every such
+    artifact, changed or unchanged.
+  then: >-
+    Every in-scope plan artifact parses in the data format its file kind requires,
+    including artifacts you did not change.
+  prefer:
+    - Fix the syntax the finding reports.
+    - >-
+      Treat parsing as the first gate: schema and identity checks only run once the
+      artifact parses.
+  avoid:
+    - >-
+      Leaving a plan artifact half-written or unparseable and relying on later rules to
+      catch its other defects; they cannot see it.
+    - >-
+      Silencing the finding by renaming the artifact, moving it into a vendored or
+      generated tree, or changing its file kind instead of fixing the syntax.
+  unless:
+    - >-
+      Vendored and generated trees are never scanned: a path containing a directory
+      segment this rule's check classifies as vendored or generated is out of scope; the
+      exact segment names are this rule's own realization data, not a stack-wide list.
+  why: >-
+    An artifact that does not parse is invisible to every other rule, so its defects
+    hide behind one error.
+  evidence:
+    - >-
+      The plan-integrity check parses every in-scope plan artifact and reports no parse
+      finding.
+    - >-
+      A reviewer can load every in-scope plan artifact with the parser for its file kind
+      without error.
+  verification:
+    - >-
+      Scan scope: every plan artifact under the plan root whose file kind is a
+      plan-artifact kind, changed or not. Exclusions: the check skips any path
+      containing a directory segment it classifies as vendored or generated; that exact
+      classification is owned by this rule's check and is deliberately not taken from
+      the stack-wide excluded-list profile value; nothing else is excluded.
+    - >-
+      Each unparseable plan artifact yields one finding reporting the syntax error;
+      per-rule severity 3, disposition strict: the rule fails on every finding, no
+      advisory mode, no ratchet baseline.
+    - >-
+      The check covers parseability only; schema and identity defects of an artifact
+      that does parse are other rules' findings. Which parser a file kind uses is
+      supplied by the realization.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: finding
+        values:
+          - plan artifact does not parse
+        observability: needs_new_observer
+    fires:
+      - >-
+        The repository contains any plan artifact under the plan root, whatever its
+        plan-artifact kind, whether or not it was touched in the current change.
+      - >-
+        An unchanged plan artifact under the plan root is unparseable, even before any
+        check has reported it.
+      - >-
+        The agent creates or edits a plan artifact under the plan root (example
+        occasion).
+      - >-
+        The plan-integrity check reports a parse error for a plan artifact (example
+        occasion).
+    doesNotFire:
+      - >-
+        Files under a vendored or generated tree, i.e. a path containing a directory
+        segment the rule's check excludes, even if they sit under the plan root.
+      - >-
+        Files under the plan root that are not of a plan-artifact file kind, for example
+        free-form prose or notes.
+      - Structured artifacts of those file kinds outside the plan root.

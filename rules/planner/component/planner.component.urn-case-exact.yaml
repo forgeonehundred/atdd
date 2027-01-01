@@ -1,0 +1,50 @@
+rule_id: planner.component.urn-case-exact
+kind: rule
+status: active
+metadata: {}
+core:
+  title: "Component URNs are case-sensitive: store and reuse them exactly as written"
+  given: A component URN is stored or referenced
+  when: you record or reuse it
+  then: >-
+    Treat component URNs as case-sensitive: store and reuse each one exactly as written.
+  prefer: []
+  avoid:
+    - Re-casing or case-normalising an existing component URN.
+  unless: []
+  why: >-
+    The graph addresses components case-sensitively, so a re-cased URN points to a
+    different component or to none.
+  evidence:
+    - >-
+      Every reference to a component URN matches its declared form character for
+      character.
+  verification:
+    - >-
+      A check compares every stored, referenced or copied component URN with its
+      declared form exactly as written, with no case normalisation.
+    - >-
+      Exact reuse does not waive the URN's other shape obligations (pattern, per-segment
+      casing, no file extensions, construction via the stack's URN builder); those apply
+      to the reused URN as well.
+    - >-
+      Detecting reuse needs a new observer that compares referenced component URN
+      strings with their declared forms; this fact is not observable with today's
+      tooling.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component URN
+          - "component:"
+        observability: observable_now
+      - fact: change
+        values:
+          - component URN stored, referenced or copied
+        observability: needs_new_observer
+    fires:
+      - A component URN is stored or recorded in any artifact.
+      - An existing component URN is referenced or copied in any artifact.
+    doesNotFire:
+      - No component URN is stored or referenced.
+split_of: planner.component.urn

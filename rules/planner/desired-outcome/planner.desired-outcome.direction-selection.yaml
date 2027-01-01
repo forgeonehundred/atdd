@@ -1,0 +1,98 @@
+rule_id: planner.desired-outcome.direction-selection
+kind: family
+status: active
+metadata: {}
+core:
+  title: Pick the plan artifact's direction verb from the controlled palette
+  given: A plan artifact is being authored or edited and needs an optimization direction.
+  when: The planner chooses the direction verb for the plan artifact.
+  then: >-
+    Select the optimization direction verb that matches the plan artifact's goal from
+    the controlled palette (minimize, maximize, increase, decrease).
+  prefer:
+    - >-
+      Use the palette (canonical direction -> synonyms) to map goal wording: minimize ←
+      reduce, decrease, lower, shrink; maximize ← increase, boost, raise, grow; increase
+      ← improve, elevate, accelerate; decrease ← cut, dampen, slow, limit.
+    - Write a canonical direction (a palette key) rather than a synonym.
+    - >-
+      Note: 'increase' and 'decrease' are listed both as canonical keys and as synonyms
+      (of maximize and minimize respectively); the palette does not say which reading
+      wins, so both are palette-conformant—pick the one whose sense matches the goal and
+      do not claim the palette settles it.
+  avoid:
+    - Inventing a direction verb outside the palette.
+    - Writing a non-key synonym in place of a canonical direction.
+    - >-
+      Choosing a direction whose sense contradicts the goal (e.g. minimize for something
+      the goal wants to grow).
+  unless: []
+  why: >-
+    The palette is a controlled vocabulary mapping each canonical direction to its
+    synonyms; choosing from it keeps the direction verb within that vocabulary and
+    matched to the goal.
+  evidence:
+    - >-
+      Each plan artifact carries exactly one direction value that is a canonical palette
+      key.
+    - Reviewer confirms the direction's sense matches the plan artifact goal.
+  verification:
+    - >-
+      Mechanical palette-membership check: extract the direction value of each plan
+      artifact and verify it is a canonical key of this rule's direction palette
+      (canonical direction -> synonyms: minimize ← reduce, decrease, lower, shrink;
+      maximize ← increase, boost, raise, grow; increase ← improve, elevate, accelerate;
+      decrease ← cut, dampen, slow, limit). Palette membership is mechanical only once a
+      direction-field extraction observer for the stack's plan-artifact kind exists
+      (needs_new_observer).
+    - >-
+      The check does not cover goal match: whether the direction's sense matches the
+      plan artifact's goal needs semantic judgement (reviewer/llm_judged), not the
+      palette check.
+    - >-
+      The check does not resolve the key/synonym overlap ('increase' and 'decrease'
+      occur both as canonical keys and as synonyms of maximize and minimize): both
+      readings are palette-conformant and this rule imposes no precedence policy.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: task_term
+        values:
+          - plan artifact
+          - direction
+          - minimize
+          - maximize
+          - increase
+          - decrease
+        observability: observable_now
+      - fact: change
+        values:
+          - plan artifact direction verb added or changed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - direction not in palette
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - direction does not match goal
+        observability: llm_judged
+    fires:
+      - Planner writes a new plan artifact and must state its optimization direction.
+      - Planner edits an existing plan artifact's direction or goal wording.
+      - >-
+        A plan artifact uses a free-form verb (e.g. a synonym) instead of a canonical
+        direction.
+    doesNotFire:
+      - >-
+        Editing acceptance criteria, product-slice files or docs without touching any
+        plan artifact's direction.
+      - Coder-side implementation changes that do not author plan artifacts.

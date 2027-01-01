@@ -1,0 +1,99 @@
+rule_id: tester.telemetry.captured-sink
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.7.0
+core:
+  title: Assert telemetry tests on a captured sink, not on a return value
+  given: >-
+    A telemetry test: a test file identified as telemetry by the profile's markers — a
+    telemetry-test identification header, a telemetry URN kind segment, or a
+    telemetry-test file-name pattern (any one of them)
+  when: the test is written or changed
+  then: >-
+    The test asserts on the emission itself via the captured sink, using the profile's
+    emission-assertion constructs.
+  prefer:
+    - >-
+      Capture the emitter (spy, mock, or captured array the emitter writes to — the
+      thing whose content is the emission), inject it into the unit under test, and
+      assert on it.
+    - >-
+      Assert the exact event identity and payload on the sink, joining the captured-sink
+      and exact-identity requirements.
+  avoid:
+    - >-
+      Asserting only on the unit under test's return value — a return value is not a
+      sink; it proves the unit ran, not that the item fired.
+    - >-
+      Satisfying the check with an emission-vocabulary assertion that does not inspect
+      what the sink actually received.
+  unless:
+    - >-
+      The test is not telemetry-identified; only telemetry-identified tests are scanned,
+      and the profile's general test rule governs the rest.
+    - >-
+      The rule family has not been adopted in the repository (inert until adoption, like
+      every rule in this family).
+  why: >-
+    Dashboards, alerts and downstream analytics are built on the emission; a
+    return-value check proves the unit ran, not that the event fired — only the sink saw
+    it fire.
+  evidence:
+    - >-
+      The telemetry test contains an assertion from the profile's emission-assertion
+      vocabulary on the captured sink.
+    - The stack's telemetry-test check reports no finding for the file.
+  verification:
+    - >-
+      Scope: only telemetry-identified tests are scanned; identification is the OR of
+      the profile's markers — the telemetry-test identification header, the telemetry
+      URN kind segments, and the telemetry-test file-name pattern — and non-identified
+      tests are out of scope (the profile's general test rule governs them).
+    - >-
+      Scan scope is the profile's test languages: the check applies only to test files
+      written in those languages; files in other languages are out of scope.
+    - >-
+      The predicate is deliberately the emission-assertion vocabulary from the profile,
+      not a data-flow analysis: it names what a test must contain, not what the runtime
+      did.
+    - >-
+      Term captured_sink: the spy, mock or captured array the emitter writes to — the
+      thing whose CONTENT is the emission. A return value is not a sink.
+    - The rule is inert until the repository adopts the family.
+    - >-
+      Severity 3; disposition strict: every finding fails the check — no advisory mode,
+      no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - unit_test
+          - acceptance_test
+          - e2e_test
+        observability: observable_now
+      - fact: finding
+        values:
+          - telemetry_test_identified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - no_emission_assertion
+        observability: needs_new_observer
+    fires:
+      - >-
+        Writing or editing a telemetry-identified test whose assertions only check the
+        unit under test's return value.
+      - >-
+        A telemetry-identified test file that never asserts on the captured sink (the
+        emitter's spy, mock or captured array).
+    doesNotFire:
+      - >-
+        A test file that is not telemetry-identified — the profile's general test rule
+        governs it.
+      - Repositories that have not adopted this rule family (inert until adoption).
+      - >-
+        A telemetry test that already asserts on the captured sink with one of the
+        profile's emission-assertion constructs.

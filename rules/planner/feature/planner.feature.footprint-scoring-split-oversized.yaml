@@ -1,0 +1,72 @@
+rule_id: planner.feature.footprint-scoring-split-oversized
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Split L/XL features; decompose M features when necessary
+  given: A feature's footprint bracket is M (11-15), L (16-25) or XL (>=26).
+  when: The planner finalizes the feature's plan after sizing.
+  then: >-
+    Split every L and XL feature; for an M feature, decompose it when decomposition is
+    necessary.
+  prefer:
+    - >-
+      For an M feature, actively assess whether decomposition is necessary. No authored
+      criterion for necessity exists, so this is a judgment, but it is not a free pass:
+      once necessity is established, decomposing is required.
+  avoid:
+    - Keeping an L or XL feature unsplit.
+    - Keeping an M feature whole when its decomposition is necessary.
+    - >-
+      Retyping or dropping components to get under the split threshold instead of
+      splitting.
+  unless: []
+  why: Oversized footprints signal features too large to plan and deliver as one unit.
+  evidence:
+    - Features in L or XL are split.
+    - An M feature whose decomposition is necessary is decomposed.
+  verification:
+    - >-
+      For an L or XL feature, the check FAILs if the feature is not split. The check
+      consumes the footprint bracket produced by the footprint-scoring convention; it
+      does not verify the scoring itself.
+    - >-
+      For an M feature, the check FAILs if decomposition is established as necessary (by
+      the planner's own assessment or by reviewer/owner judgment) and the feature is
+      kept whole. If the missing authored criterion leaves necessity undetermined,
+      report UNRESOLVED (needs judgment), not PASS. Do not invent a numeric threshold.
+    - >-
+      Activation scope: (a footprint task term OR a size-bracket change to M, L or XL)
+      AND the planning phase. Bare 'split'/'decompose' wording with no feature-footprint
+      context does not activate the check.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - footprint bracket M
+          - footprint bracket L
+          - footprint bracket XL
+          - split feature
+          - decompose feature
+        observability: llm_judged
+      - fact: change
+        values:
+          - feature size bracket set to M, L or XL
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+        observability: needs_new_observer
+    fires:
+      - >-
+        During planning, the planner finalizes a feature whose footprint bracket lands
+        in M, L or XL, whether recognized from the task's own terms (footprint bracket
+        M/L/XL, split feature, decompose feature) or from the feature's size bracket
+        being set to M, L or XL.
+    doesNotFire:
+      - Features whose footprint bracket is XS or S.
+      - >-
+        Splitting a feature for reasons unrelated to its footprint, such as ownership or
+        release scheduling.
+      - Bare 'split' or 'decompose' wording with no feature-footprint context.
+split_of: planner.feature.footprint-scoring

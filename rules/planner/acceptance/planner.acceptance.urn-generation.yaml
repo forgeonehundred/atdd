@@ -1,0 +1,112 @@
+rule_id: planner.acceptance.urn-generation
+kind: rule
+status: active
+metadata: {}
+core:
+  title: >-
+    Build acceptance URNs in the profile-declared acceptance URN shape via the profile's
+    URN builder
+  given: >-
+    A plan artifact declares an acceptance tied to a DESIRED OUTCOME within a product
+    capability and executed by a specific harness.
+  when: The planner assigns or changes that acceptance's URN.
+  then: >-
+    The URN must match the profile's acceptance URN shape — the product capability and
+    DESIRED OUTCOME step id as its hierarchy, then the harness code, a per-harness
+    sequence and an optional readability slug as its facet cluster — and must be
+    produced through the profile's acceptance URN builder rather than assembled ad hoc.
+  prefer:
+    - >-
+      Build the URN with the profile's acceptance URN builder rather than concatenating
+      strings by hand.
+    - >-
+      Use the hierarchy separator only for the product capability–DESIRED OUTCOME
+      hierarchy and the facet separator only for the harness–sequence–slug cluster, as
+      fixed by the profile's acceptance URN shape.
+    - >-
+      Give each part its profile-declared form: the product capability id, the DESIRED
+      OUTCOME step id (step code plus its sequence), the harness code from the harness
+      vocabulary, a per-harness sequence within the profile-declared range, and an
+      optional readability slug.
+  avoid:
+    - >-
+      Newly introducing an acceptance id in a superseded legacy identifier form instead
+      of the profile's acceptance URN shape.
+    - >-
+      Dropping the DESIRED OUTCOME id or harness code from the URN, or sharing one
+      sequence across harnesses.
+    - >-
+      Harness codes outside the profile's harness vocabulary, DESIRED OUTCOME step
+      letters outside the profile's step alphabet, or slugs outside the profile's slug
+      idiom.
+  unless: []
+  why: >-
+    The URN is the canonical id of an acceptance: it makes the DESIRED OUTCOME tie
+    explicit, bakes in harness visibility for routing, keeps a per-harness sequence, and
+    allows an optional readability slug.
+  evidence:
+    - >-
+      Every new/changed acceptance URN matches the profile's acceptance URN shape, and
+      its sequence part satisfies the profile's per-part constraints, which can be
+      stricter than the shape pattern alone.
+    - >-
+      No acceptance id in the stack's superseded legacy identifier form is newly
+      introduced.
+  verification:
+    - >-
+      Strict disposition: every new or changed acceptance URN found in plan artifacts
+      must satisfy both the profile's acceptance URN shape and its per-part constraints;
+      the shape pattern alone may admit values the parts definition forbids (e.g. a zero
+      sequence), so the check enforces both.
+    - >-
+      The check treats the acceptance URN as the canonical identifier of an acceptance;
+      the term, detector and finding ids of this rule's check are realization details.
+    - >-
+      Detecting 'new or changed' needs a diff-level observer that extracts
+      acceptance-URN-shaped strings from added/modified content and matches them against
+      the profile's acceptance URN shape (needs_new_observer).
+    - >-
+      A legacy-form id is a finding only when newly introduced; the rule scopes to URNs
+      being assigned or changed, so untouched legacy ids are migration debt, not
+      findings.
+    - >-
+      The check does not cover editing acceptance body text without touching the URN,
+      authoring URNs for non-acceptance entities, or which harness codes exist (governed
+      by the harness-vocabulary rule).
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - rename
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: task_term
+        values:
+          - acceptance
+          - URN
+          - acceptance id
+        observability: observable_now
+      - fact: change
+        values:
+          - acceptance URN added or modified
+        observability: needs_new_observer
+    fires:
+      - Planner adds a new acceptance under a DESIRED OUTCOME and must assign its URN.
+      - >-
+        Planner writes an acceptance URN by hand in a plan or product capability
+        document.
+      - >-
+        Planner migrates a superseded legacy acceptance id to the profile's acceptance
+        URN shape.
+    doesNotFire:
+      - Editing acceptance body text (given/when/then) without touching its URN.
+      - >-
+        Authoring URNs for non-acceptance entities (product capabilities, DESIRED
+        OUTCOMES, contracts).
+      - >-
+        Choosing which harness code exists in the vocabulary (governed by
+        planner.acceptance.harness-vocabulary).

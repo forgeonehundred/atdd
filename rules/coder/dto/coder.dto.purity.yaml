@@ -1,0 +1,93 @@
+rule_id: coder.dto.purity
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep DTOs pure immutable data
+  given: >-
+    a DTO — the shape crossing a boundary — declared in a scanned source file assigned
+    to a layer role (not a test role, not a never-scanned tree)
+  when: >-
+    that DTO is declared, changed, or present in any scanned file (including
+    pre-existing declarations)
+  then: >-
+    the DTO MUST be pure immutable data: no behavior members, and every field immutable.
+  prefer:
+    - "Keep DTOs as immutable data: immutable fields only, no behavior members."
+    - Put behavior in the layer that consumes or produces the DTO.
+    - >-
+      During GREEN: add only the immutable data fields the current boundary behavior
+      requires.
+    - >-
+      During GREEN: reuse existing functions for transformation or behavior when
+      available; add a small standalone function only when the current acceptance needs
+      it.
+  avoid:
+    - Attaching convenience operations (behavior members) to the DTO.
+    - Making fields mutable to simplify implementation.
+    - Introducing unrelated helpers or abstractions.
+  unless: []
+  why: >-
+    Behavior on a DTO means behaviour crossed the boundary too, coupling both sides to
+    an implementation rather than data; a mutable field lets the receiver change what
+    the sender said. Both look harmless in one file and become impossible to unpick once
+    a second consumer exists.
+  evidence:
+    - >-
+      The stack's convention check reports no behavior member or mutable field on any
+      DTO declaration in scanned files.
+    - The current behavioral acceptance passes.
+    - >-
+      The affected DTO remains pure immutable data (all fields immutable, no behavior
+      members).
+  verification:
+    - >-
+      The check inspects every DTO declaration in scanned source files and flags any
+      behavior member and any field not marked immutable in the stack's idiom.
+    - >-
+      Files assigned to a test role and the profile's never-scanned trees are outside
+      the check; the exact classification is owned by the stack's checker.
+    - >-
+      External-package references (recognized per the stack's external-import idiom)
+      resolve outside the project graph and are not part of role assignment.
+    - >-
+      A file with no role assignment is outside the rule rather than in violation of it.
+    - >-
+      Severity 3; disposition strict: the check fails on every finding, with no advisory
+      mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - dto_declaration_present
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - dto_declaration_added_or_modified
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - impure_dto
+        observability: needs_new_observer
+    fires:
+      - >-
+        A coder adds or edits a DTO declaration in a source file assigned to a layer
+        role.
+      - A task adds a field to an existing DTO to carry data across a boundary.
+      - >-
+        A scanned source file assigned to a layer role already contains a DTO with a
+        behavior member or a mutable field, even if the current change did not touch it.
+      - >-
+        The convention check reports a behavior member or a mutable field on any DTO
+        declaration.
+    doesNotFire:
+      - The DTO declaration lives in a test role or in a never-scanned tree.
+      - The file carries no layer role.
+      - The scanned files contain no DTO declaration at all.

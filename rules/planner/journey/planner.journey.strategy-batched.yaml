@@ -1,0 +1,109 @@
+rule_id: planner.journey.strategy-batched
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Plan batched or fused work only where it preserves logical results and boundaries
+  given: >-
+    a plan has repeated homogeneous operations, database queries, vectorizable
+    computation or repeated setup
+  when: the planner decides whether to batch or fuse it
+  then: >-
+    combine compatible calls or computations to amortize I/O, setup, serialization or
+    scheduling overhead only without changing accepted logical results, preserving item
+    identity, failure independence, transaction/authority boundaries, order and resource
+    limits.
+  prefer:
+    - >-
+      Keep batching internal to a product capability (the normal case); no journey or
+      flow router schema change is needed.
+    - >-
+      Write acceptances for mixed outcomes, batch boundaries, item-result mapping and
+      equivalence; measure throughput and tail latency.
+  avoid:
+    - Fusing across product capability ownership merely to reduce calls.
+    - >-
+      Batches that lose per-item results, couple failures, cross transaction boundaries
+      or reorder items.
+    - >-
+      Inferring unimplemented orchestration behavior from this pattern, or treating it
+      as a new runtime dispatch option.
+    - >-
+      Treating this advisory guidance as independent enforcement; existing plan and
+      source validators still apply.
+  unless: []
+  why: >-
+    Batching amortizes per-call overhead but helps only if callers keep the same
+    per-item results and isolation.
+  evidence:
+    - >-
+      Tests cover mixed success/failure outcomes, batch-size boundaries, item-to-result
+      mapping, and equivalence with unbatched results.
+    - Throughput and tail latency are measured for the batched path.
+    - >-
+      The batching normally stays internal to a product capability, with no journey or
+      flow router schema change. Reducing calls alone does not justify fusion across
+      product capability ownership.
+    - Existing plan and source validators apply.
+  verification:
+    - >-
+      Guidance for agents, not independent enforcement and not a new runtime dispatch
+      option; the existing plan and source validators still apply.
+    - Unimplemented orchestration behavior cannot be inferred from a pattern.
+    - Severity 3, disposition advisory.
+  activation:
+    facts:
+      - fact: phase
+        values:
+          - planning
+          - implementation
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - batch
+          - batched
+          - bulk
+          - fuse
+          - fused
+          - vectorize
+          - vectorizable
+          - throughput
+          - N+1
+          - amortize
+          - repeated queries
+          - repeated setup
+          - orchestration
+          - dispatch
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            repeated homogeneous operations, database queries, vectorizable computation
+            or repeated setup
+        observability: llm_judged
+    fires:
+      - >-
+        A plan or product capability contains repeated homogeneous calls, database
+        queries or repeated setup that could be combined to amortize I/O, setup,
+        serialization or scheduling overhead, even before anyone proposes batching.
+      - >-
+        A plan contains vectorizable computation that could be fused, even before anyone
+        proposes fusion.
+      - A plan proposes fusing vectorizable computations.
+      - >-
+        A DESIRED OUTCOME or acceptance is being written for a batched or fused path
+        inside a product capability, or an agent is implementing one.
+      - >-
+        A plan or request relies on orchestration or runtime behavior that is not
+        implemented (such as batch dispatch, scheduling or retries) and justifies it by
+        citing this pattern. The rule fires to apply the caution that such behavior
+        cannot be inferred.
+    doesNotFire:
+      - Single, non-repeated operations with no overhead to amortize.
+      - >-
+        Work with no repeated homogeneous operations, queries, vectorizable computation
+        or repeated setup.

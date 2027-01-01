@@ -1,0 +1,126 @@
+rule_id: tester.test.isolation-no-live-state
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+core:
+  title: Tests do not write to shared live state
+  given: >-
+    Any test code (new or existing, any file name), where test context is the union of
+    two independent criteria — any code the stack's test runner executes, and any code
+    inside the stack's test-declaration constructs
+  when: >-
+    The test mutates the shared process environment or writes to the filesystem, for any
+    purpose
+  then: >-
+    The test MUST NOT mutate the shared process environment nor write to a filesystem
+    path that does not match the profile's allowed-write predicate (shared live state:
+    anything a later test also sees).
+  prefer:
+    - Scope every write to a temp directory the test owns and cleans up.
+    - >-
+      Pass configuration explicitly instead of mutating the environment, e.g. construct
+      the code under test with the test's settings handed in directly.
+  avoid:
+    - >-
+      Mutating the shared process environment from a test — it looks local but is
+      global, and is the most common, least obviously wrong form of pollution.
+    - >-
+      Writing to repository or other shared filesystem paths that later tests also see.
+  unless:
+    - >-
+      The write targets a path that matches the profile's allowed-write predicate; the
+      predicate alone decides the exception (whatever it matches is allowed, literal or
+      computed), with no additional requirement that the path be test-owned or actually
+      contained in a temp/fixture directory.
+    - The operation is a read; only the write family is in scope.
+  why: >-
+    A polluting test does not fail; it makes a DIFFERENT test fail later, often only
+    under a different order, with the failure pointing at the victim rather than the
+    culprit (displaced failure). That asymmetry is why this is the family's strict rule,
+    matching core: finding one after the fact costs days.
+  evidence:
+    - >-
+      The stack's discipline check reports no mutations of the shared process
+      environment (the profile's environment-mutation idiom) in test code.
+    - >-
+      The check reports no write-family filesystem calls whose literal path does not
+      match the profile's allowed-write predicate.
+    - Suite passes regardless of test order (no displaced failures).
+  verification:
+    - >-
+      A static discipline check (validator) scans all test code — existing and changed —
+      where test context is any code the stack's test runner executes or any code inside
+      the stack's test-declaration constructs, whatever the file name. It flags
+      mutations of the shared process environment and write-family filesystem calls
+      whose literal path does not match the profile's allowed-write predicate. The
+      predicate is the sole exemption test: any literal path it matches is allowed, even
+      without actual test ownership or containment; conversely, no ownership claim
+      exempts a path the predicate does not match. The check's literal-path reach is a
+      reporting limit of the static check, not the scope of the obligation.
+    - Reads are never flagged; only the write family is in scope.
+    - >-
+      A computed (non-literal) path cannot be judged by the static check and is not
+      reported — a detection limitation, not a permission: the normative prohibition in
+      `then` covers every write outside the allowed-write predicate's scope, computed
+      paths included; only the check cannot see them.
+    - >-
+      A diff-level change observer, when present, is only an optimization to surface new
+      violations early; it does not restrict applicability — pre-existing tests are
+      equally in scope.
+    - >-
+      Severity 4; disposition strict — the rule fails on every finding; there is no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            test (any code the stack's test runner executes, or any code inside the
+            stack's test-declaration constructs, regardless of file name and change
+            status — the profile's test context)
+        observability: needs_new_observer
+      - fact: file_kind
+        values:
+          - test file by name pattern (non-exhaustive pre-filter; patterns from the
+            profile)
+        observability: observable_now
+      - fact: finding
+        values:
+          - shared-live-state mutation in test code (existing or changed)
+        observability: needs_new_observer
+      - fact: change
+        values:
+          - shared-environment mutation in test code
+          - write-family filesystem call in test code
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any test assigns to the shared process environment, for whatever purpose
+        (configuration, feature flags, setup, or anything else).
+      - >-
+        Any test performs a write-family filesystem operation (write, append, directory
+        creation, removal, etc.) with a literal path that does not match the profile's
+        allowed-write predicate, for whatever purpose.
+      - >-
+        An existing (unchanged) test already contains such a mutation or write when the
+        suite or file is checked.
+      - >-
+        Code in scope through either test-context criterion — executed by the test
+        runner or inside the stack's test constructs — is in scope even when its file
+        name matches none of the profile's pre-filter patterns; the patterns are a fast
+        path, not the scope.
+    doesNotFire:
+      - A test only reads files or reads the environment.
+      - >-
+        A test writes to a literal path that matches the profile's allowed-write
+        predicate (in this stack, any literal path containing an allowed marker — the
+        marker match alone suffices; the path need not be test-owned nor actually inside
+        a temp/fixture directory).
+      - >-
+        A test writes using a computed (non-literal) path — the static check cannot
+        judge it and does not report it (a check limitation, not a permission; such a
+        write can still violate the obligation).
+      - Production (non-test) code sets environment variables or writes files.

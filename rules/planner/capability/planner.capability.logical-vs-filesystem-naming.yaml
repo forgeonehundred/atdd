@@ -1,0 +1,128 @@
+rule_id: planner.capability.logical-vs-filesystem-naming
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Use kebab-case for logical identifiers and snake_case for plan filesystem names
+  given: >-
+    A planner writes a logical identifier (any URN, slug field or reference in the
+    profile's reference syntax, in any file) or a plan filesystem artifact (a product
+    capability's plan directory, its manifest file, or a feature file)
+  when: The planner writes or edits the identifier, or creates or renames the path
+  then: >-
+    Write logical identifiers (URNs, slug fields, references in the profile's reference
+    syntax) in kebab-case, and name plan filesystem artifacts in snake_case at the
+    locations and with the name patterns the profile gives for plan artifacts: the
+    product capability directory under the plan root, the product capability manifest
+    named after that directory (not after the logical slug), and feature files under the
+    product capability directory.
+  prefer:
+    - >-
+      Keep the logical-to-physical mapping consistent: name each product capability
+      directory, manifest and feature file after its entity's logical identifier,
+      case-converted per this rule and the profile's plan layout
+    - >-
+      Name the product capability manifest after its directory, not after the logical
+      slug
+  avoid:
+    - >-
+      Hyphenated plan directory or feature file names copied from the hyphenated logical
+      identifier
+    - >-
+      Underscored values in any URN, slug field or reference in the profile's reference
+      syntax
+    - >-
+      Naming the product capability manifest after the logical slug instead of its
+      directory
+  unless: []
+  why: >-
+    Consistent filesystem naming reduces conversion complexity and keeps logical (kebab)
+    and physical (snake) identifiers clearly separate.
+  evidence:
+    - >-
+      Every product capability directory directly under the plan root is snake_case and
+      contains a manifest named after that directory per the profile's plan-artifact
+      name pattern
+    - >-
+      Every feature file under a product capability's plan directory has a snake_case
+      name
+    - >-
+      Every URN, slug field and reference in the profile's reference syntax, in any file
+      and for any entity type, is kebab-case
+  verification:
+    - >-
+      Check naming by surface: logical-identifier surfaces (URNs, slug fields,
+      references in the profile's reference syntax) must be kebab-case in any file; plan
+      filesystem surfaces (product capability directories, manifest files, feature
+      files) must be snake_case at the profile's plan locations and name patterns;
+      either surface alone is a finding.
+    - >-
+      Normalization: the expected product capability directory name is the logical slug
+      with hyphens replaced by underscores (kebab-to-snake), and the manifest filename
+      must equal the profile's manifest name pattern applied to that directory name (the
+      manifest matches the directory, not the slug). The full slug-to-directory-name
+      conversion is owned by the separate naming-conversion rule and is not asserted
+      here.
+    - >-
+      Enforcement needs a diff-level observer (needs_new_observer) that detects any URN,
+      slug or reference value in the profile's reference syntax added or changed in any
+      file regardless of the entity it names, and any plan directory or file created or
+      renamed; either change activates the check.
+    - >-
+      Scope: the filesystem branch applies recursively under the plan root (directories,
+      manifests and feature files anywhere under it); the logical-identifier branch is
+      not gated by the plan tree and is not limited to any entity type, so files outside
+      the plan tree are checked only for URNs, slug fields and references in the
+      profile's reference syntax.
+    - >-
+      The task terms (urn, slug, ref, product capability, feature, manifest) are
+      supporting activation signals only, not gates.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - create
+          - rename
+          - edit
+        observability: observable_now
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - capability_manifest
+          - feature_file
+          - any_file_with_urn_slug_or_ref
+        observability: observable_now
+      - fact: change
+        values:
+          - urn_or_slug_or_ref_added_or_changed
+          - plan_directory_or_file_added_or_renamed
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - urn
+          - slug
+          - ref
+          - product capability
+          - feature
+          - manifest
+        observability: observable_now
+    fires:
+      - >-
+        The planner creates a new product capability directory under the plan root
+        together with its manifest
+      - The planner adds a feature file under a product capability's plan directory
+      - >-
+        The planner writes or edits any URN, slug field or reference in the profile's
+        reference syntax, in any file, inside or outside the plan tree, whatever entity
+        it names
+      - The planner renames an entity, so both its slug and its plan path change
+    doesNotFire:
+      - >-
+        Edits to the body of an existing plan artifact that change no URNs, slugs,
+        references, filenames or directory names
+      - >-
+        Changes to files outside the plan tree that add or change no URNs, slug fields
+        or references in the profile's reference syntax

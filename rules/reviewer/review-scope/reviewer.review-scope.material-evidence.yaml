@@ -1,0 +1,62 @@
+schema_version: 1.1.0
+rule_id: reviewer.review-scope.material-evidence
+kind: policy
+status: active
+name: Review only reachable material discrepancies and stop when acceptance is proven
+statement: >-
+  An independent reviewer MUST return a delivery only for a reachable, in-scope,
+  material discrepancy supported by concrete evidence, including an applicable
+  strict-convention breach. The reviewer MUST stop investigating once the applicable
+  acceptance is proven and no such discrepancy remains. Missing required evidence is
+  unknown, not proof of compliance, and MUST be returned or escalated rather than
+  approved.
+terms:
+  - term_id: reachable_material_discrepancy
+    text: >-
+      A concrete mismatch with a causal path from the candidate to an in-scope
+      regression, unmet acceptance, or breach of a strict convention that actually
+      applies to the candidate. Hypothetical edge cases without a credible path to
+      material impact do not qualify.
+  - term_id: required_evidence_unknown
+    text: >-
+      Evidence required to establish acceptance or applicability is unavailable,
+      incomplete, or contradictory. Unknown does not mean false, compliant, or
+      inapplicable.
+content:
+  summary: >-
+    Keep review findings tied to credible material impact and stop when acceptance is
+    proven; never approve by absence when required evidence is missing.
+  normative_text: |
+    Review the candidate against its declared acceptance and the rules applicable to its verified reviewer
+    role and changed files. A blocking finding must identify (1) the concrete trigger in the candidate,
+    (2) the affected in-scope acceptance or applicable strict convention, (3) a credible path to material
+    impact, and (4) evidence a second reader can inspect. An applicable strict-rule breach is material even
+    when it is not an acceptance regression.
+
+    Do not block on speculative possibilities, preferences, unrelated shared rules, or hypothetical edge
+    cases for which no credible path to an in-scope material outcome is established. Do not widen scope to
+    unrelated files or roles. Preserve obligations that actually apply to the reviewer or changed files;
+    this convention does not exempt a legitimate non-review role from its own applicable rules.
+
+    Establish whether the acceptance is proven using the required evidence. Once it is proven and no
+    reachable in-scope material discrepancy remains, stop searching and do not manufacture findings to
+    continue review. If required acceptance, candidate, rule, or applicability evidence is missing,
+    mismatched, or contradictory, record the exact gap and RETURN or ESCALATE. Never infer approval from
+    silence, absence of a finding, or unavailable evidence.
+  fix_hint: |
+    For each candidate finding, record the triggering code or behavior, the applicable acceptance or strict
+    rule, the material consequence, and the evidence. Drop speculative concerns without a credible path.
+    Check changed files against their applicable rules without adding unrelated shared rules. Stop once
+    acceptance is proven and the scoped material checks are clear. If required evidence is unavailable or
+    applicability cannot be established, name the gap and RETURN or ESCALATE; do not approve.
+  exceptions:
+    - >-
+      A strict convention remains applicable according to its own scope even when it is
+      not a reviewer rule; this policy limits findings to rules that actually apply and
+      does not weaken their requirements.
+metadata:
+  severity: 4
+  disposition: strict
+  introduced_in: TOO-5
+implementation:
+  type: none

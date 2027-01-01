@@ -1,0 +1,88 @@
+rule_id: planner.docs.adr-registry-derived-one-decision-per-adr
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: One architectural decision lives in exactly one ADR file
+  given: >-
+    A docs corpus that records architectural decisions as ADRs in a dedicated decisions
+    directory
+  when: You plan, author or review an architectural decision, or review the ADR corpus
+  then: >-
+    Record each architectural decision in exactly one ADR file that declares the
+    decision. Do not split or duplicate it across ADR files, and do not put it in the
+    registry.
+  prefer:
+    - >-
+      Write a new decision as its own ADR file following the stack's decision-record
+      naming, carrying the stack's required decision-record header, and declaring the
+      decision with the stack's decision-declaration construct, then regenerate the
+      registry.
+  avoid:
+    - >-
+      Typing decision content into the decision registry. It belongs in an ADR file that
+      declares the decision. The registry holds references to decisions, never the
+      decisions themselves.
+  unless: []
+  why: >-
+    One decision in ONE ADR file is what makes the registry a navigable set with a
+    single source of truth per decision (spec 2 §6). An exact, regenerated listing still
+    cannot repair a decision scattered across files.
+  evidence:
+    - >-
+      Each architectural decision in the plan or corpus maps to exactly one ADR file
+      that declares the decision, and the registry holds only references.
+  verification:
+    - >-
+      Judged by a reviewer or LLM: whether decision content is split across ADR files,
+      duplicated, or held outside an ADR file is read from the corpus content; it is not
+      machine-checked.
+    - >-
+      The stack's automated docs check covers registry drift only; it cannot detect a
+      decision that is split or duplicated across ADR files, so an exact registry
+      listing does not clear this rule.
+    - Severity 2.
+    - >-
+      What counts as an ADR — its decisions directory, record file naming, required
+      record-header attributes and decision-declaration construct — is supplied by the
+      profile, not hardcoded by the check.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - decision record (ADR)
+          - decision registry
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - delete
+        observability: observable_now
+      - fact: change
+        values:
+          - >-
+            decision content split across ADR files, duplicated in several ADR files, or
+            held outside an ADR file
+        observability: llm_judged
+    fires:
+      - >-
+        A plan records one architectural decision across two or more ADR files (for
+        example, the choice in one and its rationale in another, or the same decision
+        restated in two ADRs).
+      - >-
+        A decision's content (choice, rationale) is written into the decision registry
+        or another non-ADR document instead of an ADR file that declares the decision.
+      - >-
+        A docs review finds an existing decision that is split or duplicated across ADR
+        files, even though the registry listing matches the ADR set exactly.
+    doesNotFire:
+      - >-
+        Several ADR files that each record a distinct decision, even when their decision
+        declarations target the same architecture node.
+      - The registry holds one reference per ADR, with no decision content.
+split_of: planner.docs.adr-registry-derived

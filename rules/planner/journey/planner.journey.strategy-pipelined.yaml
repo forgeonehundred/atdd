@@ -1,0 +1,82 @@
+rule_id: planner.journey.strategy-pipelined
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Overlap producers and consumers only with an explicit streaming protocol
+  given: >-
+    A plan execution flow with producers and consumers; pipelining is meant for
+    streaming/chunked workloads where first-result latency or memory dominates
+  when: >-
+    the planner overlaps producers and consumers through incremental artifact delivery
+  then: >-
+    Overlap them only with an explicit streaming protocol that preserves backpressure,
+    ordering, partial failure, stream completion and resource bounds.
+  prefer:
+    - >-
+      Acceptance tests that exercise slow consumers, bounded buffers, chunk order,
+      interruptions and equivalence, and that measure throughput and first-result
+      latency.
+  avoid:
+    - Treating a standard handoff between plan steps as if it defined streaming.
+    - >-
+      Planning streaming across composition-domain boundaries without new declared
+      runtime semantics (streaming internal to a single bounded unit is possible).
+    - >-
+      Inferring unimplemented orchestration behavior from this pattern, or treating it
+      as a new runtime dispatch option.
+  unless: []
+  why: >-
+    A standard handoff between plan steps does not define streaming, so overlap is only
+    sound when the protocol is explicit and its properties are preserved and tested.
+  evidence:
+    - >-
+      The plan names an explicit streaming protocol, and acceptance tests show
+      backpressure, ordering, partial failure, stream completion and resource bounds are
+      preserved.
+    - >-
+      Acceptance tests exercise slow consumers, bounded buffers, chunk order,
+      interruptions and equivalence; throughput and first-result latency are measured.
+    - >-
+      Any streaming across composition-domain boundaries is backed by new declared
+      runtime semantics.
+    - The stack's existing plan and source validators pass.
+  verification:
+    - >-
+      Guidance for agents, not independent enforcement; the stack's existing plan and
+      source validators apply.
+    - Severity 3, disposition advisory.
+  activation:
+    facts:
+      - fact: finding
+        values:
+          - >-
+            plan or work overlaps producers and consumers through incremental artifact
+            delivery
+        observability: llm_judged
+      - fact: task_term
+        values:
+          - pipelined
+          - streaming
+          - incremental artifact delivery
+          - first-result latency
+          - backpressure
+        observability: observable_now
+    fires:
+      - >-
+        A plan proposes that a consumer unit start processing chunks before the producer
+        unit finishes, to cut first-result latency.
+      - >-
+        A plan for a large chunked workload proposes streaming between producer and
+        consumer to keep memory bounded.
+      - A plan proposes streaming artifacts across composition-domain boundaries.
+    doesNotFire:
+      - >-
+        A plan uses a standard finish-to-start handoff with whole artifacts and proposes
+        no overlap.
+      - >-
+        A task mentions 'pipeline' or 'chunk' (e.g. a CI pipeline) but does not overlap
+        producers and consumers through incremental artifacts.

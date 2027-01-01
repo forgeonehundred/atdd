@@ -1,0 +1,101 @@
+rule_id: tester.routing.runtime-family
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 2
+  introduced_in: 0.1.0
+core:
+  title: Declare only an in-family runtime in a test's runtime header
+  given: A test file collected and executed by the stack's test suite
+  when: >-
+    its header declares the optional runtime field (any existing or new declaration,
+    regardless of what was edited)
+  then: >-
+    The declared runtime MUST be one of the stack's test runtime family — the runtimes
+    the suite's runner can actually execute under (profile-supplied vocabulary).
+  prefer:
+    - Declare the runtime the suite actually executes under.
+    - Or drop the runtime declaration entirely; the suite's runner is already known.
+    - >-
+      If the test genuinely belongs to a runtime outside the family, move it to the
+      suite of that runtime instead of relabelling it.
+  avoid:
+    - >-
+      Declaring a runtime outside the family on a test the suite collects — it is
+      mislabelled or filed in the wrong suite.
+    - >-
+      Restricting test runtime declarations to the source-side runtime vocabulary the
+      profile supplies (idiom.source_syntax#source_runtime_values); the test vocabulary
+      is deliberately the wider execution family of the runner.
+  unless:
+    - >-
+      The test has no runtime declaration — the field is optional for tests and absence
+      is not flagged.
+  why: >-
+    Every test file in this stack is collected and executed by the suite's runner, a
+    runtime in that family, whatever its header claims; a declaration outside the family
+    makes the gate attribute the test to a runner that never executed it.
+  evidence:
+    - >-
+      The stack's test-discipline check reports no runtime-family finding for any test
+      file collected by the suite.
+    - >-
+      Every collected test file either lacks a runtime declaration or its declared value
+      is in the profile's test runtime family.
+  verification:
+    - >-
+      Judge only test files that declare a runtime: parse the test header for the
+      runtime declaration (syntax from the profile) and skip files without the field —
+      for a test the field is optional and the runner is already known.
+    - >-
+      The allowed vocabulary is the profile's test runtime family: the runtimes the test
+      runner can actually execute under. The test-side vocabulary is deliberately wider
+      than the profile's source-side runtime vocabulary
+      (idiom.source_syntax#source_runtime_values); do not apply the source-side list to
+      test headers.
+    - >-
+      Test membership is decided by what the suite collects, not by a path glob, and the
+      check judges the current file state including unchanged existing headers — no
+      edit-history condition.
+    - >-
+      Term declared_runtime: the optional runtime declaration on a test (syntax from the
+      profile).
+    - >-
+      Per-rule enforcement: severity 2, disposition strict — fails on every finding; no
+      advisory mode and no ratchet baseline.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - test file collected and executed by the stack's test suite
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - test file whose header declares the optional runtime field
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - >-
+            runtime-family finding reported by the stack's test-discipline check on a
+            test file
+        observability: needs_new_observer
+    fires:
+      - >-
+        A test file collected by the suite declares a runtime from outside the family,
+        whether or not that file or header was touched in the current change.
+      - >-
+        Any collected test declares a runtime value outside the profile's test runtime
+        family.
+      - >-
+        The stack's test-discipline check reports a runtime-family finding on a test
+        file.
+    doesNotFire:
+      - >-
+        A test file with no runtime declaration at all (the field is optional for tests).
+      - >-
+        A test declaring any value in the test runtime family, even though non-test
+        source files are limited to the narrower source-side vocabulary.
+      - >-
+        A non-test source file's runtime declaration (governed by source-side routing
+        rules, not this one).

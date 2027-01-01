@@ -1,0 +1,101 @@
+rule_id: planner.acceptance.signal-telemetry-naming
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Declare acceptance telemetry signals as artifact-based telemetry URNs
+  given: An acceptance is being created or revised
+  when: The planner writes the acceptance and its telemetry signals
+  then: >-
+    Every acceptance declares telemetry signals (REQUIRED) named as artifact-based URNs:
+    metric telemetry:metric:{plane}:{artifact}[.{category}]:{measure}; trace
+    telemetry:trace:{plane}:{artifact}[.{category}] (no measure); log optional
+    telemetry:log:...; event telemetry:event:... or Title Case analytics name.
+  prefer:
+    - >-
+      Measures: nouns (entity) count|size|age|staleness|freshness; past-tense verbs
+      (event) latency|duration|throughput|error_rate|success_rate.
+    - "Planes: ui, ux, be, db, nw, st, tm, sc, au, fn, if."
+  avoid:
+    - >-
+      Metrics not derived from 'then' quantifiable expectations, or events not derived
+      from 'when' user actions (both MUST).
+    - >-
+      Operations or product capabilities (bounded product slices) in the URN: they MUST
+      go in signal attributes.
+    - A resource that is not a past-tense verb from the lexicon (MUST).
+    - >-
+      A measure on a trace; a measure mismatched to artifact kind; a plane/measure
+      outside the lists.
+    - An acceptance with no signals.
+  unless: []
+  why: >-
+    Artifact-based URNs give every acceptance verifiable, uniformly named telemetry;
+    operations and product capabilities in attributes keep URNs stable and
+    low-cardinality.
+  evidence:
+    - Each acceptance has at least one declared telemetry signal.
+    - >-
+      Each metric URN matches telemetry:metric:{plane}:{artifact}[.{category}]:{measure}
+      with plane and measure from the allowed lists; each trace URN matches
+      telemetry:trace:{plane}:{artifact}[.{category}] with no measure.
+    - >-
+      Every metric traces back to a quantifiable 'then' expectation and every event to a
+      'when' user action.
+    - >-
+      No URN segment names an operation or product capability; operations/capabilities
+      appear as signal attributes.
+    - The resource segment is a past-tense verb from the lexicon.
+  verification:
+    - >-
+      REQUIRED obligation: an acceptance with no declared telemetry signal, or with a
+      signal URN violating the shapes or allowed lists, is a violation, not a style
+      suggestion.
+    - >-
+      Scope: acceptance artifacts being created or revised, however the stack's role
+      assignment identifies them (file kind / path per the profile). The check does not
+      cover code-level telemetry emission or artifacts that are not acceptances.
+    - >-
+      Mechanically checkable: at least one signal per acceptance; metric/trace/log/event
+      URN shape; plane and measure drawn from the allowed lists; no measure on a trace;
+      measure matched to artifact kind (entity nouns vs past-tense event verbs); no
+      operation or product capability segment in any URN.
+    - >-
+      Not established by shape checks alone: derivation of each metric from a
+      quantifiable 'then' expectation and of each event from a 'when' user action, and
+      membership of the resource segment in the past-tense verb lexicon, are judged
+      against the acceptance's own when/then text and the lexicon held by the
+      realization.
+    - >-
+      Optional kinds: log signals are optional (telemetry:log:... when present); an
+      event may be a telemetry:event:... URN or a Title Case analytics name.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+    fires:
+      - Planner writes a new acceptance (with or without a signal section yet).
+      - >-
+        Planner revises any part of an existing acceptance, including then/when-only
+        edits.
+      - Planner revises an acceptance that is missing required telemetry signals.
+      - Planner adds or changes a metric, trace, log or event signal on an acceptance.
+    doesNotFire:
+      - >-
+        Editing a product capability (bounded product slice), plan artifact or doc
+        artifact that is not an acceptance.
+      - >-
+        Code-level implementation of telemetry emission (coder concern, not acceptance
+        authoring).
+      - Reading or reviewing acceptances without creating or revising one.

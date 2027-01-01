@@ -1,0 +1,114 @@
+rule_id: coder.telemetry.raw-string-emit
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.7.0
+core:
+  title: No undeclared raw-string telemetry names
+  given: >-
+    A non-test source file in a repository that has adopted a telemetry tracking plan
+  when: >-
+    An emit-like call — a function or method named in the stack's telemetry emit
+    vocabulary — passes an event-shaped string literal as its first argument
+  then: That string MUST be a concrete telemetry id declared in the tracking plan.
+  prefer:
+    - >-
+      Declare the event in the tracking plan first, then emit through the plan using its
+      declared id.
+    - >-
+      Once generated telemetry contracts ship, emit via the contract constant rather
+      than a raw string.
+  avoid:
+    - Emitting an undeclared event name as a raw string literal.
+    - >-
+      Hiding an undeclared name behind a computed value (a variable, an interpolated
+      expression, a contract constant) to dodge the check.
+    - >-
+      Treating this name-resolution check as proof of transaction ordering or other
+      runtime properties.
+  unless:
+    - "Test files: assertion code legitimately names events it is proving."
+    - Non-event-shaped strings (log levels, single-word keys) — some other concern.
+    - Repository has not adopted the tracking plan (inert until adoption).
+  why: >-
+    Undeclared event strings are how tracking plans rot: the string compiles, the
+    dashboard never fills, and nobody owns the difference. The registry is the list of
+    names that may be emitted.
+  evidence:
+    - >-
+      The stack's telemetry name-resolution check reports no undeclared event-shaped
+      string literal as first argument of an emit-like call in non-test source.
+    - >-
+      Every event-shaped literal emitted resolves to a declared concrete telemetry id in
+      the tracking plan.
+  verification:
+    - >-
+      Strict disposition: fails on every finding; there is no advisory mode and no
+      ratchet baseline. Severity 3.
+    - >-
+      Only calls from the emit vocabulary whose first argument is a literal string are
+      checked; the vocabulary is matched both as a bare function call and as a method
+      call, per the profile's emit idiom.
+    - >-
+      Calls with computed first arguments (variables, interpolated expressions, contract
+      constants) are invisible to this check by design.
+    - >-
+      Which strings count as event-shaped is decided by the stack's event-shape
+      classifier; non-event strings (log levels, single-word keys) never trigger and are
+      some other concern.
+    - >-
+      Resolution target: the declared concrete telemetry ids of the tracking plan
+      (registry), placed per the profile's telemetry-declaration location. A declared id
+      passed as a raw string passes today; once generated contracts ship, emitting even
+      a declared id by string is the drift the contract exists to prevent, and the rule
+      tightens with it.
+    - >-
+      Name-resolution check only: it does not attempt to prove transaction ordering or
+      any other runtime property.
+    - >-
+      Test files are excluded; the exact path/file-kind classification is owned by the
+      checker, not by profile data. Scope is every qualifying call in the repository,
+      not only changed ones. The rule is inert until the repository adopts the telemetry
+      tracking plan.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - source (non-test)
+        observability: observable_now
+      - fact: finding
+        values:
+          - >-
+            emit-like call with an event-shaped string-literal first argument that is
+            not a declared concrete telemetry id
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - repository has adopted the telemetry tracking plan
+        observability: needs_new_observer
+    fires:
+      - >-
+        Any non-test source file (existing or newly written) contains an emit-like call
+        whose first argument is an event-shaped string literal that is not a declared
+        telemetry id in the tracking plan.
+      - >-
+        A call on the emit vocabulary (function or method) passes an event-shaped
+        literal for which no matching item exists in the plan.
+      - >-
+        A previously declared item is removed from the registry while a raw-string emit
+        of its id remains in source.
+    doesNotFire:
+      - The emit-like call is in a test file asserting on the event it proves.
+      - >-
+        The first argument is a non-event-shaped string such as a log level or a single
+        lowercase key.
+      - >-
+        The first argument is computed (variable, interpolated expression, contract
+        constant) — invisible to this check by design.
+      - >-
+        The repository has not adopted the telemetry plan (rule is inert until adoption).
+      - >-
+        The string literal is a declared concrete telemetry id (passes today, until
+        generated contracts ship).

@@ -1,0 +1,79 @@
+rule_id: planner.journey.strategy-reference-follow-declared
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: "Default to reference execution: follow declared routes and continuations"
+  given: A journey declares flow router routes and user/system flow continuations.
+  when: You plan or document how the journey executes.
+  then: >-
+    Follow the declared routes and user/system flow continuations without additional
+    scheduling or speculative transformations.
+  prefer:
+    - >-
+      Choose reference execution when ordering matters, the workload is small, behavior
+      must be reproduced, or performance evidence does not justify an alternative.
+    - Treat reference execution as the default, not a mandated slow path.
+  avoid:
+    - >-
+      Planning reference execution as a new dispatch option in the engine that executes
+      journeys.
+    - Inferring unimplemented orchestration behavior from this pattern.
+  unless: []
+  why: >-
+    Reference execution is the default strategy, and it is what the current single-route
+    continuation model supports.
+  evidence:
+    - >-
+      The plan artifact's execution steps follow the declared routes and user/system
+      flow continuations, with no added scheduling or speculative transformation.
+    - Existing plan and source validators pass.
+  verification:
+    - >-
+      Severity 3, disposition advisory: guidance only — not independent enforcement, and
+      not a new execution-dispatch option.
+    - >-
+      The realization's existing plan and source validators apply; this convention adds
+      no independent check of its own.
+    - >-
+      Boundary: reference execution is what the current single-route continuation model
+      supports; unimplemented orchestration behavior cannot be inferred from this
+      pattern.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - journey
+          - flow router route
+          - user/system flow continuation
+          - execution strategy
+          - reference execution
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan artifact
+        observability: observable_now
+      - fact: task_term
+        values:
+          - order-sensitive
+          - small workload
+          - reproduce behavior
+        observability: llm_judged
+    fires:
+      - >-
+        A plan artifact describes how a journey executes its declared routes and
+        user/system flow continuations.
+      - >-
+        A planner considers adding scheduling, reordering or speculative transformations
+        to a journey.
+      - A journey is order-sensitive, has a small workload, or must reproduce behavior.
+    doesNotFire:
+      - The task does not involve journey execution, routes or continuations.
+      - >-
+        Parallelism, batching or performance is mentioned with no journey, route or
+        continuation context.
+      - Pure wording fix that does not describe or change how a journey executes.
+split_of: planner.journey.strategy-reference

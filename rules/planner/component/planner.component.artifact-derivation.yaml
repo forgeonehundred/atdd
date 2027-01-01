@@ -1,0 +1,131 @@
+rule_id: planner.component.artifact-derivation
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Derive component names from the artifact resource plus a capability suffix
+  given: >-
+    A planned component handles an artifact whose resource segment and type are known,
+    even if the full artifact URN is not yet final.
+  when: The planner names the component or writes its component URN.
+  then: >-
+    Name the component as the PascalCase form of the artifact resource plus a capability
+    suffix chosen by the artifact type and the component's responsibility.
+  prefer:
+    - >-
+      Normalise the resource to PascalCase first (splitting the resource on its
+      separators and capitalising each segment), then append the suffix.
+    - >-
+      Suffix catalogs by artifact type: events (past-tense resources) take
+      Publisher/Emitter/Broadcaster; states (adjective resources) take
+      Tracker/Monitor/Manager; data (noun resources) take
+      Provider/Handler/Processor/Maker; configs take Configurator/Builder/Initializer.
+    - >-
+      An artifact-derived stem that qualifies or replaces the literal resource is
+      acceptable, for example a stem that prefixes the artifact's aspect or uses the
+      aspect alone; the reference does not reconcile this with the literal rule, so
+      traceability to the artifact is the binding requirement.
+    - >-
+      One artifact may fan out to several components across sides and layer roles; a
+      responsibility suffix outside the per-type catalogs is acceptable for its matching
+      responsibility (Display for presentation, Validator for validation, Persister for
+      persistence), alongside a catalog suffix such as Maker at the domain role.
+    - Let the name describe the capability to handle the artifact.
+  avoid:
+    - Names that are not PascalCase.
+    - A suffix unrelated to the artifact type.
+    - Names not traceable to the handled artifact.
+  unless: []
+  why: >-
+    Mechanical derivation from the artifact resource keeps component names predictable
+    and traceable to the artifact they handle, while the type-driven suffix encodes the
+    component's capability.
+  evidence:
+    - >-
+      For each planned component, the reviewer identifies the handled artifact, takes
+      its resource segment, and confirms the name starts with the PascalCase resource or
+      an artifact-derived stem traceable to the artifact.
+    - >-
+      The suffix is in the catalog for the artifact's type, or is an accepted
+      responsibility suffix for the matching responsibility (Display for presentation,
+      Validator for validation, Persister for persistence); a suffix contradicting the
+      artifact type fails.
+    - >-
+      The component name is PascalCase and is reused verbatim in the component URN,
+      whose shape the profile defines.
+  verification:
+    - >-
+      No automated implementation exists; verification is reviewer-based per the
+      evidence items, and any automated name/suffix check would be new.
+    - >-
+      A future check needs a diff-level observer over plan artifacts that extracts
+      new/renamed component names and the artifact resource and type they handle; no
+      such observer exists yet.
+    - >-
+      The check identifies the artifact's resource segment per the stack's artifact-URN
+      identifier grammar (profile: urn.grammar#artifact_resource), and confirms the name
+      is the PascalCase resource or an artifact-traceable stem.
+    - >-
+      The check accepts per-type catalog suffixes plus the established responsibility
+      suffixes for their matching responsibilities, and flags non-PascalCase names and
+      suffixes that contradict the artifact type.
+    - >-
+      When the artifact type is not explicit, it may be inferred from the resource's
+      form: past-tense resources suggest events, adjective resources states, noun
+      resources data, and configuration-like resources configs.
+    - >-
+      The check does not cover naming the artifact itself (a separate, prerequisite
+      convention) and does not apply to unplanned code-level names such as internal
+      helpers, variables or test files; it applies during planning to plan artifacts,
+      not while coding.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - component
+          - component name
+          - component URN
+          - artifact
+          - resource
+        observability: observable_now
+      - fact: operation
+        values:
+          - plan
+          - author-capability
+          - author-feature
+          - declare-component
+        observability: observable_now
+      - fact: change
+        values:
+          - component declaration or component URN added/renamed in a plan artifact
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - component name not PascalCase
+          - component name stem not traceable to the handled artifact
+          - suffix contradicts artifact type
+        observability: needs_new_observer
+      - fact: phase
+        values:
+          - planning
+        observability: llm_judged
+    fires:
+      - >-
+        Planner declares a new component that handles an event artifact and must choose
+        its name.
+      - >-
+        Planner names a component from an artifact resource and type before the full
+        artifact URN is finalised.
+      - >-
+        Planner writes a component URN for a component handling a state, data or config
+        artifact.
+      - Planner renames a component whose handled artifact resource is known.
+    doesNotFire:
+      - >-
+        Naming the artifact itself (the artifact naming pattern is a separate,
+        prerequisite convention).
+      - >-
+        Planning work that declares no components (for example editing acceptance prose
+        only).
+      - >-
+        Naming internal helpers, variables or test files that are not planned components.

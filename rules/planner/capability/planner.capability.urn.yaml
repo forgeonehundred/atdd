@@ -1,0 +1,125 @@
+rule_id: planner.capability.urn
+kind: rule
+status: active
+metadata:
+  disposition: documentation-only
+  severity: 3
+  introduced_in: 1.67.0
+core:
+  title: >-
+    Give every product capability a declared, stable URN and its documented product
+    capability directory layout
+  given: >-
+    The change creates or modifies a product capability, meaning its defining manifest
+    or its own file set, wherever it is located. Files that merely mention a product
+    capability do not count.
+  when: >-
+    The planner creates, edits, renames, moves or reorganises that product capability.
+  then: >-
+    The product capability declares a stable URN, and that URN does not change when the
+    product capability is edited, renamed or moved.
+  prefer:
+    - Keep a product capability's existing URN when you edit, rename or move it.
+    - >-
+      Give a new product capability a URN in the grammar defined by
+      planner.capability.urn-naming.
+    - >-
+      Place every product capability under the product capability directory given by the
+      profile's capability-directory pattern, with the documented product capability
+      file layout. This placement is required by the same statement as the URN
+      obligation and is a mandatory part of this rule. Derive the product capability's
+      directory name (its slug) as planner.capability.logical-vs-filesystem-naming
+      specifies.
+  avoid:
+    - >-
+      A product capability with no declared URN, or with a URN derived from something
+      that changes over time.
+    - Rewriting a product capability's URN as part of other edits.
+    - >-
+      A product capability that lives outside the product capability directory given by
+      the profile, or whose file set departs from the documented layout.
+  unless: []
+  why: >-
+    User/system flows and components refer to a product capability by its URN, and the
+    URN must resolve to a real product capability at a predictable location. A missing
+    or changing URN, or a misplaced product capability, breaks those references.
+  evidence:
+    - >-
+      Each product capability touched by the change declares exactly one URN (in its
+      defining manifest), and for an existing product capability that URN is the same
+      before and after the change.
+    - >-
+      Each product capability touched by the change lives under the product capability
+      directory given by the profile, and its file set matches the documented layout.
+      This is a mandatory part of this rule.
+  verification:
+    - >-
+      Disposition: documentation-only, severity 3. This is a review guideline, not a
+      strict gate; a reviewer confirms compliance by inspection, and no automated gate
+      is implied.
+    - >-
+      Unit of check: the product capability, not each associated file. A product
+      capability is identified by its defining manifest, the file that declares the
+      product capability. Check the URN once per product capability on that definition,
+      and check the layout on the product capability's own file set. Do not treat docs,
+      user/system flows or components that only reference a product capability URN as
+      product capabilities.
+    - >-
+      The plan root is a discovery hint only and must never restrict detection: a
+      product capability definition found outside the expected product capability
+      directory is still found and reported as a layout violation. Identification is
+      content-based and works wherever the definition sits.
+    - >-
+      Observability gaps: a classifier for product capability definitions is needed, and
+      until one exists an LLM judges; a diff-level observer is needed to compare the
+      declared URN before and after a change and to compare the product capability's
+      file set with the documented layout, and until it exists an LLM judges.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - product capability definition (the file that defines it, typically its
+            manifest)
+          - file of a product capability's own file set
+        observability: needs_new_observer
+      - fact: operation
+        values:
+          - create
+          - edit
+          - rename
+          - move
+          - delete
+        observability: observable_now
+      - fact: change
+        values:
+          - product capability created
+          - product capability URN declared, changed or removed
+          - product capability's own files added, removed or relocated
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - product capability
+          - product capability urn
+          - product capability layout
+        observability: observable_now
+    fires:
+      - A planner creates a new product capability, wherever its definition is placed.
+      - >-
+        A planner edits, renames or moves an existing product capability, or edits its
+        declared URN.
+      - >-
+        A planner adds, removes or relocates files of a product capability's own file
+        set. This includes a layout-only change.
+      - >-
+        A product capability definition is found outside the product capability
+        directory given by the profile.
+      - A product capability definition has no declared URN.
+    doesNotFire:
+      - >-
+        A file only describes or references a product capability, for example a doc,
+        user/system flow or component that cites a product capability URN, and no
+        product capability definition or product capability file set is created, moved
+        or modified.
+      - >-
+        The change touches only non-capability artifacts, such as source code, tests, or
+        plan artifacts that define no product capability.

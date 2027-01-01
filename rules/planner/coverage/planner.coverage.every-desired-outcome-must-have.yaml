@@ -1,0 +1,98 @@
+rule_id: planner.coverage.every-desired-outcome-must-have
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Give every non-draft DESIRED OUTCOME at least one acceptance
+  given: >-
+    A plan contains a DESIRED OUTCOME whose status is not draft and that is not on the
+    rule's allow-list of DESIRED OUTCOMES without acceptances
+  when: >-
+    DESIRED OUTCOME acceptance coverage is checked or reviewed (any existing or new
+    DESIRED OUTCOME in the plan, regardless of what the current change touches)
+  then: The DESIRED OUTCOME must have at least one acceptance criterion linked to it.
+  prefer:
+    - >-
+      Write at least one acceptance for each DESIRED OUTCOME in the same change that
+      adds the DESIRED OUTCOME or moves it out of draft.
+    - >-
+      Keep a DESIRED OUTCOME in draft status until at least one acceptance exists for it.
+  avoid:
+    - Moving a DESIRED OUTCOME out of draft before any acceptance exists for it.
+    - Removing the last acceptance linked to a non-draft DESIRED OUTCOME.
+    - >-
+      Attaching a placeholder or empty acceptance just to satisfy the count (gaming the
+      metric).
+    - >-
+      Putting a DESIRED OUTCOME on the rule's allow-list of DESIRED OUTCOMES without
+      acceptances, or setting it back to draft, just to silence the check.
+  unless:
+    - The DESIRED OUTCOME has draft status.
+    - >-
+      The DESIRED OUTCOME is on the rule's allow-list of DESIRED OUTCOMES without
+      acceptances.
+  why: >-
+    Acceptance coverage requires every non-draft DESIRED OUTCOME to carry at least one
+    acceptance; a DESIRED OUTCOME without one has no acceptance to verify it against.
+  evidence:
+    - >-
+      The coverage validator finds zero non-draft DESIRED OUTCOMES without at least one
+      linked acceptance, after excluding the DESIRED OUTCOMES on the rule's allow-list
+      of DESIRED OUTCOMES without acceptances.
+    - >-
+      A reviewer confirms each non-draft, non-allow-listed DESIRED OUTCOME in the plan
+      links to at least one acceptance.
+  verification:
+    - >-
+      For each DESIRED OUTCOME in the plan (existing or new, not only changed ones): if
+      its status is draft, skip; if its id is on the rule's allow-list of DESIRED
+      OUTCOMES without acceptances, skip; otherwise count the acceptances linked to it
+      and flag the DESIRED OUTCOME when the count is < 1 (threshold: at least one).
+    - >-
+      The scan covers every plan that declares DESIRED OUTCOMES, whether or not the
+      current change touches it; findings include pre-existing violations found during
+      unrelated work.
+    - "Severity 3. Disposition: strict — the rule fails on every finding."
+    - >-
+      The check only counts linked acceptances; it does not judge acceptance quality,
+      which is governed by other planner acceptance conventions.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - desired outcome
+          - acceptance
+          - capability_plan
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - desired_outcome_with_zero_linked_acceptances
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan contains a non-draft DESIRED OUTCOME that is not on the rule's allow-list
+        of DESIRED OUTCOMES without acceptances and has no linked acceptance, including
+        a pre-existing one discovered while doing unrelated work (code/test-only changes
+        included).
+      - >-
+        Planner adds a non-draft DESIRED OUTCOME that is not on the allow-list and
+        attaches no acceptance.
+      - >-
+        Planner changes a DESIRED OUTCOME that is not on the allow-list from draft to a
+        non-draft status while it has no acceptance.
+      - >-
+        Planner deletes the last acceptance linked to a non-draft DESIRED OUTCOME that
+        is not on the allow-list.
+      - >-
+        The coverage check reports a non-draft DESIRED OUTCOME with zero acceptances
+        that is not on the allow-list.
+    doesNotFire:
+      - DESIRED OUTCOME has draft status, even with no acceptance.
+      - >-
+        DESIRED OUTCOME is on the rule's allow-list of DESIRED OUTCOMES without
+        acceptances, even with no acceptance.
+      - >-
+        Every non-draft, non-allow-listed DESIRED OUTCOME in the plan already has at
+        least one linked acceptance.

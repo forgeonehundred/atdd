@@ -1,0 +1,83 @@
+rule_id: planner.user-system-flow.variation-strategies
+kind: family
+status: active
+metadata: {}
+core:
+  title: >-
+    Create user/system flow variations within a theme by mode, complexity, persona, or
+    phase
+  given: >-
+    A plan-artifact author is defining or revising user/system flow variations for a
+    theme (new or existing).
+  when: Creating or revising those user/system flow variations.
+  then: >-
+    Create the user/system flow variations within the theme by mode, complexity,
+    persona, or phase.
+  prefer:
+    - "By mode: the variations of a theme differ in the interaction mode they exercise."
+    - >-
+      By complexity: the variations differ in the complexity or scope of the scenario
+      they cover.
+    - "By persona: the variations differ in the persona or actor they serve."
+    - "By phase: the variations differ in the lifecycle phase they address."
+  avoid: []
+  unless: []
+  why: >-
+    The source states no rationale; the four strategies are the canonical ways to vary
+    user/system flows within a theme.
+  evidence:
+    - >-
+      A reviewer can relate each user/system flow variation under a theme to one of the
+      four strategies: mode, complexity, persona, or phase (by_mode, by_complexity,
+      by_persona, by_phase).
+  verification:
+    - >-
+      Verification is grounded in the convention's variation-strategy mapping, which
+      pairs each strategy (by_mode, by_complexity, by_persona, by_phase) with an example
+      (strategy -> example); a variation conforms when it can be related to one of the
+      four strategies.
+    - >-
+      Examples are illustrative only: the rule imposes no identifier grammar and no
+      exclusivity of one strategy per variation.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - user/system flow
+        observability: observable_now
+      - fact: operation
+        values:
+          - create
+          - edit
+        observability: observable_now
+      - fact: change
+        values:
+          - user/system flow variation added or revised (with a new or existing theme)
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - user/system flow
+          - variation
+          - theme
+        observability: llm_judged
+    fires:
+      - >-
+        A plan-artifact author defines a new theme together with its user/system flow
+        variations.
+      - >-
+        A plan-artifact author adds a user/system flow variation under an existing theme.
+      - >-
+        A plan-artifact author revises how an existing user/system flow variation is
+        varied (its mode, complexity, persona, or phase) without adding a new
+        user/system flow id.
+    doesNotFire:
+      - >-
+        Editing code, tests, or docs that do not define or revise user/system flow
+        variations.
+      - >-
+        Editing user/system flow content unrelated to how variations are created (for
+        example fixing a typo in a step description).

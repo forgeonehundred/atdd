@@ -1,0 +1,111 @@
+rule_id: planner.plan.session-lifecycle
+kind: policy
+status: active
+metadata: {}
+core:
+  title: Advance plan-session stages only through their exit gates
+  given: >-
+    A plan session (a gated decomposition session started by the stack's plan command)
+    runs the stages Intent -> Attach -> Compose -> Ratify, then author -> verify ->
+    modify.
+  when: The planner is about to move the session to the next stage.
+  then: >-
+    Advance only when the current stage's exit state holds: Intent = the main job is
+    kept; Attach = the sources and the state of the plan-artifact root are captured;
+    Compose = the candidate decomposition is convention-shaped; Ratify = the operator
+    has locked the decomposition.
+  prefer:
+    - Talk freely within a stage; the gate defines only the exit state, not a script.
+    - "Backtrack when useful: a pivot may reopen an earlier stage."
+    - Name stages by what the operator is deciding, not by what the tool is doing.
+  avoid:
+    - >-
+      Authoring anything before the Ratify gate; Ratify is the
+      conversational-to-deterministic boundary, enforced by the companion
+      confirm-before-author rule.
+    - >-
+      Treating the session stages and the job steps of the plan artifact as one system
+      or one vocabulary; job steps are owned by the job-steps convention.
+    - Advancing a stage when its exit state does not hold.
+  unless: []
+  why: >-
+    Gating on exit state keeps the decomposition dialogue flexible while guaranteeing
+    nothing deterministic is authored until the operator has ratified a
+    convention-shaped decomposition.
+  evidence:
+    - >-
+      The session record shows, for each forward stage transition, that the exit state
+      held: main job kept, sources and plan-artifact-root state captured,
+      convention-shaped candidate decomposition, operator lock.
+    - No authored plan artifact predates the operator's Ratify lock.
+    - >-
+      Reopening an earlier stage after a pivot is permitted and is not counted as a
+      violation; it is optional, not required.
+  verification:
+    - >-
+      Scope: the fixed stage order Intent -> Attach -> Compose -> Ratify, then author ->
+      verify -> modify; a forward stage transition is compliant only when the exited
+      stage's exit state held.
+    - >-
+      Gates are exit states, not scripts: free dialogue within a stage and backtracking
+      (a pivot reopening an earlier stage) are permitted behavior and never violations;
+      the ratification gate is the conversational-to-deterministic boundary, and nothing
+      deterministic may be authored before it.
+    - >-
+      The ratification gate's authoring prohibition is owned by a companion
+      confirm-before-author rule, not by a rule named after the stage; do not expect a
+      rule named after Ratify.
+    - >-
+      Session-stage names and the plan artifact's job-step names are separate
+      vocabularies owned by different conventions; a check must not match one vocabulary
+      against the other.
+    - >-
+      Knowing the current stage and whether its exit state holds requires a
+      session-state observer, which this rule does not itself provide; only the
+      advancement obligation is scoped to stage transitions, so within-stage dialogue is
+      not judged as advancement.
+  activation:
+    facts:
+      - fact: operation
+        values:
+          - plan command
+        observability: observable_now
+      - fact: phase
+        values:
+          - Intent
+          - Attach
+          - Compose
+          - Ratify
+          - author
+          - verify
+          - modify
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - plan
+          - decompose
+          - decomposition
+          - session stage
+          - job step
+        observability: llm_judged
+    fires:
+      - >-
+        Any point in a plan session, including free dialogue within a stage (stage
+        naming and vocabulary separation still apply).
+      - >-
+        A plan session is about to move from Intent to Attach, Attach to Compose,
+        Compose to Ratify, or Ratify to authoring.
+      - >-
+        The planner is about to author plan artifacts before the operator has locked the
+        decomposition.
+      - >-
+        The operator pivots mid-session and the planner considers returning to an
+        earlier stage.
+      - >-
+        The planner names or describes session stages, or refers to the plan artifact's
+        job steps, during the session.
+    doesNotFire:
+      - >-
+        Authoring or reviewing the plan artifact's job steps under the job-steps
+        convention outside any plan session.
+      - Work that is not part of a plan decomposition session.

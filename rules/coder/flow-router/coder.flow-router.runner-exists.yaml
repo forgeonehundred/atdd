@@ -1,0 +1,99 @@
+rule_id: coder.flow-router.runner-exists
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 4
+  introduced_in: 0.1.0
+core:
+  title: >-
+    Ship a route-control runner with its user/system-flow-resolution entry point when
+    the journey map declares flow router routes
+  given: >-
+    The consumer's composition root declares, in its action-to-route mapping (the
+    journey map), at least one flow router route - a guarded-route value rather than a
+    direct user/system flow reference
+  when: the consumer is changed or checked (any file, whenever the route was added)
+  then: >-
+    Ship a route-control runner as a scanned source file in the tree the profile
+    designates for it, exposing the user/system-flow-resolution entry point.
+  prefer:
+    - >-
+      Ship one runner component whose construction accepts a reference to the route
+      definitions and whose entry point accepts the action, its inputs and optional
+      state, and returns a resolution.
+    - >-
+      The entry point evaluates guarded routes, resolves exactly one admissible
+      user/system flow, then delegates execution to the user/system flow runner.
+  avoid:
+    - Flow router routes in the journey map with no route-control runner at all.
+    - A route-control runner without the user/system-flow-resolution entry point.
+    - >-
+      A runner outside the designated tree, or present only in excluded
+      generated/vendored trees (never scanned).
+  unless:
+    - >-
+      Pure direct-train consumer: no flow router route in the journey map and no
+      route-control runner.
+  why: >-
+    A flow router is executable only as a route-control component: its entry point
+    evaluates guarded routes and picks one admissible user/system flow before
+    delegation, so without it declared routes cannot run.
+  evidence:
+    - >-
+      If any journey-map value in the composition root is a flow router route, a
+      route-control runner exists in a scanned source file of the designated tree and
+      declares the user/system-flow-resolution entry point.
+  verification:
+    - >-
+      Standing repository-state check: evaluated on the current repository state, not
+      only on newly added routes, and it applies whichever file changed.
+    - >-
+      Flag when a flow router route is declared in the journey map but no route-control
+      runner is shipped in the designated tree, or the runner lacks the
+      user/system-flow-resolution entry point; compliance is shown by the stack's check
+      for this rule reporting no finding.
+    - >-
+      An eligible runner is a scanned source file of the tree the profile designates for
+      it: the profile supplies the journey-map idiom, the runner component and its tree,
+      the scanned source file suffix and the excluded trees; which files are inspected
+      and how the journey map, the runner and the entry point are recognized is the
+      per-stack detector's concern.
+    - >-
+      Never scan the profile's excluded generated/vendored trees; a runner found only
+      there does not satisfy the rule.
+    - >-
+      Do not flag a pure direct-train consumer: no flow router route in the journey map
+      and no route-control runner.
+    - "Severity 4, disposition strict: a finding is not suppressible and fails CI."
+  activation:
+    facts:
+      - fact: role
+        values:
+          - composition_root
+        observability: observable_now
+      - fact: finding
+        values:
+          - journey_map_declares_flow_router_route
+        observability: needs_new_observer
+    fires:
+      - >-
+        The journey map currently contains a flow router route and no route-control
+        runner exists in the designated tree - including a pre-existing violation and a
+        change touching only the composition root.
+      - >-
+        A flow router route is declared, a route-control runner exists, but it exposes
+        no user/system-flow-resolution entry point.
+      - A change introduces a new flow router route into the journey map.
+      - >-
+        A flow router route is declared and the only route-control runner lives in an
+        excluded generated/vendored tree: excluded files never count as an eligible
+        runner, so the rule still fires.
+    doesNotFire:
+      - >-
+        A pure direct-train consumer: every journey-map value is a direct user/system
+        flow reference and no route-control runner exists.
+      - >-
+        Scan exclusion: files in the profile's excluded generated/vendored trees are
+        never scanned and never count as an eligible runner (this does not exempt a
+        declared flow router route that lacks an eligible runner).

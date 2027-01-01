@@ -1,0 +1,91 @@
+rule_id: planner.integrity.schema
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Keep every plan artifact valid against the schema shipped for its kind
+  given: >-
+    A recognized plan artifact (a kind listed by the profile) outside the never-scanned
+    vendored/generated trees — new, edited or already present
+  when: >-
+    The planner authors or edits plan artifacts, or plan validation runs over the
+    repository
+  then: Every such artifact satisfies the schema shipped for its kind.
+  prefer:
+    - Correct the field the finding names, as the schema requires.
+    - >-
+      Check the schema shipped for the artifact's kind before adding or renaming fields.
+  avoid:
+    - >-
+      Leaving a schema violation in place on the assumption that downstream rules will
+      tolerate it — they assume the schema shape and break silently.
+    - Editing or loosening the shipped schema to make an artifact pass.
+  unless:
+    - >-
+      Vendored and generated trees are never scanned — exactly the trees fixed by this
+      check's own exclusion classification (see verification), not the stack-wide
+      never-scanned union.
+  why: >-
+    The schemas are the shape every other rule assumes. An artifact that breaks its
+    schema breaks those assumptions silently.
+  evidence:
+    - >-
+      The schema validation check, run over all recognized plan artifacts in the
+      repository (not only changed ones), reports no schema violations — neither under
+      this catch-all rule nor under the canonical rule a violation is routed to.
+    - Each finding is fixed by correcting the named field as the schema requires.
+  verification:
+    - >-
+      Validate every recognized plan artifact against the schema shipped for its kind,
+      regardless of whether it changed.
+    - >-
+      Routing decides attribution only: a violation that belongs to a canonical rule is
+      reported under that rule; every other violation is reported under this rule
+      (catch-all). Either way the artifact is still required to conform.
+    - >-
+      Never scan vendored and generated trees. The exact exclusion classification is
+      owned by this check and fixed in the realization's verification, not taken from
+      the stack-wide never-scanned union (profile:roots.excluded): the union's
+      additional entries are not silently inherited by this rule, and the check's exact
+      fixed list is this rule's complete exclusion boundary — no discretionary further
+      exclusions, so every recognized plan artifact outside that exact list is
+      validated.
+    - >-
+      Schema validation operates on a parsed document, so parsing runs first; a parse
+      failure is not an exemption from schema conformity — the artifact must both parse
+      and conform.
+    - >-
+      Severity 3; strict disposition: fails on every finding, no advisory mode, no
+      ratchet baseline.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - <profile:roles.plan_artifact.kinds>
+        observability: observable_now
+      - fact: finding
+        values:
+          - schema_violation
+        observability: needs_new_observer
+    fires:
+      - >-
+        A planner creates or edits a plan artifact of any recognized kind (including a
+        plan artifact with its acceptances).
+      - >-
+        Plan validation runs over a repository containing existing, unchanged recognized
+        plan artifacts.
+      - >-
+        A recognized plan artifact fails its schema, including violations that are
+        reported under a canonical rule.
+    doesNotFire:
+      - >-
+        Files inside the vendored/generated trees this check never scans (its exact,
+        realization-fixed classification).
+      - Files that are not a recognized plan artifact kind.

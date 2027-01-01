@@ -1,0 +1,59 @@
+rule_id: planner.journey.strategy-reference-baseline-before-speed-claim
+kind: pattern
+status: active
+metadata:
+  disposition: advisory
+  severity: 3
+  introduced_in: 0.1.0
+core:
+  title: Gather baseline measurements before claiming an alternative is faster
+  given: A plan artifact considers a non-reference execution strategy for a journey.
+  when: You claim that strategy is faster.
+  then: Gather baseline measurements before you claim another strategy is faster.
+  prefer: []
+  avoid:
+    - Claiming another strategy is faster without baseline measurements.
+  unless: []
+  why: >-
+    Reference execution is the default, not a mandated slow path; it stays the choice
+    when performance evidence does not justify an alternative.
+  evidence:
+    - Baseline measurements were gathered before the speed claim was made.
+  verification:
+    - >-
+      Advisory boundary: this is guidance for agents, not independent enforcement;
+      existing plan and source validators still apply, and a finding does not introduce
+      new runtime dispatch behavior.
+    - >-
+      Severity 3, disposition advisory: a finding surfaces as advice and does not fail
+      the run.
+    - >-
+      Detecting the speed claim needs a new observer over plan artifacts and diffs;
+      until the stack provides one, the change fact is judged by an LLM.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - journey
+          - flow router route
+          - user/system flow continuation
+          - execution strategy
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - plan_artifact
+          - acceptance_test
+        observability: observable_now
+      - fact: change
+        values:
+          - claim that a non-reference journey strategy is faster
+        observability: needs_new_observer
+    fires:
+      - >-
+        A plan or doc proposes a non-reference strategy for a journey and says it is
+        faster.
+      - A planner argues for leaving reference execution on performance grounds.
+    doesNotFire:
+      - The plan keeps reference execution and makes no speed claim.
+      - A performance claim with no journey, route or continuation context.
+split_of: planner.journey.strategy-reference

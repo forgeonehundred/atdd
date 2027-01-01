@@ -1,0 +1,94 @@
+rule_id: planner.user-system-flow.flow-router-payload-contract-body-required
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 3
+core:
+  title: Back every referenced payload contract with a schema body
+  given: >-
+    A plan artifact of the kind whose messages reference payload contract identities
+    (any such plan artifact, regardless of author or whether the reference changed).
+  when: The plan artifact is validated at CONFIRM, where this check is confirm-blocking.
+  then: >-
+    Ensure every payload contract identity referenced by a plan artifact message
+    resolves to a contract schema body on disk.
+  prefer:
+    - >-
+      Plan the contract schema body at the expected location for that contract early, so
+      the reference resolves before CONFIRM runs.
+  avoid:
+    - >-
+      Referencing a payload contract identity in a plan artifact message that has no
+      schema body on disk (a name-only contract).
+    - >-
+      Treating an existing file at the expected location as sufficient when it does not
+      hold the contract's schema body.
+    - >-
+      Silencing the finding by removing or loosening the payload contract reference
+      instead of providing the schema body.
+  unless: []
+  why: >-
+    A plan artifact message is only a usable contract if its payload identity resolves
+    to a concrete schema body; a dangling contract reference cannot be validated or
+    implemented against.
+  evidence:
+    - >-
+      For each plan artifact message with a payload contract identity, the identity
+      resolves to a contract schema body on disk at the expected location (file
+      existence alone is not sufficient).
+    - >-
+      The stack's resolution check reports no findings at CONFIRM; any failure names the
+      plan artifact, the message, the referenced contract, and the expected schema
+      location.
+  verification:
+    - >-
+      Enforced by the stack's plan-artifact resolution check: it reads each
+      contract-specifying plan artifact, resolves every payload contract identity
+      referenced by its messages, and requires a contract schema body at the expected
+      location; a file that exists but does not hold that contract's schema body still
+      fails.
+    - >-
+      Runs in the confirmation phase (CONFIRM) and is confirm-blocking; it covers every
+      referenced payload contract in the artifact, changed or unchanged.
+    - Severity 3; disposition strict.
+    - >-
+      A failure identifies the plan artifact, the message, the referenced contract, and
+      the expected schema location; the exact finding field names are the realization's.
+    - >-
+      The mapping from a payload contract identity to its expected schema location is
+      owned by the stack's realization (its resolution check defines the expected path);
+      the core does not pin it.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - the plan artifact kind whose messages declare payload contract identities
+        observability: observable_now
+      - fact: phase
+        values:
+          - CONFIRM
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - payload contract identity does not resolve to a contract schema body on disk
+        observability: needs_new_observer
+    fires:
+      - >-
+        At CONFIRM, a plan artifact message references a payload contract identity whose
+        expected schema location has no file on disk.
+      - >-
+        At CONFIRM, a plan artifact message references a payload contract identity whose
+        expected schema location exists but does not contain a contract schema body for
+        that contract.
+      - >-
+        At CONFIRM, a long-standing, unchanged plan artifact message still references a
+        contract that resolves to no schema body.
+    doesNotFire:
+      - >-
+        At CONFIRM, every payload contract identity referenced by plan artifact messages
+        resolves to a contract schema body on disk.
+      - Artifacts that are not the contract-specifying plan artifact kind.
+      - >-
+        A plan artifact message that references no payload contract identity (payload
+        typing is a separate convention).

@@ -1,0 +1,114 @@
+rule_id: planner.interface.ownership-rules
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Give each artifact one producing component; consumers reference its contract
+  given: >-
+    A plan declares component interfaces with producing and consuming artifact entries
+  when: The planner adds or changes a producing or consuming entry for an artifact
+  then: >-
+    Declare each artifact as produced by exactly one component, which generates (owns)
+    its contract; every other component using the artifact declares it as consumed and
+    references that existing contract instead of generating its own.
+  prefer:
+    - >-
+      A producing entry names the artifact, its destination, and (optionally) the path
+      of the contract it generates
+    - >-
+      A consuming entry uses the same artifact name, names the producing component, and
+      (if given) repeats the producer's contract path
+    - >-
+      The contract path field is optional on every entry but recommended; newly added
+      components should carry explicit contract references
+  avoid:
+    - Two components declaring the same artifact as produced (split ownership)
+    - >-
+      A consumer generating or redefining its own contract for an artifact another
+      component produces
+    - Consuming an artifact that no component produces (orphan)
+  unless:
+    - >-
+      Any entry may omit the contract field (it is not required, for backward
+      compatibility); existing components keep working with implicit contracts
+  why: >-
+    Single-producer ownership with consumers referencing the same contract makes
+    bidirectional producer/consumer coverage and orphan detection possible.
+  evidence:
+    - >-
+      For every artifact, exactly one component lists it as produced; where that
+      producing entry carries a contract path, it points to the generated contract
+      (entries without the field remain valid implicit contracts)
+    - >-
+      Every consuming entry names its producing component; where both the consuming and
+      the producing entry carry a contract path, the two paths are equal
+    - >-
+      Whether newly added components carry explicit contract fields is checked only as a
+      recommendation; absence is reported as a recommendation gap, not a violation
+  verification:
+    - >-
+      Producer and consumer are defined for the check: the producer is the component
+      that declares the artifact in its producing entries and generates the contract; a
+      consumer is a component that declares the artifact in its consuming entries and
+      references the existing contract.
+    - >-
+      The contract field is optional (not required) but recommended: absence on any
+      entry is never a violation — implicit contracts remain valid — and on newly added
+      components it is at most a recommendation gap.
+    - >-
+      Contract-path equality is checked only where both the consuming and the producing
+      entry carry a contract path; entries without the field are outside that check.
+    - >-
+      Single-producer-per-artifact, orphan and contract-path checks are
+      cross-declaration checks over all plan interface declarations, not per-file
+      checks; detecting entry-level changes requires a diff-level observer over those
+      declarations.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - >-
+            plan artifact that declares component interfaces with producing/consuming
+            artifact entries (concrete kinds from the profile)
+        observability: observable_now
+      - fact: task_term
+        values:
+          - produce
+          - consume
+          - artifact
+          - contract
+          - producer
+          - consumer
+          - component interface (the stack's local term via the profile)
+        observability: observable_now
+      - fact: change
+        values:
+          - a producing entry is added or changed
+          - a consuming entry is added or changed
+          - the contract field is added or removed on an interface entry
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - artifact declared as produced by more than one component
+          - artifact consumed with no producing component (orphan)
+          - >-
+            consuming entry's contract path differs from the producing entry's contract
+            path (when both are present)
+        observability: needs_new_observer
+    fires:
+      - >-
+        The planner adds a component that outputs an artifact and declares it as produced
+      - The planner adds a consuming entry for an artifact produced by another component
+      - >-
+        The planner authors a new component interface and decides whether to include
+        contract fields
+    doesNotFire:
+      - >-
+        Edits to declaration fields unrelated to producing/consuming entries (e.g.
+        descriptive text or wording of other plan artifacts)
+      - >-
+        Implementation code changes inside a component that do not touch its interface
+        declaration
+      - >-
+        Contract schema content edits that do not change which component produces or
+        consumes the artifact

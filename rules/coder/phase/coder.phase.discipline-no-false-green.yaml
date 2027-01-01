@@ -1,0 +1,72 @@
+rule_id: coder.phase.discipline-no-false-green
+kind: policy
+status: active
+metadata:
+  introduced_in: 0.10.10
+core:
+  title: Wire new behavior through its real owner (no false GREEN)
+  given: a governed ATDD task where the acceptance for newly implemented behavior passes
+  when: >-
+    the production-reachability (dead-code) check reports a finding on the newly
+    implemented behavior
+  then: >-
+    Wire the new behavior through its real production owner before you treat it as
+    complete.
+  prefer: []
+  avoid:
+    - Manufacturing an import edge to fake reachability.
+  unless: []
+  why: >-
+    A production-reachability check can expose a false GREEN: a unit-level acceptance
+    can pass against code that no production entry point can reach.
+  evidence:
+    - >-
+      The new behavior is reachable from a production entry point through its real
+      owner. No production-reachability finding remains on it, and no artificial import
+      edge was added.
+  verification:
+    - >-
+      Backed by the stack's production-reachability (dead-code) check, which reports
+      production code that no production entry point can reach. The detector, validator
+      and finding ids of that check are realization details; the core names the check
+      generically.
+    - >-
+      The check can expose a false GREEN that the passing unit-level acceptance alone
+      does not: a passing acceptance proves the behavior exists, not that any production
+      entry point reaches the code. The core does not claim reachability is the only
+      sensor with this property; such an exclusivity claim is established only within a
+      realization's own sensor family and stays with the realization.
+    - >-
+      The check reports reachability only. Whether a finding applies to newly
+      implemented behavior, as opposed to pre-existing code, is llm_judged and gates
+      activation, so the check alone does not fire this obligation on pre-existing dead
+      code.
+  activation:
+    facts:
+      - fact: task_has_acceptance
+        values:
+          - "true"
+        observability: observable_now
+      - fact: finding
+        values:
+          - production-reachability (dead-code) finding exists
+        observability: observable_now
+      - fact: change
+        values:
+          - finding applies to newly implemented behavior
+        observability: llm_judged
+      - fact: phase
+        values:
+          - GREEN
+          - REFACTOR
+          - review
+        observability: needs_new_observer
+    fires:
+      - >-
+        A unit-level acceptance passes, but the production-reachability check reports
+        that the newly implemented code is unreachable from any production entry point.
+    doesNotFire:
+      - >-
+        Reachability findings on pre-existing code that the current behavior did not
+        add. The REFACTOR part of phase discipline handles those.
+split_of: coder.phase.discipline

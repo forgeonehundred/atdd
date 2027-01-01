@@ -1,0 +1,159 @@
+rule_id: tester.flow-router.route-coverage
+kind: rule
+status: active
+metadata:
+  disposition: strict
+  severity: 1
+  introduced_in: 0.1.0
+core:
+  title: Prove every admissible flow router route with an e2e test
+  given: >-
+    A flow router plan artifact declares its guarded route space of admissible routes
+  when: a declared route has no e2e test exercising it
+  then: >-
+    Write an e2e test that drives the route's guard-true inputs through the production
+    route resolver, asserts the declared user/system flow was selected before execution,
+    then executes that user/system flow through the production user/system flow
+    executor.
+  prefer:
+    - >-
+      Read the route, its guard and the user/system flow it resolves to; choose
+      guard-true inputs that distinguish it from alternative routes.
+    - Place the test where the stack's e2e layout puts flow router route tests.
+    - >-
+      Drive the production route resolver with those inputs; pass the selected
+      user/system flow to the production user/system flow executor and execute it.
+    - >-
+      Also assert the route- or acceptance-specific execution outcome when one is
+      declared.
+  avoid:
+    - >-
+      A route/user-system-flow identifier literal added only so lexical coverage sees it.
+    - A mock resolver or hand-built substitute for production route control.
+    - A descriptive assertion restating the plan without exercising resolution.
+    - Bypassing the production user/system flow executor after proving only selection.
+  unless:
+    - >-
+      The plan artifact declares no route space (registry index, generated projections).
+    - >-
+      The route is already referenced by its route identifier or resolved user/system
+      flow identifier in an e2e test: not flagged, though a token-only test still fails
+      review.
+    - The e2e rendering belongs to another stack's own realization of this obligation.
+  why: >-
+    Each route is a production route-control branch; unexercised, it is a silent-green
+    gap, and a bare token passes discovery while proving nothing. Strict: an admissible
+    route without a covering e2e test blocks.
+  evidence:
+    - >-
+      The coverage check finds, for every declared route, at least one e2e test
+      referencing its route identifier or resolved user/system flow identifier outside
+      comments.
+    - >-
+      Reviewer confirms the case would fail if the route guard or route-to-train mapping
+      regressed.
+    - >-
+      Reviewer confirms the production route resolver and user/system flow executor
+      actually execute the selected path, and that selection of the declared user/system
+      flow is asserted before the user/system flow is executed.
+    - >-
+      Reviewer confirms the discoverable route/user-system-flow token corresponds to
+      behavior the case genuinely proves.
+  verification:
+    - >-
+      The coverage check parses each flow router plan artifact under the stack's flow
+      router scope, extracts its declared routes (route identifier, resolved user/system
+      flow, category, guard reference), and scans the stack's e2e tests for references
+      to each route by its route identifier or its resolved user/system flow identifier;
+      references inside comments are masked and do not count.
+    - >-
+      The concrete serialization of the route space and of its route fields (route
+      identifier, resolved user/system flow, category, guard reference) is the stack's
+      plan syntax, supplied as profile data: the check consumes whatever the stack's
+      flow router plan artifacts declare; this core fixes no field names.
+    - >-
+      A route counts as covered when at least one e2e test references its route
+      identifier or resolved user/system flow identifier outside comments; that token is
+      a discovery proxy, not the testing objective — the check does not judge whether a
+      referencing test genuinely proves the route (that is the review judgment).
+    - >-
+      Any declared route with no covering e2e test is flagged, anchored at the route's
+      declaration in the flow router plan artifact that declares it.
+    - >-
+      Plan artifacts under the flow router scope that declare no route space (registry
+      index, generated projections) carry no admissible route space and are skipped; the
+      exact classification of such files is owned by this rule's checker.
+    - >-
+      Per-stack discovery — which e2e layout is scanned and which tokens establish
+      reference — is delegated to each stack's realization; other stacks render the same
+      obligation in their own e2e layout.
+    - >-
+      Severity 1, disposition strict: the rule blocks on every finding — an admissible
+      route with no covering e2e test blocks.
+    - >-
+      Terms: admissible_route = a single declared route entry of a flow router plan
+      artifact's guarded route space, carrying its route identifier, the user/system
+      flow it resolves to, a category and a guard reference; the flow router plan
+      artifact is authoritative for the guarded route space, and the production route
+      resolver resolves each route to exactly one user/system flow.
+      silent_green_route_gap = an admissible route with no covering e2e test; its
+      route-control branch is never executed, so CI passes while a guarded route-control
+      path is entirely unproven.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - plan_artifact (flow router route space)
+          - e2e_test
+        observability: observable_now
+      - fact: change
+        values:
+          - flow router route added or changed
+          - e2e route test added, changed or removed
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - declared flow router route with no covering e2e test
+        observability: needs_new_observer
+      - fact: task_term
+        values:
+          - flow router
+          - route
+          - route identifier
+          - user/system flow identifier
+          - route resolver
+          - user/system flow executor
+        observability: observable_now
+      - fact: task_has_acceptance
+        values:
+          - test genuinely exercises route behavior rather than only containing a token
+          - existing proof still proves the changed route
+        observability: llm_judged
+    fires:
+      - >-
+        A new route is added to a flow router plan artifact's route space and no e2e
+        test references its route identifier or resolved user/system flow identifier.
+      - >-
+        A route's guard or user/system flow mapping changes and its existing e2e proof
+        is absent or no longer proves the changed route (its guard-true inputs or
+        asserted user/system flow no longer match).
+      - The coverage check reports a declared route with no covering e2e test.
+      - A covering e2e test is deleted, leaving a declared route uncovered.
+      - >-
+        A route's or user/system flow's identifier appears in an e2e test only inside a
+        comment: comments are masked and do not establish coverage, so the route is
+        still uncovered.
+    doesNotFire:
+      - >-
+        Plan artifacts under the flow router scope that declare no route space (registry
+        index, generated projections).
+      - >-
+        A route already referenced by its route identifier or resolved user/system flow
+        identifier in an e2e test whose proof still exercises the route (not flagged by
+        the check).
+      - >-
+        A route guard or user/system-flow-mapping change whose existing e2e proof still
+        drives and asserts the changed route correctly.
+      - >-
+        Another stack's e2e rendering of this obligation, which is owned by that stack's
+        own realization.

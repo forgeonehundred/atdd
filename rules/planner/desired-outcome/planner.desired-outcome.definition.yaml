@@ -1,0 +1,85 @@
+rule_id: planner.desired-outcome.definition
+kind: family
+status: draft
+metadata: {}
+core:
+  title: Use the shared meaning of DESIRED OUTCOME (advisory semantic anchor)
+  given: >-
+    The term DESIRED OUTCOME (What Must Be True) is used, asked about, or authored, in
+    any context
+  when: you need its meaning
+  then: >-
+    Use this one meaning: a falsifiable statement of a single outcome that must hold for
+    an artifact — scoped to one object of control along one dimension, direction, and
+    lens — declared with an id and a statement, and paired with the acceptances that
+    prove it, including at least one smoke acceptance.
+  prefer:
+    - >-
+      For the enforceable parts, follow the referenced rules that decompose this
+      meaning: planner.desired-outcome.shape (id, statement, proving artifacts),
+      planner.desired-outcome.object-of-control,
+      planner.desired-outcome.dimension-/direction-/lens-selection and
+      planner.desired-outcome.splitting-rules (single axis),
+      planner.desired-outcome.statement-template,
+      planner.desired-outcome.must-have-smoke-acceptance.
+  avoid:
+    - Using DESIRED OUTCOME for an unfalsifiable or multi-outcome statement.
+    - >-
+      Treating this anchor as a validator; compliance is checked through the enforceable
+      nodes that require this anchor.
+  unless: []
+  why: >-
+    A DESIRED OUTCOME needs one stable meaning so every DESIRED OUTCOME rule checks the
+    same concept. This anchor is advisory: it enforces nothing directly and is
+    transitively protected by the rule nodes that require it.
+  evidence:
+    - >-
+      No direct check on this node; compliance is established by the enforceable nodes
+      that require this anchor: planner.desired-outcome.shape,
+      planner.desired-outcome.object-of-control,
+      planner.desired-outcome.dimension-selection,
+      planner.desired-outcome.direction-selection,
+      planner.desired-outcome.lens-selection, planner.desired-outcome.splitting-rules,
+      planner.desired-outcome.statement-template,
+      planner.desired-outcome.must-have-smoke-acceptance.
+    - >-
+      Reviewer may confirm that uses of the term DESIRED OUTCOME match the definition in
+      then.
+  verification:
+    - >-
+      Advisory semantic anchor: this node is a definitional anchor with a stable
+      meaning, not a check — no detector or validator of this rule reports findings
+      directly against it; it is transitively protected by the enforceable rules that
+      require it, so no detector should report findings on this node directly.
+    - >-
+      The meaning is verified only through the referenced rules that decompose the term:
+      well-shaped (declares its id, its statement, and the artifacts that prove the
+      statement), single-object-of-control, single-axis (one dimension, one direction,
+      one lens), statement-formed (follows the statement template), and smoke-covered
+      (at least one smoke acceptance); a realization binds validators to those rules,
+      never to this node.
+  activation:
+    facts:
+      - fact: task_term
+        values:
+          - DESIRED OUTCOME
+          - what must be true
+        observability: observable_now
+      - fact: change
+        values:
+          - desired_outcome_added
+          - desired_outcome_modified
+        observability: needs_new_observer
+    fires:
+      - Someone asks what a DESIRED OUTCOME is or how one is shaped (no diff involved).
+      - A planner writes or revises a DESIRED OUTCOME, in any artifact.
+      - >-
+        A doc, review or acceptance discussion uses the term DESIRED OUTCOME and needs
+        its meaning.
+    doesNotFire:
+      - >-
+        Work that neither uses nor touches the DESIRED OUTCOME concept (e.g.
+        implementing code against acceptances with no reference to DESIRED OUTCOMES).
+      - >-
+        Verifier runs looking for findings: this anchor emits no findings itself; the
+        referenced rules do.

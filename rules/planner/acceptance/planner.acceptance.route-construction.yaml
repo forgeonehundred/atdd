@@ -1,0 +1,92 @@
+rule_id: planner.acceptance.route-construction
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Build route.sequence as ordered {layer}.{action} steps
+  given: An acceptance with a route.sequence.
+  when: The planner writes or changes route.sequence.
+  then: >-
+    Write route.sequence as ordered {layer}.{action} transitions from the route_step
+    vocabulary, flowing through the layer roles in the profile's dependency order
+    (profile: roles.layers) as needed (include only the layers the scenario uses; a
+    route triggered from an external integration may start at integration, as in the
+    event flow).
+  prefer:
+    - >-
+      Command: presentation.command -> application.use_case -> domain.validate ->
+      integration.persist.
+    - >-
+      Query (skips domain): presentation.query -> application.query -> integration.read.
+    - >-
+      Event (starts at integration): integration.call_external -> application.aggregate
+      -> domain.mutate -> integration.persist.
+    - >-
+      Steps: presentation.{command,query,display};
+      application.{use_case,query,aggregate}; domain.{create,validate,mutate,policy};
+      integration.{read,persist,call_external}.
+  avoid:
+    - >-
+      Free-form step names or layers outside the profile's layer roles (profile:
+      roles.layers).
+    - >-
+      Listing steps unordered or in an order that does not reflect the actual sequence
+      of transitions; do not reject or reorder an integration-initiated route like the
+      event flow just because it begins at integration.
+    - Padding the route with layers the scenario does not need.
+  unless: []
+  why: >-
+    A fixed {layer}.{action} vocabulary makes the layer flow behind each acceptance
+    explicit and mechanically checkable.
+  evidence:
+    - >-
+      Every route.sequence entry matches {layer}.{action} and is in the allowed
+      route_step vocabulary.
+    - >-
+      Steps are ordered as the scenario's transitions occur, consistent with the
+      canonical shapes: command and query flows run presentation -> application ->
+      (domain) -> integration; the event flow starts at integration.call_external and
+      then proceeds application -> domain -> integration.
+  verification:
+    - >-
+      Check that each route.sequence entry is one route_step term (a single
+      {layer}.{action} transition in a route sequence) drawn from the allowed route_step
+      vocabulary: presentation.{command,query,display},
+      application.{use_case,query,aggregate}, domain.{create,validate,mutate,policy},
+      integration.{read,persist,call_external}, with the layer names taken from the
+      profile's layer roles.
+    - >-
+      Check step order against the canonical examples, all of which must pass:
+      presentation_flow [presentation.command, application.use_case, domain.validate,
+      integration.persist]; query_flow [presentation.query, application.query,
+      integration.read]; event_flow [integration.call_external, application.aggregate,
+      domain.mutate, integration.persist].
+    - >-
+      Order is not a strict monotonic layer check: layers may be skipped (query_flow
+      omits domain) and an integration step may both open and close a route
+      (event_flow); the check must not reject or reorder an integration-initiated route
+      just because it begins at integration. All three canonical examples must pass any
+      order check.
+  activation:
+    facts:
+      - fact: file_kind
+        values:
+          - acceptance
+        observability: observable_now
+      - fact: operation
+        values:
+          - author
+          - edit
+        observability: observable_now
+      - fact: change
+        values:
+          - route.sequence added or modified
+        observability: needs_new_observer
+    fires:
+      - Planner authors a new acceptance that includes a route.sequence.
+      - Planner edits the steps or order of an existing acceptance's route.sequence.
+    doesNotFire:
+      - >-
+        Editing only the acceptance's prose or Given/When/Then text without touching
+        route.sequence.
+      - Coder changes production code with no acceptance artifact change.

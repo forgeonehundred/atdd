@@ -1,0 +1,113 @@
+rule_id: planner.feature.size-max-rule
+kind: rule
+status: active
+metadata: {}
+core:
+  title: Size each feature as max(WMBT-count size, footprint size)
+  given: >-
+    A feature has a DESIRED OUTCOME count and, after decomposition, a footprint
+    (components, events, new events).
+  when: You size or reclassify the feature.
+  then: Set the feature's final size to max(WMBT-count size, footprint size).
+  prefer:
+    - >-
+      Pass 1 (planning): size by DESIRED OUTCOME count only, to unblock decomposition —
+      XS ≤5, S 6–10, M 11–20, L >20.
+    - >-
+      Pass 2 (post-decomposition): compute the footprint, reclassify with the max rule,
+      and gate M/L features.
+    - >-
+      Keep final size at S or smaller; split or stage any larger feature before
+      execution — decompose/stage an M feature (11–20 DESIRED OUTCOMES), split an L
+      feature (>20 DESIRED OUTCOMES) immediately.
+    - Keep each feature within ≤8 components, ≤3 events, ≤3 new events.
+  avoid:
+    - >-
+      Taking the smaller of the two sizes or using only the DESIRED OUTCOME count once a
+      footprint exists.
+    - Sending an M or L feature to execution without splitting or staging it.
+    - >-
+      Shaving DESIRED OUTCOME counts or merging events/components on paper to land in S
+      without actually reducing scope.
+  unless: []
+  why: >-
+    Blended strategy: DESIRED OUTCOME count alone sizes the feature early so
+    decomposition is unblocked (Pass 1); once the footprint is known, the max rule
+    reclassifies the feature so the larger of the two sizes governs and M/L features are
+    gated (Pass 2).
+  evidence:
+    - >-
+      Each feature records its WMBT-count size, its footprint size, and a final size
+      equal to the larger of the two.
+    - >-
+      No feature with final size M or L enters execution; each was split or staged first.
+    - Per-feature component, event and new-event counts are at or below 8, 3 and 3.
+  verification:
+    - >-
+      A check recomputes each feature's final size as max(WMBT-count size, footprint
+      size) under the size order XS < S < M < L, and treats a recorded final size that
+      is not the larger of the two, or that exceeds the maximum allowed size S, as a
+      violation.
+    - >-
+      A check enforces the WMBT-count brackets (XS ≤5, S 6–10, M 11–20, L >20) and the
+      per-feature footprint limits (≤8 components, ≤3 events, ≤3 new events), and fails
+      any feature whose final size exceeds S at the execution gate; the expected remedy
+      is to split or stage before execution (M: decompose/stage, L: split immediately).
+    - >-
+      Footprint size is computed by the footprint-scoring convention and the DESIRED
+      OUTCOME count by the grouping-strategy convention; this rule's check consumes
+      those results and does not re-verify them.
+    - >-
+      Activation does not require a finding: compliant features and Pass 1 sizing are in
+      scope without any violation. Observing the phase and finding facts needs a
+      detector that counts DESIRED OUTCOMES per feature and computes its footprint;
+      recognizing the plan artifacts themselves is delegated to the profile's
+      plan-artifact kinds and paths.
+  activation:
+    facts:
+      - fact: role
+        values:
+          - planner
+        observability: observable_now
+      - fact: file_kind
+        values:
+          - feature
+          - desired outcome
+          - product capability plan
+        observability: observable_now
+      - fact: phase
+        values:
+          - planning (Pass 1)
+          - post-decomposition (Pass 2)
+        observability: needs_new_observer
+      - fact: finding
+        values:
+          - feature final size M or L
+          - components > 8
+          - events > 3
+          - new events > 3
+        observability: needs_new_observer
+    fires:
+      - >-
+        A planner authors or edits a feature and assigns it a size from its DESIRED
+        OUTCOME count (Pass 1), even when the size is XS or S and no footprint exists
+        yet.
+      - >-
+        After DESIRED OUTCOME decomposition, a feature's footprint is computed and its
+        final size must be reclassified (Pass 2), whether or not the result is
+        compliant.
+      - >-
+        A feature has 11+ DESIRED OUTCOMES or exceeds 8 components, 3 events, or 3 new
+        events, and is about to be scheduled for execution.
+      - >-
+        A plan or doc edit states, restates or changes a feature's size or its execution
+        eligibility, even if DESIRED_OUTCOME/component/event counts are unchanged.
+    doesNotFire:
+      - Editing code or tests that do not define, size or schedule a planner feature.
+      - >-
+        Editing a feature's prose in a way that neither defines, changes nor restates
+        its size or execution eligibility, and does not change its DESIRED OUTCOMES,
+        components or events.
+      - >-
+        Sizing a product capability or user/system flow as a whole rather than an
+        individual feature.
