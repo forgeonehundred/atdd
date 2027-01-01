@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-HEADER-004
-    - BUN-GREEN-HEADER-ORDER-001
 core:
   title: Order present header fields as URN -> Tested-By -> Runtime -> Purpose
   given: >-

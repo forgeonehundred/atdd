@@ -58,8 +58,6 @@ content:
       Owner-approved exceptions: desired-outcome: (not outcome:), JourneyRunner, Flow,
       SourceKind "flow", wagons.dev.
 metadata:
-  aliases:
-    - SHARED-VOCABULARY-LEGACY-TERMS-001
   severity: 2
   disposition: advisory
   introduced_in: 0.2.1

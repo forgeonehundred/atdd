@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-FORMAT-001
 core:
   title: >-
     Author every file beneath the documentation root in the stack's documentation markup

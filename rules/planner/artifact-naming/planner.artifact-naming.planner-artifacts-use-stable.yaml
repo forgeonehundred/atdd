@@ -5,8 +5,6 @@ metadata:
   disposition: documentation-only
   severity: 2
   introduced_in: 1.67.0
-  aliases:
-    - PLANNER-ARTIFACT-NAMING-001
 core:
   title: Give plan artifacts stable URN-based names matching the registered grammar
   given: >-

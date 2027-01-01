@@ -1,5 +1,6 @@
 # Rules pending core conversion
 
+- coach.collaboration.accountable-delegation
 - coach.naming.instance-label
 - coach.policy.action-tiers
 - coach.policy.decision-log
@@ -10,6 +11,7 @@
 - planner.plan.confirm-binds-an-issue
 - planner.presentation.identity-invariance
 - planner.tracker.issue-before-ratify
+- reviewer.inspectability.owner
 - reviewer.review-scope.material-evidence
 - shared.handoff.bounded-chain
 - shared.handoff.record-contents

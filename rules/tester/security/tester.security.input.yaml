@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - TESTER-SECURITY-INPUT-001
-    - BUN-SECURITY-INPUT-001
 core:
   title: Input-validation tests assert on rejection
   given: A test marked as an input-validation test by its task term

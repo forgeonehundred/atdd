@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - LOGGING-PRINT-001
 core:
   title: No ad-hoc print logging in application source
   given: An application source file of the stack (not a test, vendored or build file).

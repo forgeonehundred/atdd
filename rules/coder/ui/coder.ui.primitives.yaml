@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-PRIMITIVES-001
 core:
   title: Compose design-system primitives for interactive controls in app code
   given: >-

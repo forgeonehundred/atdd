@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-TOKENS-PURE-001
 core:
   title: Token and foundation files hold values, not behaviour
   given: >-

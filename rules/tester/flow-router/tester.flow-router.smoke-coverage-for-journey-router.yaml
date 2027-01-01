@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TESTER-FLOW_ROUTER-SMOKE-JOURNEY_ROUTER-001
 core:
   title: Smoke-test every exposed journey router action through the real entrypoint
   given: >-

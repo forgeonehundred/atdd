@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - BUN-FLOW_ROUTER-BILATERAL-BINDING-001
 core:
   title: Keep flow router declaration, runtime, route table and trace bilaterally bound
   given: >-

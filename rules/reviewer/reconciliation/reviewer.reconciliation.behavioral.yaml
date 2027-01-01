@@ -3,8 +3,6 @@ kind: policy
 status: active
 metadata:
   severity: 4
-  aliases:
-    - ATDD-BUN-REVIEW-BEHAVIORAL-RECONCILIATION-001
 core:
   title: Reconcile delivered behavior with declared intent before accepting a delivery
   given: >-

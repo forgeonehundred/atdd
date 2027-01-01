@@ -376,6 +376,7 @@ nodes:
   - shared.tracker.unconfigured-notice
   - planner.presentation.identity-invariance
   - reviewer.review-scope.material-evidence
+  - coach.collaboration.accountable-delegation
 edges:
   - confidence: 1
     constraint: discretionary

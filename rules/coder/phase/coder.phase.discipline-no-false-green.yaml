@@ -3,8 +3,6 @@ kind: policy
 status: active
 metadata:
   introduced_in: 0.10.10
-  aliases:
-    - BUN-CODER-PHASE-DISCIPLINE-001
 core:
   title: Wire new behavior through its real owner (no false GREEN)
   given: a governed ATDD task where the acceptance for newly implemented behavior passes

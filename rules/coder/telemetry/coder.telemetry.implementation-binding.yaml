@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - CODER-TELEMETRY-IMPLEMENTATION-BINDING-001
 core:
   title: Bind every required telemetry item to its emitting source
   given: >-

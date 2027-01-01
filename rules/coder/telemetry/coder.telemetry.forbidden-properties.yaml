@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.7.0
-  aliases:
-    - CODER-TELEMETRY-FORBIDDEN-PROPERTIES-001
 core:
   title: Keep plan-forbidden properties out of emit calls
   given: >-

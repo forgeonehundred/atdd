@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-JOURNEY-URN-FORMAT-001
 core:
   title: Give each journey spec well-formed test URNs naming its own subject
   given: >-

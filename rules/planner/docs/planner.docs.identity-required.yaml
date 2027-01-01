@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-IDENTITY-001
 core:
   title: >-
     Every authored document declares a non-empty identity id and a non-empty currency

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-RESPONSIVE-RESPONSIVE-NO-FIXED-WIDTH-001
 core:
   title: Keep fixed and minimum widths within the smallest viewport
   given: >-

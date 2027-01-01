@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.7.0
-  aliases:
-    - TESTER-TELEMETRY-CAPTURED-SINK-001
 core:
   title: Assert telemetry tests on a captured sink, not on a return value
   given: >-

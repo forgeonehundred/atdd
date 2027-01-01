@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TESTER-FLOW_ROUTER-PRODUCTION-RUNNER-USED-001
 core:
   title: Drive flow router tests through the production runners, not mocks
   given: An end-to-end test that exercises a flow router route or user/system flow

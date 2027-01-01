@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.2.0
-  aliases:
-    - BUN-CAPABILITY-CONTRACT-001
 core:
   title: >-
     Name every plan-declared produce/consume artifact in the code that moves it through

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-RUNTIME-EXECUTES-001
 core:
   title: >-
     Make the runtime load and resolve from the declared route space, not transcribe it

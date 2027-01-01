@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-GRAPH-001
 core:
   title: Derive the docs graph on demand and never persist it
   given: "The docs graph: the relationship graph over the authored documents."

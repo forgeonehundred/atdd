@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-ENDPOINT-COVERAGE-001
 core:
   title: Every endpoint declared in markup by a declarative request construct has a test
   given: >-

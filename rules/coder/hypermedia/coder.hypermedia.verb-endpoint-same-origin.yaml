@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - HTMX-ENDPOINT-ORIGIN-001
 core:
   title: Point hypermedia request constructs at same-origin paths, never absolute URLs
   given: >-

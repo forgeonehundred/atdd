@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-GRAPH-001
 core:
   title: >-
     Do not build the derived documentation graph on the pre-existing node-fabricating

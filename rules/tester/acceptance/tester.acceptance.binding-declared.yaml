@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-ACCEPTANCE-BINDING-DECLARED-001
 core:
   title: Declare what every URN-carrying test proves
   given: A test file carries a URN identity header

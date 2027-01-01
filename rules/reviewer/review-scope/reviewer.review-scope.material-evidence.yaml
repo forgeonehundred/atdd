@@ -55,7 +55,6 @@ content:
       not a reviewer rule; this policy limits findings to rules that actually apply and
       does not weaken their requirements.
 metadata:
-  aliases: []
   severity: 4
   disposition: strict
   introduced_in: TOO-5

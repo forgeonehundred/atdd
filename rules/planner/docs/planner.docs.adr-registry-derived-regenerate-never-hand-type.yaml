@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-ADR-001
 core:
   title: >-
     Produce decision-registry entries by regenerating from the records' decided edges,

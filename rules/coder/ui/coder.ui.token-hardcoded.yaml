@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-TOKEN-HARDCODED-001
 core:
   title: Take spacing, radii, and durations from foundations tokens in UI files
   given: >-

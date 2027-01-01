@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.6.0
-  aliases:
-    - ATDD-BUN-TOPOLOGY-FEATURE-TEST-COVERAGE
 core:
   title: >-
     Bind at least one test to an acceptance of every feature that owns DESIRED OUTCOMES

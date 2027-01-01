@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TESTER-FLOW_ROUTER-TRACE-BINDS-ROUTE-001
 core:
   title: Bind flow router trace assertions to the declared route
   given: An e2e test (a file of the e2e test role) in a flow router context

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - CODER-TELEMETRY-SOURCE-BINDING-001
 core:
   title: Bind emitting source to its tracking-plan item with a resolving telemetry header
   given: >-

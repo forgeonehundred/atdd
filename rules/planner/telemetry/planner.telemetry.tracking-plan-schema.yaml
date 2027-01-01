@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - TELEMETRY-PLAN-SCHEMA-001
 core:
   title: Make each tracking-plan item's identity mirror its path
   given: >-

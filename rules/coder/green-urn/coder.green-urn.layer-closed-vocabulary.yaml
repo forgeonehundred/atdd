@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-URN-006
-    - BUN-GREEN-URN-LAYER-001
 core:
   title: The URN layer segment must be one of the layer roles
   given: >-

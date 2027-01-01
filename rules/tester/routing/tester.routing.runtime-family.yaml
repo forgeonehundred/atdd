@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-ROUTING-RUNTIME-FAMILY-001
 core:
   title: Declare only an in-family runtime in a test's runtime header
   given: A test file collected and executed by the stack's test suite

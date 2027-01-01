@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-DECLARATION-002
 core:
   title: An absent change set is COULD_NOT_CHECK (blocks), never 'nothing undeclared'
   given: A plan's work has a recorded documentation declaration.

@@ -4,8 +4,6 @@ status: active
 metadata:
   disposition: strict
   severity: 3
-  aliases:
-    - COVERAGE-PLAN-2.4
 core:
   title: Give every non-draft DESIRED OUTCOME at least one acceptance
   given: >-

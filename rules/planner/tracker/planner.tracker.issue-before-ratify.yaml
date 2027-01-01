@@ -36,7 +36,6 @@ content:
   exceptions:
     - A plan with no code-changing step needs no tracker link.
 metadata:
-  aliases: []
   severity: 4
   disposition: strict
   introduced_in: PLT-96

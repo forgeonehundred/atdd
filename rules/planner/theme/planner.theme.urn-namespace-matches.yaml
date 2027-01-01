@@ -4,8 +4,6 @@ status: active
 metadata:
   disposition: strict
   severity: 3
-  aliases:
-    - PLANNER-THEME-URN-001
 core:
   title: >-
     Prefix a themed product capability's produced URNs with the product capability theme

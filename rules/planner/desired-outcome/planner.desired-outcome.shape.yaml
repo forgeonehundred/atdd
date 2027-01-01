@@ -5,8 +5,6 @@ metadata:
   disposition: documentation-only
   severity: 2
   introduced_in: 1.67.0
-  aliases:
-    - PLANNER-DESIRED_OUTCOME-SHAPE-001
 core:
   title: Give every DESIRED OUTCOME entry an id, a statement and its proving artifacts
   given: >-

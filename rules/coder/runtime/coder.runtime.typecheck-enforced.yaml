@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TYPECHECK-ENFORCED-001
 core:
   title: Wire a real no-emit typecheck into a typed project's check path
   given: >-

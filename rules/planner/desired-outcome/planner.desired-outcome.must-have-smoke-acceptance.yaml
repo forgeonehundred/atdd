@@ -5,7 +5,6 @@ metadata:
   disposition: suppress-and-clean
   severity: 3
   introduced_in: 3.50.0
-  aliases: []
 core:
   title: Declare at least one SMOKE acceptance on every DESIRED OUTCOME
   given: >-

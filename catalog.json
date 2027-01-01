@@ -4,13 +4,13 @@
   "rules": {
     "dir": "rules",
     "suffix": ".yaml",
-    "count": 408
+    "count": 407
   },
   "relationships": "relationships.yaml",
   "selectors": "selectors",
   "profiles": "profiles",
   "aliases": "conventions/aliases.json",
-  "sha256": "3aba2cadc28d4a887435d6996e9e3397cc3e3a353630851004a5a3c991fd1b67",
+  "sha256": "8522db7dd97bec1112bef125d544dc26b0e44299d044ef93f2e611e69509c3b2",
   "digest": {
     "covers": [
       "rules/**/*<suffix>",

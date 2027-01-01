@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - HTMX-FRAGMENT-ESCAPE-001
-    - SECURITY-XSS-001
 core:
   title: Escape every bare value interpolated into a markup fragment
   given: >-

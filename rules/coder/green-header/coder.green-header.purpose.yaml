@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-HEADER-002
-    - BUN-GREEN-HEADER-PURPOSE-001
 core:
   title: "State the file's one job in a Purpose: line of at most 80 characters"
   given: Any implementation (non-test) file in the codebase

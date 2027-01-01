@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - TELEMETRY-ACCEPTANCE-DECISION-001
 core:
   title: Every acceptance makes an explicit telemetry decision
   given: >-

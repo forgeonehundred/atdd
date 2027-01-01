@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-RENDER-001
 core:
   title: An unexamined docs corpus is COULD_NOT_CHECK, never PASS or FAIL
   given: The docs validation capability is run over the corpus.

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-ORPHAN-EXPORT-001
 core:
   title: Design-system components have a consumer
   given: >-

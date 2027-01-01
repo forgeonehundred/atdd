@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - REFACTOR-QUALITY-COMMENTS-TS-001
 core:
   title: Keep every source file at a 10% or higher comment ratio
   given: >-

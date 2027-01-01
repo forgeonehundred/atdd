@@ -3,8 +3,6 @@ kind: rule
 status: active
 metadata:
   disposition: documentation-only
-  aliases:
-    - COVERAGE-PLAN-2.2
 core:
   title: Keep product capability manifests and feature files cross-referenced both ways
   given: >-

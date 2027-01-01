@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-VISUAL-HARNESS-001
 core:
   title: Make every visual spec compare a screenshot
   given: >-

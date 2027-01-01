@@ -3,8 +3,6 @@ kind: rule
 status: active
 metadata:
   disposition: documentation-only
-  aliases:
-    - COVERAGE-PLAN-2.3
 core:
   title: Reference every DESIRED OUTCOME from at least one feature
   given: The plan contains one or more DESIRED OUTCOMES.

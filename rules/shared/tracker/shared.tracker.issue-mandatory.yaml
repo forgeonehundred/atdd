@@ -43,7 +43,6 @@ content:
   exceptions:
     - Read-only work needs no tracker issue.
 metadata:
-  aliases: []
   severity: 4
   disposition: strict
   introduced_in: PLT-96

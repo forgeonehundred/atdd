@@ -21,7 +21,6 @@ content:
     decomposition to an issue in the repository's configured tracker and record that
     issue's id on the plan. Ask the owner before creating an issue.
 metadata:
-  aliases: []
   severity: 4
   disposition: strict
   introduced_in: ATD-55

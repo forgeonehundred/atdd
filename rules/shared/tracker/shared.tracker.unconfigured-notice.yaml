@@ -29,7 +29,6 @@ content:
     Report "No issue tracker is configured; this change is not bound to a tracker issue". Ask the owner
     whether to configure one (atdd-pi.yaml `tracker: {kind, issuePattern}`).
 metadata:
-  aliases: []
   severity: 3
   disposition: strict
   introduced_in: PLT-96

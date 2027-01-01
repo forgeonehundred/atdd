@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - ATDD-BUN-PLANNER-FLOW_ROUTER-PARTICIPANT-RESOLVES
 core:
   title: Resolve every flow router participant and lifeline
   given: A plan artifact contains a flow router that lists participants and lifelines

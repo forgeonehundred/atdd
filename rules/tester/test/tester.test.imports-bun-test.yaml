@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TEST-HARNESS-001
 core:
   title: Import the test harness from the declared runner
   given: >-

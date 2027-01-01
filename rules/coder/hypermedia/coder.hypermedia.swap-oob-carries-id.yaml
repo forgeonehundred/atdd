@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - HTMX-OOB-ID-001
 core:
   title: Give every out-of-band swap element the id it swaps into
   given: >-

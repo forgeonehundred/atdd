@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - CODER-TELEMETRY-VENDOR-SDK-001
 core:
   title: Keep telemetry vendor SDK imports out of core layers
   given: >-

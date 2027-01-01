@@ -4,8 +4,6 @@ status: active
 metadata:
   disposition: strict
   severity: 4
-  aliases:
-    - PLANNER-THEME-ZERO-001
 core:
   title: Keep commons at theme index 0 in the repository theme map
   given: >-

@@ -42,7 +42,6 @@ content:
   exceptions:
     - A branch that holds no code change (read-only investigation) needs no issue id.
 metadata:
-  aliases: []
   severity: 3
   disposition: strict
   introduced_in: PLT-96

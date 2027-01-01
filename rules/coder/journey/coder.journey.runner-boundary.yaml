@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-JOURNEY-RUNNER-BOUNDARY-001
 core:
   title: >-
     Journey runner composes flow routers without executing user/system flows or product

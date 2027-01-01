@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-DECLARATION-002
 core:
   title: Declare every documentation path the change touches, by exact path
   given: >-

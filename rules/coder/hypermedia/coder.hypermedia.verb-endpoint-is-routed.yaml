@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.2.0
-  aliases:
-    - HTMX-VERB-ENDPOINT-ROUTED-001
 core:
   title: Serve every markup-declared mutating endpoint from the declared journey space
   given: >-

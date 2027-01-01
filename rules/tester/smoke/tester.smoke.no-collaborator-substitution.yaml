@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-SMOKE-NO-COLLABORATOR-SUBSTITUTION-001
 core:
   title: Preserve the real proof boundary in SMOKE tests
   given: A test file whose declared Phase is SMOKE

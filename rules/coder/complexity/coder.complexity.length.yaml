@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - COMPLEXITY-LENGTH-TS-001
 core:
   title: Keep each function at or below 50 code lines
   given: A function in a non-test production source file inside the scan scope

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-TOKEN-COLOR-001
 core:
   title: Reference color tokens instead of raw color literals in UI files
   given: >-

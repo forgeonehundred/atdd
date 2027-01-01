@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-JOURNEY_ROUTER-JOURNEY-ROUTING-001
 core:
   title: >-
     Make every exposed journey reachable from the composition root through the journey

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-ADR-001
 core:
   title: >-
     The decision registry lists exactly the declared decision records, with no missing

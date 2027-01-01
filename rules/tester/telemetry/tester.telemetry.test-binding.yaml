@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.7.0
-  aliases:
-    - TESTER-TELEMETRY-TEST-BINDING-001
 core:
   title: Bind every telemetry test to the item and the acceptance that requires it
   given: >-

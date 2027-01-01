@@ -42,7 +42,6 @@ content:
     snapshots or transcript are unavailable, report that the invariant could not
     be verified. No automated detector is claimed.
 metadata:
-  aliases: []
   severity: 3
   disposition: strict
   introduced_in: 0.1.2

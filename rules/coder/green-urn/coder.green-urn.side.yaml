@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-URN-005
-    - BUN-GREEN-URN-SIDE-001
 core:
   title: Declare the URN side segment as frontend or backend by real ownership
   given: >-

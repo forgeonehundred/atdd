@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-URN-004
-    - BUN-GREEN-URN-NAME-MATCHES-001
 core:
   title: Make the URN name segment match the file's basename
   given: >-

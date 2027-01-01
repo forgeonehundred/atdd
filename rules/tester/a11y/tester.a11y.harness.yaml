@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-A11Y-HARNESS-001
 core:
   title: >-
     Run the automated accessibility audit in every accessibility spec and assert on its

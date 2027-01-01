@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 3.119.0
-  aliases:
-    - PLANNER-RELATIONSHIP-NO-ORPHAN-NODES-001
 core:
   title: Reference every convention node in at least one relationship edge
   given: >-

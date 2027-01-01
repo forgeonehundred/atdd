@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-JOURNEY_ROUTER-FLOW_ROUTER-ROUTING-001
 core:
   title: >-
     The journey router's route map keeps direct user/system flow routes when flow router

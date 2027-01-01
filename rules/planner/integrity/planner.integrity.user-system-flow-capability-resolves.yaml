@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - ATDD-BUN-PLANNER-USER_SYSTEM_FLOW-CAPABILITY-RESOLVES
 core:
   title: List only declared product capabilities in a user/system flow
   given: >-

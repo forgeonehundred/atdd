@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-HEADER-003
-    - BUN-GREEN-HEADER-TESTED-BY-001
 core:
   title: Bind every implementation file to at least one acceptance
   given: Any implementation (non-test) source file — new, modified, or untouched

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.6.0
-  aliases:
-    - ATDD-BUN-TOPOLOGY-FEATURE-SOURCE-COVERAGE
 core:
   title: >-
     Every feature that owns behaviour to deliver has source beneath its feature directory

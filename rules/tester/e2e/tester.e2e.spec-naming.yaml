@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-E2E-SPEC-NAMING-001
 core:
   title: Name e2e specs with the stack's e2e-test name pattern
   given: >-

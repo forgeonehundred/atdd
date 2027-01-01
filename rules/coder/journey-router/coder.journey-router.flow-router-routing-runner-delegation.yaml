@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-JOURNEY_ROUTER-FLOW_ROUTER-ROUTING-001
 core:
   title: >-
     Flow router routes go through the flow router runner, and every route ends in the

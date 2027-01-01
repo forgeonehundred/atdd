@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-RESPONSIVE-JOURNEY-COVERAGE-001
 core:
   title: Give every exposed frontend journey a responsive browser spec
   given: >-

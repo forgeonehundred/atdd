@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - BUN-SMOKE-OBSERVABLE-ASSERTION-001
 core:
   title: >-
     Assert SMOKE cases on operator-observable output that proves the acceptance outcome

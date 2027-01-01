@@ -4,8 +4,6 @@ status: active
 metadata:
   disposition: strict
   severity: 3
-  aliases:
-    - PLANNER-THEME-CANONICAL-001
 core:
   title: Declare every theme in the repository's theme registry
   given: >-

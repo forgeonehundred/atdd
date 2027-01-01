@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - BUN-NO-SELF-SKIP-001
 core:
   title: Do not let a test disable itself; exclude it at the runner level instead
   given: A test case exists in a test suite.

@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - TESTER-SECURITY-AUTH-001
-    - BUN-SECURITY-AUTH-001
 core:
   title: Security tests assert on denial
   given: >-

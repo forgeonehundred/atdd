@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - ERROR-BARE-STRING-001
 core:
   title: >-
     Error responses carry a structured, coded payload, never a bare string literal body

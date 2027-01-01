@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-CONNECTED-001
 core:
   title: Connect every rendering app component to the design system
   given: >-

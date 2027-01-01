@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - DOCS-RENDER-001
 core:
   title: The documentation corpus renders with the reference renderer
   given: The documentation corpus is being validated, whatever changed.

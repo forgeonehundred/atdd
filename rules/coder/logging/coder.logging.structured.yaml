@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - LOGGING-STRUCTURED-001
 core:
   title: Pass a structured context with every logger call
   given: >-

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DEAD-CODE-REACHABILITY-TS-001
 core:
   title: Keep every source file reachable from a structural root
   given: A source file in a scanned tree that contains a structural root

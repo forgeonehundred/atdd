@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 1
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TESTER-FLOW_ROUTER-ROUTE-COVERAGE-001
 core:
   title: Prove every admissible flow router route with an e2e test
   given: >-

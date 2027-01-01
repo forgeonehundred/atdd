@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.5.0
-  aliases:
-    - BUN-E2E-E2E-BINDS-DECLARED-SUBJECT-001
 core:
   title: >-
     Bind each journey spec to a user/system flow or journey declared by the plan

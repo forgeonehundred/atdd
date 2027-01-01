@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - DUPLICATION-TS-001
 core:
   title: Own each duplicated fragment once within its layer
   given: >-

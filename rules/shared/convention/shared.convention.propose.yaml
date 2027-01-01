@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.3.0
-  aliases:
-    - CONVENTION-PROPOSAL-001
 core:
   title: >-
     Raise convention gaps and misfires as evidence-backed proposals through the governed

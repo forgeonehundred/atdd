@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TEST-ISOLATION-NO-LIVE-STATE-001
 core:
   title: Tests do not write to shared live state
   given: >-

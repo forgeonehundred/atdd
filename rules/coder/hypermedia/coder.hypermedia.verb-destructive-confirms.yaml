@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - HTMX-DELETE-CONFIRM-001
 core:
   title: Destructive hypermedia requests declare a confirmation
   given: >-

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-NATIVE-SERVER-001
 core:
   title: Serve HTTP with the runtime's native server, not a compatibility framework
   given: >-

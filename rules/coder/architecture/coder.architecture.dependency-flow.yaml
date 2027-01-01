@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.2.0
-  aliases:
-    - BUN-DESIGN-DEPENDENCY-FLOW-001
 core:
   title: Import only from your own or a lower layer within a layered subsystem
   given: >-

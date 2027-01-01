@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - BUN-OOB-TARGET-ASSERTED-001
 core:
   title: Out-of-band swap tests assert the destination id
   given: >-

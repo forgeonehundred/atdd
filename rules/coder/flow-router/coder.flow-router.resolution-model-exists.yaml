@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-FLOW_ROUTER-RESOLUTION-MODEL-001
 core:
   title: >-
     Flow router route resolution returns a structured resolution model, not a bare

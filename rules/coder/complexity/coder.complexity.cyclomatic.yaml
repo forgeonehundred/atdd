@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - COMPLEXITY-CYCLOMATIC-TS-001
 core:
   title: Keep each function's cyclomatic complexity at or below 10
   given: >-

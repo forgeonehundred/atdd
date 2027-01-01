@@ -3,8 +3,6 @@ kind: rule
 status: active
 metadata:
   disposition: documentation-only
-  aliases:
-    - COVERAGE-PLAN-2.1
 core:
   title: >-
     Keep user/system flow and product capability references bidirectional (user/system

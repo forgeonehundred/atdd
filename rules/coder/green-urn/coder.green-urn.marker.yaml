@@ -5,9 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - GREEN-URN-001
-    - BUN-GREEN-URN-MARKER-001
 core:
   title: Open every implementation file with its component URN marker
   given: >-

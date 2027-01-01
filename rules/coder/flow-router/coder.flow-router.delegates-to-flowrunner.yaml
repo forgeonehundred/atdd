@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-FLOW_ROUTER-DELEGATES-FLOWRUNNER-001
 core:
   title: >-
     Delegate user/system flow execution from the FlowRouterRunner to the FlowRunner;

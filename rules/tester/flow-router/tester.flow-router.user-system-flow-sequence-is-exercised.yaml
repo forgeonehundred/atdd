@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 2
   introduced_in: 0.1.0
-  aliases:
-    - BUN-TESTER-USER_SYSTEM_FLOW-SEQUENCE-001
 core:
   title: >-
     Test that each declared user/system flow runs its declared product capability

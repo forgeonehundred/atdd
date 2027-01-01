@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-FLOW_ROUTER-NO-FLOW_VARIABLES-001
 core:
   title: Keep flow variables out of the FlowRouterRunner
   given: >-

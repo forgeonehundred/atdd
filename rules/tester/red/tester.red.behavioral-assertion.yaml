@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 3
   introduced_in: 0.1.0
-  aliases:
-    - BUN-RED-BEHAVIORAL-ASSERTION-001
 core:
   title: RED tests assert behaviour, not existence
   given: A test artifact whose declared phase is RED

@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.2.0
-  aliases:
-    - BUN-ACCEPTANCE-RESOLVES-001
 core:
   title: Bind each test's acceptance/DESIRED_OUTCOME binding to a URN the plan declares
   given: >-

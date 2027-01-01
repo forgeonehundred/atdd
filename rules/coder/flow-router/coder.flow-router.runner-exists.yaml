@@ -5,8 +5,6 @@ metadata:
   disposition: strict
   severity: 4
   introduced_in: 0.1.0
-  aliases:
-    - BUN-FLOW_ROUTER-RUNNER-EXISTS-001
 core:
   title: >-
     Ship a route-control runner with its user/system-flow-resolution entry point when
