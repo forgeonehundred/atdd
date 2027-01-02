@@ -1,6 +1,6 @@
 {
   "schema": "atdd-conventions/catalog/v2",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "rules": {
     "dir": "rules",
     "suffix": ".yaml",

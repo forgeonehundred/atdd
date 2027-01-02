@@ -1,6 +1,6 @@
 {
   "name": "@forgeonehundred/atdd-conventions",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Canonical conventions for Agentic Test-Driven Development (ATDD)",
   "files": [
     "catalog",
